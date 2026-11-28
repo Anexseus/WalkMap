@@ -176,6 +176,19 @@ titleBar:SetHeight(UI_LAYOUT.headerHeight)
 titleBar:EnableMouse(true)
 mapPickerButton:SetFrameLevel(titleBar:GetFrameLevel() + 2)
 
+-- WalkMap's pin icon in the top-left corner, in the colours of the look.
+do
+    local badge = CreateFrame("Frame", nil, frame)
+    badge:SetSize(22, 22)
+    badge:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, -3)
+    badge:SetFrameLevel(titleBar:GetFrameLevel() + 3)
+    local icon = badge:CreateTexture(nil, "OVERLAY")
+    icon:SetAllPoints(badge)
+    local look = WalkMapUI and WalkMapUI.Look and WalkMapUI.Look() or "classic"
+    icon:SetTexture("Interface\\AddOns\\WalkMap\\Media\\Icon\\pin_" .. look .. ".tga")
+    frame.walkmapIcon = icon
+end
+
 
 titleBar:SetScript(
     "OnMouseDown",
