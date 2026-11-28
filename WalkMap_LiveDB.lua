@@ -43,7 +43,8 @@ for _, name in ipairs({"silverleaf", "peacebloom", "earthroot", "mageroyal",
     "gromsblood", "golden sansam", "dreamfoil", "mountain silversage",
     "plaguebloom", "icecap", "black lotus"}) do herbNames[name] = true end
 local oreNames = {"copper vein", "tin vein", "silver vein", "gold vein",
-    "iron deposit", "mithril deposit", "truesilver deposit", "thorium vein"}
+    "iron deposit", "mithril deposit", "truesilver deposit", "thorium vein",
+    "incendicite mineral vein", "lesser bloodstone deposit", "indurium mineral vein"}
 local function resourceKind(name)
     if type(name) ~= "string" then return end
     local lower = name:lower()

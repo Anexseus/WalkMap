@@ -294,13 +294,56 @@ local otherOptions = {
     {"repair", "Repair vendors"}, {"bank", "Banks"},
     {"auction", "Auction houses"}, {"stable", "Stable masters"},
     {"pet", "Pet trainers"},
-    {"herb", "Herbs"}, {"ore", "Mining"},
     {"rare", "Rare mobs"},
 }
+-- Herbs and mining nodes: all of them, or by skill range one by one
+-- ("herb:Peacebloom"). Skill needed to gather, Classic values.
+local GATHER_SKILL = {
+    herb = {
+        {"Peacebloom", 1}, {"Silverleaf", 1}, {"Earthroot", 15}, {"Mageroyal", 50},
+        {"Briarthorn", 70}, {"Stranglekelp", 85}, {"Bruiseweed", 100}, {"Wild Steelbloom", 115},
+        {"Grave Moss", 120}, {"Kingsblood", 125}, {"Liferoot", 150}, {"Fadeleaf", 160},
+        {"Goldthorn", 170}, {"Khadgar's Whisker", 185}, {"Wintersbite", 195}, {"Firebloom", 205},
+        {"Purple Lotus", 210}, {"Arthas' Tears", 220}, {"Sungrass", 230}, {"Blindweed", 235},
+        {"Ghost Mushroom", 245}, {"Gromsblood", 250}, {"Golden Sansam", 260}, {"Dreamfoil", 270},
+        {"Mountain Silversage", 280}, {"Plaguebloom", 285}, {"Icecap", 290}, {"Black Lotus", 300},
+    },
+    ore = {
+        {"Copper Vein", 1}, {"Tin Vein", 65}, {"Incendicite Mineral Vein", 65},
+        {"Silver Vein", 75}, {"Lesser Bloodstone Deposit", 75}, {"Iron Deposit", 125},
+        {"Indurium Mineral Vein", 150}, {"Gold Vein", 155}, {"Mithril Deposit", 175},
+        {"Truesilver Deposit", 230}, {"Dark Iron Deposit", 230}, {"Small Thorium Vein", 245},
+        {"Rich Thorium Vein", 275},
+    },
+}
+local GATHER_RANGES = {{1, 74}, {75, 149}, {150, 224}, {225, 300}}
+local function gatherOptions(kind, allLabel)
+    local options = {{kind, allLabel}}
+    for _, range in ipairs(GATHER_RANGES) do
+        options[#options + 1] = {"__range:" .. kind .. ":" .. range[1] .. ":" .. range[2],
+            "Skill " .. range[1] .. "-" .. range[2]}
+    end
+    return options
+end
+-- Ooze-covered nodes count as their ore.
+local function gatherName(kind, name)
+    if kind == "ore" and type(name) == "string" then
+        name = name:gsub("^Ooze Covered ", "")
+        if name == "Thorium Vein" then name = "Small Thorium Vein" end
+        if name:find("Vein$") == nil and name:find("Deposit$") == nil and name ~= "" then
+            for _, entry in ipairs(GATHER_SKILL.ore) do
+                if entry[1]:find(name, 1, true) == 1 then return entry[1] end
+            end
+        end
+    end
+    return name
+end
 local placeGroups = {
     {"profession", "Profession Trainers", professionOptions},
     {"class", "Class Trainers", classOptions},
     {"other", "Other", otherOptions},
+    {"herbs", "Herbs", gatherOptions("herb", "All herbs")},
+    {"mining", "Mining", gatherOptions("ore", "All mining nodes")},
 }
 local questGroups = {
     areas = {"areas", "Quest areas", {
@@ -320,6 +363,9 @@ end
 local placeNames = {}
 for _, group in ipairs(placeGroups) do
     for _, option in ipairs(group[3]) do placeNames[option[1]] = option[2] end
+end
+for kind, list in pairs(GATHER_SKILL) do
+    for _, entry in ipairs(list) do placeNames[kind .. ":" .. entry[1]] = entry[1] end
 end
 for key in pairs(settings.placeFilters) do
     if not placeNames[key] then settings.placeFilters[key] = nil end
@@ -1408,7 +1454,7 @@ local function showResources(mapID)
         local kind = entry[4]
         local key = extras.MarkerKey("resource", mapID,
             kind .. ":" .. entry[3], entry[1], entry[2])
-        if settings.placeFilters[kind]
+        if (settings.placeFilters[kind] or settings.placeFilters[kind .. ":" .. gatherName(kind, entry[3])])
             and not extras.MarkerHidden(key)
             and (kind == "herb" and herbs < 300 or kind == "ore" and ores < 300) then
             count = count + 1
@@ -2223,6 +2269,8 @@ end
 
 -- Icons and right-hand details for dropdown rows.
 local placeGroupIcons = {
+    herbs = "Interface\\Icons\\Trade_Herbalism",
+    mining = "Interface\\Icons\\Trade_Mining",
     profession = "Interface\\Icons\\INV_Misc_Book_09",
     other = "Interface\\Icons\\INV_Misc_Coin_01",
 }
@@ -2232,6 +2280,9 @@ local function placeIcon(key)
     local token = type(key) == "string" and key:match("^class:(.+)$")
     if token then return classIcon(token) end
     if professionSpells[key] then return professionIcon(key) end
+    local kind = type(key) == "string" and (key:match("^__range:(%a+):") or key:match("^__rangeall:(%a+):")
+        or key:match("^(%a+):"))
+    if kind == "herb" or kind == "ore" then return icons[kind] end
     return icons[key]
 end
 local function placeGroupIcon(group)
@@ -2243,7 +2294,21 @@ local function placeGroupIcon(group)
     return placeGroupIcons[group[1]]
 end
 local GREEN_DETAIL = {0.5, 0.95, 0.5}
+local function gatherCount(kind, low, high)
+    local count = 0
+    for _, entry in ipairs(GATHER_SKILL[kind] or {}) do
+        if (not low or (entry[2] >= low and entry[2] <= high))
+            and settings.placeFilters[kind .. ":" .. entry[1]] then count = count + 1 end
+    end
+    return count
+end
 local function placeGroupDetail(group)
+    if group[1] == "herbs" or group[1] == "mining" then
+        local kind = group[1] == "herbs" and "herb" or "ore"
+        if settings.placeFilters[kind] then return "All" end
+        local count = gatherCount(kind)
+        return count > 0 and (count .. " on") or ""
+    end
     local count, all = 0, false
     for _, option in ipairs(group[3]) do
         if settings.placeFilters[option[1]] then
@@ -2276,6 +2341,8 @@ local function togglePlace(value)
     if value == "__done" then setControllerPanelVisible(menu, false) return end
     if value == "__clear" then
         for key in pairs(settings.placeFilters) do settings.placeFilters[key] = nil end
+    elseif value == "__refresh" then
+        -- Filters already changed by the caller; only refresh below.
     else
         local enable = not settings.placeFilters[value]
         settings.placeFilters[value] = enable or nil
@@ -2290,6 +2357,12 @@ local function togglePlace(value)
             settings.placeFilters.class = true
         elseif enable and value:sub(1, 6) == "class:" then
             settings.placeFilters.class = nil
+        elseif enable and (value == "herb" or value == "ore") then
+            for key in pairs(settings.placeFilters) do
+                if key:sub(1, #value + 1) == value .. ":" then settings.placeFilters[key] = nil end
+            end
+        elseif enable and (value:sub(1, 5) == "herb:" or value:sub(1, 4) == "ore:") then
+            settings.placeFilters[value:match("^(%a+):")] = nil
         elseif enable then
             for _, profession in ipairs(professions) do
                 if value == profession[1] then
@@ -2301,7 +2374,7 @@ local function togglePlace(value)
     end
     if submenu:IsShown() then
         for _, row in ipairs(submenu.rows) do
-            if row:IsShown() and row.option then
+            if row:IsShown() and row.option and row.option[1]:sub(1, 2) ~= "__" then
                 local key = row.option[1]
                 row.label:SetText(WalkMapL(row.option[2]))
                 showCheckbox(row, true, not not settings.placeFilters[key])
@@ -2330,14 +2403,30 @@ local function createMenuRow(panel, i)
     return row
 end
 
-local function showSubmenu(group, parentRow)
+local showSubmenu
+-- Herbs/Mining > Skill range: the nodes in that range, one by one, with a
+-- row for all of them and a way back (same panel, so it works the same way
+-- with the controller).
+local function gatherRangeGroup(kind, low, high, parent)
+    local options = {{"__back", "< Back"},
+        {"__rangeall:" .. kind .. ":" .. low .. ":" .. high, "All in skill " .. low .. "-" .. high}}
+    for _, entry in ipairs(GATHER_SKILL[kind] or {}) do
+        if entry[2] >= low and entry[2] <= high then
+            options[#options + 1] = {kind .. ":" .. entry[1], entry[1], skill = entry[2]}
+        end
+    end
+    return {"gatherrange", "Skill " .. low .. "-" .. high, options, kind = kind, low = low, high = high, parent = parent}
+end
+
+showSubmenu = function(group, parentRow)
     setControllerPanelVisible(submenu, false)
     submenu.parentRow = parentRow
     setRowOpen(parentRow, true)
     submenu:ClearAllPoints()
     submenu:SetPoint("TOPLEFT", parentRow, "TOPRIGHT", 2, 0)
     submenu:SetSize((group[1] == "maps" or group[1] == "questfocus") and 275 or group[1] == "profiles" and 216
-        or (group[1] == "profession" or group[1] == "class" or group[1] == "other") and 212
+        or (group[1] == "profession" or group[1] == "class" or group[1] == "other"
+            or group[1] == "herbs" or group[1] == "mining" or group[1] == "gatherrange") and 212
         or 190, #group[3] * 21 + 8)
     for i, option in ipairs(group[3]) do
         local row = submenu.rows[i]
@@ -2376,15 +2465,59 @@ local function showSubmenu(group, parentRow)
         elseif group[1] == "areas" or group[1] == "level" then
             showCheckbox(row, true, key == settings[group[1]])
             row:SetScript("OnClick", function() setOption(group[1], key) end)
+        elseif key == "__back" then
+            showCheckbox(row, false, false)
+            row:SetScript("OnClick", function(self) showSubmenu(group.parent, parentRow) end)
+        elseif key:sub(1, 8) == "__range:" then
+            local kind, low, high = key:match("^__range:(%a+):(%d+):(%d+)$")
+            low, high = tonumber(low), tonumber(high)
+            decor.icon = placeIcon(key)
+            decor.arrow = true
+            local on = gatherCount(kind, low, high)
+            decor.detail, decor.detailColor = on > 0 and (on .. " on") or nil, GREEN_DETAIL
+            decor.separator = i == 2
+            showCheckbox(row, false, false)
+            row:SetScript("OnClick", function()
+                showSubmenu(gatherRangeGroup(kind, low, high, group), parentRow)
+            end)
+        elseif key:sub(1, 11) == "__rangeall:" then
+            local kind, low, high = key:match("^__rangeall:(%a+):(%d+):(%d+)$")
+            low, high = tonumber(low), tonumber(high)
+            local total = #group[3] - 2
+            decor.icon = placeIcon(key)
+            showCheckbox(row, true, total > 0 and gatherCount(kind, low, high) == total)
+            row:SetScript("OnClick", function()
+                local turnOn = gatherCount(kind, low, high) < total
+                for index = 3, #group[3] do
+                    settings.placeFilters[group[3][index][1]] = turnOn or nil
+                end
+                if turnOn then settings.placeFilters[kind] = nil end
+                togglePlace("__refresh")
+                showSubmenu(group, parentRow)
+                if WalkMapNativeController and WalkMapNativeController.FocusButton and submenu.rows[2] then
+                    pcall(WalkMapNativeController.FocusButton, submenu, submenu.rows[2])
+                end
+            end)
         else
             local icon, coords = placeIcon(key)
             decor.icon, decor.iconCoords = icon, coords
+            if option.skill then decor.detail, decor.detailColor = tostring(option.skill), nil end
+            decor.separator = group[1] == "gatherrange" and i == 3
             -- "All ..." heads its list; set it apart from the single entries.
             if i == 2 and (group[3][1][1] == "trainer" or group[3][1][1] == "class") then
                 decor.separator = true
             end
             showCheckbox(row, true, not not settings.placeFilters[key])
-            row:SetScript("OnClick", function() togglePlace(key) end)
+            row:SetScript("OnClick", function()
+                togglePlace(key)
+                -- The "All in skill" tick follows the single nodes.
+                if group[1] == "gatherrange" then
+                    showSubmenu(group, parentRow)
+                    if WalkMapNativeController and WalkMapNativeController.FocusButton and submenu.rows[i] then
+                        pcall(WalkMapNativeController.FocusButton, submenu, submenu.rows[i])
+                    end
+                end
+            end)
         end
         decorateRow(row, decor)
         row:Show()

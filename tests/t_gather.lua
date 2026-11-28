@@ -1,0 +1,70 @@
+-- Places > Herbs / Mining: all nodes, or by skill range one by one.
+local function start(Mock, filters)
+    local env = Mock.new({playerMap = 1436})
+    env.loadAddon({welcomeSeen = true, newsSeen = "1.14.22"}, {placeFilters = filters or {}})
+    env.fire("PLAYER_LOGIN")
+    env.fire("PLAYER_ENTERING_WORLD")
+    env.tick(1, 5)
+    env.WalkMapData.resources = {[1436] = {
+        {10, 10, "Peacebloom", "herb"}, {20, 20, "Silverleaf", "herb"}, {30, 30, "Liferoot", "herb"},
+        {40, 40, "Copper Vein", "ore"}, {50, 50, "Ooze Covered Silver Vein", "ore"},
+    }}
+    return env
+end
+local function shownNames(env)
+    env.WalkMapExtras.Invalidate()
+    env.WalkMapExtras.Refresh(1436)
+    local _, _, resources = env.WalkMapExtras.MiniMapPins()
+    local names = {}
+    for _, pin in ipairs(resources) do
+        if pin:IsShown() then names[#names + 1] = pin.pinName end
+    end
+    table.sort(names)
+    return table.concat(names, ", ")
+end
+
+return {
+    {"Single herbs and ores show on their own; ooze-covered counts as its ore", function(Mock)
+        local env = start(Mock, {["herb:Peacebloom"] = true, ["ore:Silver Vein"] = true})
+        Mock.eq(shownNames(env), "Ooze Covered Silver Vein, Peacebloom", "only the chosen nodes")
+        local all = start(Mock, {herb = true})
+        Mock.eq(shownNames(all), "Liferoot, Peacebloom, Silverleaf", "all herbs")
+    end},
+    {"Menu: Herbs > Skill 1-74 lists the herbs, All in skill and Back", function(Mock)
+        local env = start(Mock)
+        env.WalkMap_Toggle()
+        env.tick(0.5, 5)
+        local buttons, _, menu, submenu = env.WalkMapExtras.ControllerControls()
+        buttons[1]:GetScript("OnClick")(buttons[1])
+        local herbsRow
+        for _, row in ipairs(menu.rows) do
+            if row:IsShown() and row.label:GetText() == "Herbs" then herbsRow = row end
+        end
+        Mock.ok(herbsRow, "Herbs in the Places menu")
+        herbsRow:GetScript("OnClick")(herbsRow)
+        local function rowNamed(text)
+            for _, row in ipairs(submenu.rows) do
+                if row:IsShown() and row.label:GetText() == text then return row end
+            end
+        end
+        Mock.ok(rowNamed("All herbs"), "All herbs first")
+        local range = rowNamed("Skill 1-74")
+        Mock.ok(range, "skill ranges")
+        range:GetScript("OnClick")(range)
+        local silverleaf = rowNamed("Silverleaf")
+        Mock.ok(silverleaf and rowNamed("Mageroyal") and not rowNamed("Liferoot"), "the herbs of that range")
+        silverleaf:GetScript("OnClick")(silverleaf)
+        local s = env.WalkMapCharacterSettings
+        Mock.eq(s.placeFilters["herb:Silverleaf"], true, "one herb on")
+        local allIn = rowNamed("All in skill 1-74")
+        allIn:GetScript("OnClick")(allIn)
+        Mock.eq(s.placeFilters["herb:Briarthorn"], true, "all in the range on")
+        rowNamed("All in skill 1-74"):GetScript("OnClick")(rowNamed("All in skill 1-74"))
+        Mock.eq(s.placeFilters["herb:Silverleaf"], nil, "and off again")
+        local back = rowNamed("< Back")
+        back:GetScript("OnClick")(back)
+        Mock.ok(rowNamed("All herbs"), "back to the ranges")
+        rowNamed("All herbs"):GetScript("OnClick")(rowNamed("All herbs"))
+        Mock.eq(s.placeFilters.herb, true, "all herbs")
+    end},
+}

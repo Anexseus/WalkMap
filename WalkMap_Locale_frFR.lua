@@ -4,6 +4,7 @@
 -- Corrections welcome: change the text on the right, keep the key on the left.
 WalkMapLocale.Add("frFR", {
     ["/walkmap news shows what's new in this version."] = "/walkmap news affiche les nouveautés de cette version.",
+    ["< Back"] = "< Retour",
     ["A Debug report button now sits at the bottom left of the settings window. /walkmap debug opens the report window too, also in combat and above the settings window."] = "Un bouton Rapport de débogage se trouve maintenant en bas à gauche de la fenêtre des réglages. /walkmap debug ouvre aussi la fenêtre du rapport, même en combat et par-dessus les réglages.",
     ["A character's first login with WalkMap starts from the saved account settings."] = "À la première connexion d'un personnage avec WalkMap, les réglages enregistrés du compte sont utilisés.",
     ["A controller and the mouse, side by side. Good for handhelds and the couch."] = "Une manette et la souris côte à côte. Idéal pour les consoles portables et le canapé.",
@@ -20,6 +21,8 @@ WalkMapLocale.Add("frFR", {
     ["Alchemy"] = "Alchimie",
     ["All"] = "Toutes",
     ["All class trainers"] = "Tous les maîtres de classe",
+    ["All herbs"] = "Toutes les herbes",
+    ["All mining nodes"] = "Tous les filons",
     ["All profession trainers"] = "Tous les maîtres de métier",
     ["All quest areas, givers and objective icons."] = "Toutes les zones de quête, donneurs et icônes d'objectifs.",
     ["All quests"] = "Toutes les quêtes",
@@ -684,6 +687,7 @@ WalkMapLocale.Add("frFR", {
     ["/walkmap opens or closes the map (/walkmap welcome shows the setup page); mouse wheel or LB/RB in map control zooms it; M+/M- zooms the minimap."] = "/walkmap ouvre ou ferme la carte (/walkmap welcome affiche la page de configuration) ; la molette ou LB/RB en contrôle de la carte zoome ; M+/M- zoome la minicarte.",
     ["1 quest"] = "1 quête",
     ["< %s"] = "< %s",
+    ["All in skill %d-%d"] = "Tout en compétence %s-%s",
     ["Could not bind %s."] = "Impossible d'attribuer %s.",
     ["Could not bind key: %s"] = "Impossible d'attribuer la touche : %s",
     ["Dropped by %s"] = "Butin sur %s",
@@ -715,6 +719,7 @@ WalkMapLocale.Add("frFR", {
     ["Saved from %s"] = "Enregistré depuis %s",
     ["Saved from %s (%s)"] = "Enregistré depuis %s (%s)",
     ["Select keeps the map released is on. Press Select to leave the map - it stays released even if you close and open the map - and Select takes it back. Turn it off under Settings > Controller & help."] = "Select garde la carte relâchée est activé. Appuyez sur Select pour quitter la carte - elle reste relâchée même si vous la fermez et rouvrez - et Select la reprend. Désactivez-le dans Réglages > Manette & aide.",
+    ["Skill %d-%d"] = "Compétence %s-%s",
     ["Step %d of %d"] = "Étape %s sur %s",
     ["The game does not let addons open or close the map from the wheel during combat. Bind a key to WalkMap in Key Bindings, or make a macro with /click WalkMapKeyboardToggle, to open and close it in combat."] = "Le jeu n'autorise pas les addons à ouvrir ou fermer la carte depuis la roue en combat. Attribuez une touche à WalkMap dans les Raccourcis, ou créez une macro avec /click WalkMapKeyboardToggle, pour l'ouvrir et la fermer en combat.",
     ["The game does not let addons open or close the map from the wheel during combat. Bind a key to WalkMap in Key Bindings, or make a macro with /click WalkMapKeyboardToggle, to open and close it in combat. Or turn on Settings > Map > Close map when combat starts, so WalkMap closes by itself as a fight begins."] = "Le jeu n'autorise pas les addons à ouvrir ou fermer la carte depuis la roue en combat. Attribuez une touche à WalkMap dans les Raccourcis, ou créez une macro avec /click WalkMapKeyboardToggle, pour l'ouvrir et la fermer en combat. Ou activez Réglages > Carte > Fermer la carte en début de combat, pour que WalkMap se ferme seule quand un combat commence.",
