@@ -4597,6 +4597,75 @@ visiblePins = function()
     return list
 end
 
+-- Quest areas name their quest: pointing at a blue area (mouse, or the
+-- crosshair in map control) shows which quests it belongs to. Markers come
+-- first: nothing is shown while the pointer or the cross is on a marker.
+do
+    local tip = CreateFrame("Frame", nil, canvas)
+    tip:SetSize(1, 1)
+    local shownKey, wait = nil, 0
+    local function hideTip()
+        if shownKey and GameTooltip and GameTooltip:GetOwner() == tip then GameTooltip:Hide() end
+        shownKey = nil
+    end
+    local function mousePoint()
+        if not viewport:IsMouseOver() then return nil end
+        local focus = GetMouseFoci and GetMouseFoci()[1] or GetMouseFocus and GetMouseFocus()
+        if focus and focus ~= viewport and focus ~= canvas and focus ~= frame then return nil end
+        local x, y = GetCursorPosition()
+        local scale = canvas:GetEffectiveScale()
+        local left, top, width, height = canvas:GetLeft(), canvas:GetTop(), canvas:GetWidth(), canvas:GetHeight()
+        if not (x and left and top and width and width > 0 and height and height > 0) then return nil end
+        return (x / scale - left) / width, (top - y / scale) / height
+    end
+    -- Quests whose drawn area holds the point (0-1 on the canvas), focused first.
+    function viewport.walkmapAreaQuestsAt(x, y)
+        local list = {}
+        for _, blob in ipairs(questAreas) do
+            if blob:IsShown() and blob.walkmapQuestID and blob.UpdateMouseOverTooltip then
+                local ok, hit = pcall(blob.UpdateMouseOverTooltip, blob, x, y)
+                if ok and hit then
+                    if blob.walkmapFocused then table.insert(list, 1, blob.walkmapQuestID)
+                    else list[#list + 1] = blob.walkmapQuestID end
+                end
+            end
+        end
+        return list
+    end
+    tip:SetScript("OnUpdate", function(_, elapsed)
+        wait = wait - (elapsed or 0)
+        if wait > 0 then return end
+        wait = 0.1
+        if not frame:IsShown() or WalkMapExtras.AreaMode() == "off" then hideTip() return end
+        local x, y
+        if crosshair and crosshair:IsShown() then
+            if not (crosshair.walkmapHoverPin and crosshair.walkmapHoverPin())
+                and not (crosshair.walkmapBrowsing and crosshair.walkmapBrowsing()) then
+                x, y = crosshair.ViewCenter()
+            end
+        else
+            x, y = mousePoint()
+        end
+        if not x or x < 0 or x > 1 or y < 0 or y > 1 then hideTip() return end
+        local ids = viewport.walkmapAreaQuestsAt(x, y)
+        if #ids == 0 then hideTip() return end
+        local key = table.concat(ids, ",")
+        if key == shownKey and GameTooltip:GetOwner() == tip and GameTooltip:IsShown() then return end
+        if GameTooltip:IsShown() and GameTooltip:GetOwner() ~= tip then return end
+        tip:ClearAllPoints()
+        tip:SetPoint("CENTER", canvas, "TOPLEFT", x * canvas:GetWidth(), -y * canvas:GetHeight())
+        GameTooltip:SetOwner(tip, "ANCHOR_RIGHT", 12, 0)
+        GameTooltip:SetText(WalkMapL("Quest area"), 0.6, 0.8, 1)
+        for _, id in ipairs(ids) do
+            local okTitle, title = pcall(C_QuestLog.GetTitleForQuestID, id)
+            GameTooltip:AddLine((okTitle and title) or ("Quest " .. id), 1, 0.82, 0)
+        end
+        GameTooltip:Show()
+        shownKey = key
+    end)
+    tip:SetScript("OnHide", hideTip)
+end
+
 local function selectPadPin(direction)
     local list = visiblePins()
     if #list == 0 then exitPinMode() return false end

@@ -392,6 +392,7 @@ WalkMapLocale.Add("frFR", {
     ["Quest & Maps"] = "Quêtes & cartes",
     ["Quest API unavailable in this client"] = "API de quête indisponible dans ce client",
     ["Quest XP"] = "XP de quête",
+    ["Quest area"] = "Zone de quête",
     ["Quest areas"] = "Zones de quête",
     ["Quest areas, QuestieDB icons and quest givers."] = "Zones de quête, icônes QuestieDB et donneurs de quête.",
     ["Quest chains"] = "Chaînes de quêtes",
