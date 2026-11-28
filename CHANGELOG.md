@@ -31,6 +31,8 @@ Changed
   check box again, now right of WalkMap's icon.
 - Follow, paused by moving the map, no longer snaps back to you while the
   pointer is still on the map; it comes back 15 s after you leave it.
+- Continent and world maps show only where to hand quests in; quest
+  locations and quest areas stay on the zone maps.
 - A zone opened by clicking it on a zoomed-in world or continent map opens
   zoomed out.
 - With Find Herbs or Find Minerals on, WalkMap's nodes of that kind leave

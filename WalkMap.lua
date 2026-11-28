@@ -722,7 +722,8 @@ local function refreshQuestAreas(
     quests
 )
 
-    if WalkMapExtras.AreaMode() == "off" then
+    if WalkMapExtras.AreaMode() == "off"
+        or (WalkMapMaps and WalkMapMaps.IsBroad and WalkMapMaps.IsBroad(mapID)) then
         clearQuestAreas()
         return
     end
@@ -1664,6 +1665,10 @@ local function refreshQuests(
 
     local count = 0
     local areaMode = WalkMapExtras.AreaMode()
+    -- Continent and world maps show only where to hand quests in; quest
+    -- locations and areas stay on the zone maps.
+    local broad = WalkMapMaps and WalkMapMaps.IsBroad and WalkMapMaps.IsBroad(mapID)
+    if broad then areaMode = "off" end
 
 
     for _, quest
@@ -1690,7 +1695,7 @@ local function refreshQuests(
                 or isQuestReady(quest.questID)
                 -- So does the game's marker for a quest QuestieDB has no
                 -- objective locations for: nothing else shows where to go.
-                or (WalkMapTurnIns and WalkMapTurnIns.Unlocated(quest.questID, mapID)))
+                or (not broad and WalkMapTurnIns and WalkMapTurnIns.Unlocated(quest.questID, mapID)))
         then
 
             count =
