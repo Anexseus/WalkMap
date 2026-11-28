@@ -179,12 +179,13 @@ mapPickerButton:SetFrameLevel(titleBar:GetFrameLevel() + 2)
 -- WalkMap's pin icon in the top-left corner, in the colours of the look.
 do
     local badge = CreateFrame("Frame", nil, frame)
+    local look = WalkMapUI and WalkMapUI.Look and WalkMapUI.Look() or "classic"
     badge:SetSize(18, 18)
-    badge:SetPoint("TOPLEFT", frame, "TOPLEFT", 5, -3)
+    -- The game's own frame (Classic) has a wider border than WalkMap's skins.
+    badge:SetPoint("TOPLEFT", frame, "TOPLEFT", look == "classic" and 11 or 5, -3)
     badge:SetFrameLevel(titleBar:GetFrameLevel() + 3)
     local icon = badge:CreateTexture(nil, "OVERLAY")
     icon:SetAllPoints(badge)
-    local look = WalkMapUI and WalkMapUI.Look and WalkMapUI.Look() or "classic"
     icon:SetTexture("Interface\\AddOns\\WalkMap\\Media\\Icon\\pin_" .. look .. ".tga")
     frame.walkmapIcon = icon
 end
