@@ -3333,7 +3333,9 @@ local settingsPages = {
             when = function() return not settings.miniMap end},
         {"friendsOnMinimap", nil, "Friends and guild", "Friends and guild members who share where they are also show as a dot in their class colour on the minimap, when they are near. Needs Share where you are (Map settings).",
             when = function() return settings.shareLocation == true end},
-        {"hideGameArrows", nil, "Hide the game's minimap arrows", "The game's arrows at the minimap edge, for the quest it tracks (it picks new quests by itself) and for your corpse. WalkMap shows its own focus waypoint and corpse skull. Turning it off takes a /reload."},
+        {"hideGameArrows", nil, "Hide the game's minimap arrows", "The game's arrows at the minimap edge, for the quest it tracks (it picks new quests by itself) and for your corpse. WalkMap shows its own focus waypoint and corpse skull. Turning it off takes a /reload.",
+            -- Forever's client (1.14.24) has none of these; the row stays hidden there.
+            when = function() return Minimap and type(Minimap.SetPOIArrowTexture) == "function" end},
         {"focusWaypoint", nil, "Focus waypoint", "While a quest is focused, a purple diamond on the minimap shows where to go: its nearest unfinished objective, or where to turn it in. It stays on the edge when out of range and is gone when you stop focusing.",
             when = function() return settings.miniMap or settings.nativeIcons end},
         {"__miniIconScale", nil, "Marker size", "Compact, normal or large icons on WalkMap's minimap.", when = miniMarkersFor("mini")},

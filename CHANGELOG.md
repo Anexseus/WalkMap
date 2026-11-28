@@ -12,8 +12,6 @@ New
 - Other addons' markers (TomTom and others using HereBeDragons) show on
   WalkMap's map with their own tooltip; Questie's are left out
   (Settings > Map).
-- The game's minimap arrows (tracked quest, corpse) are hidden; WalkMap
-  shows its own (Settings > Minimap).
 
 Changed
 - With Find Herbs or Find Minerals on, WalkMap's nodes of that kind leave
