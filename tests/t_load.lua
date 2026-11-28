@@ -69,6 +69,23 @@ return {
         env.tick(1, 10)
         Mock.eq(core.CurrentMap(), 1431, "Duskwood shown")
     end},
+    {"a zone opened from a zoomed-in continent opens zoomed out", function(Mock)
+        local env = boot(Mock)
+        local core = env.WalkMapCore
+        if not core.frame:IsShown() then env.WalkMap_Toggle() end
+        env.tick(1, 10)
+        env.WalkMapLevels.Up()
+        env.tick(1, 10)
+        local wheel = core.viewport:GetScript("OnMouseWheel")
+        wheel(core.viewport, 1)
+        wheel(core.viewport, 1)
+        Mock.ok(core.ZoomIndex() > 1, "continent zoomed in: " .. tostring(core.ZoomIndex()))
+        env.__childAt = function(id) if id == 1415 then return 1431 end end
+        Mock.eq(core.viewport.walkmapDrill(0.5, 0.5), true, "click Duskwood")
+        env.tick(1, 10)
+        Mock.eq(core.CurrentMap(), 1431, "Duskwood shown")
+        Mock.eq(core.ZoomIndex(), 1, "not zoomed in")
+    end},
     {"right-click: up on a continent, waypoint on a zone", function(Mock)
         local env = boot(Mock)
         local core = env.WalkMapCore

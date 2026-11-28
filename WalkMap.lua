@@ -5466,6 +5466,8 @@ WalkMapCore = {
     Say = say,
     CurrentMap = function() return currentMap end,
     ZoomIndex = function() return zoomIndex end,
+    -- All the way out (a zone opened from a zoomed world or continent map).
+    ResetZoom = function() if zoomIndex > 1 then zoomMap(1 - zoomIndex) end end,
     UpdateZoomLabels = function() updateZoomLabels() end,
     UpdatePadMode = function() if updatePadMode then updatePadMode() end end,
     -- Everything again, title included (the language changed).

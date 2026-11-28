@@ -19,6 +19,8 @@ New
   names the quests it belongs to. Markers inside an area come first.
 
 Changed
+- A zone opened by clicking it on a zoomed-in world or continent map opens
+  zoomed out.
 - With Find Herbs or Find Minerals on, WalkMap's nodes of that kind leave
   the minimap and stay on the large map.
 - In combat, the hint on the footer bar starts right of the buttons that

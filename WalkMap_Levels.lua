@@ -31,6 +31,8 @@ viewport.walkmapDrill = function(x, y)
     local child = viewport.walkmapChildAt(x, y)
     if not child then return false end
     if WalkMapExtras.Follow() then WalkMapExtras.StopFollow() end
+    -- The zone opens whole, not at the broad map's zoom.
+    if core.ResetZoom then pcall(core.ResetZoom) end
     return maps.Choose(child.mapID) and true or false
 end
 viewport.walkmapCursor = function()
