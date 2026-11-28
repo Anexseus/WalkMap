@@ -1,5 +1,27 @@
 # WalkMap changelog
 
+## 1.14.24
+
+New
+- Flight times: the flight master's map shows how long each flight takes,
+  and a bar shows the time left while you fly. Learned from your own
+  flights and shared by all your characters (Settings > Map).
+- Places > Herbs and Places > Mining: all nodes, or by skill range and
+  single herbs or ores. More ore types are recognised.
+- Places > Other > Spirit Healers: graveyards on the map.
+- Other addons' markers (TomTom and others using HereBeDragons) show on
+  WalkMap's map with their own tooltip; Questie's are left out
+  (Settings > Map).
+- The game's minimap arrows (tracked quest, corpse) are hidden; WalkMap
+  shows its own (Settings > Minimap).
+
+Changed
+- With Find Herbs or Find Minerals on, WalkMap's nodes of that kind leave
+  the minimap and stay on the large map.
+- In combat, the hint on the footer bar starts right of the buttons that
+  still work.
+- Hidden-quest list updated from Questie 12.16.0.
+
 ## 1.14.23
 
 Changed

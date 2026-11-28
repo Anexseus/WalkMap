@@ -11,15 +11,15 @@
 -- round: raise it (2, 3, ...) when a beta adds something new to test, so
 -- the page shows again to testers who already saw it for this version.
 WalkMapBetaNotes = {
-    version = "1.14.23",
+    version = "1.14.24",
     items = {
-        {"Quest giver level moved",
-         "Settings > Quests on the map > Quest giver level: one row now, click it to go through Automatic, 1-10, 11-20 ... 51-60. The Giver level page is gone. Check that quest givers follow your choice."},
-        {"New names and order",
-         "Look is now Appearance, Profiles sits under Controller & help, and Controllers is now Tested controllers, at the bottom after Community. Is everything easy to find?"},
-        {"Move the settings window",
-         "Drag the top of the settings window to move it. It opens there again next time, on all your characters. Right-click the top to put it back in the middle."},
-        {"Debug report button",
-         "A Debug report button now sits at the bottom left of the settings window. /walkmap debug opens the report window too, also in combat and above the settings window."},
+        {"Flight times",
+         "Fly somewhere. The bar at the top counts up the first time; after landing, the flight master's map shows that route's time when you point at it, and the bar counts down next time. Try a /reload mid-flight too."},
+        {"Places: Herbs, Mining and Spirit Healers",
+         "Places > Herbs / Mining: all nodes, or pick a skill range and single herbs or ores. Places > Other > Spirit Healers shows graveyards. With Find Herbs or Find Minerals on, those nodes leave the minimap but stay on the large map."},
+        {"Other addons' markers",
+         "With TomTom (or another addon that marks the world map), its markers should show on WalkMap's map with their own tooltip. No Questie icons should appear twice. Settings > Map > Other addons' markers turns it off."},
+        {"Minimap arrows gone",
+         "The game's own arrows at the minimap edge (tracked quest, corpse) are hidden; WalkMap's focus waypoint and skull remain. Settings > Minimap brings them back after /reload."},
     },
 }
