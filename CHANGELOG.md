@@ -15,6 +15,9 @@ New
 - Hide the game's quest arrow (Settings > Minimap, off by default): turns
   off the game's own quest objectives on the minimap, the arrow to the
   quest it picked and its blue areas there.
+- WalkMap has an icon: a map pin with a play button (WalkMap, like
+  Walkman). It sits in the map window's top-left corner, in the colours of
+  the chosen look.
 - Pointing at a blue quest area on the large map (mouse or crosshair)
   names the quests it belongs to. Markers inside an area come first.
 

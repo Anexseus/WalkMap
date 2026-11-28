@@ -12,14 +12,15 @@
 -- the page shows again to testers who already saw it for this version.
 WalkMapBetaNotes = {
     version = "1.14.24",
+    round = 2,
     items = {
-        {"Flight times",
-         "Fly somewhere. The bar at the top counts up the first time; after landing, the flight master's map shows that route's time when you point at it, and the bar counts down next time. Try a /reload mid-flight too."},
-        {"Places: Herbs, Mining and Spirit Healers",
-         "Places > Herbs / Mining: all nodes, or pick a skill range and single herbs or ores. Places > Other > Spirit Healers shows graveyards. With Find Herbs or Find Minerals on, those nodes leave the minimap but stay on the large map."},
-        {"Other addons' markers",
-         "With TomTom (or another addon that marks the world map), its markers should show on WalkMap's map with their own tooltip. No Questie icons should appear twice. Settings > Map > Other addons' markers turns it off."},
         {"Hide the game's quest arrow",
-         "Settings > Minimap > Hide the game's quest arrow: the game's gold arrow at the minimap edge (to the quest it picked) and its blue areas there go away. Does WalkMap's large map still show its quest areas? Turning it off should bring the game's own back."},
+         "Settings > Minimap > Hide the game's quest arrow: the game's gold arrow at the minimap edge (to the quest it picked) and its blue areas there go away. Turning it off brings them back."},
+        {"Quest areas name their quest",
+         "Point at a blue quest area on the large map, with the mouse or the crosshair: a tooltip names its quests. On a marker inside an area, the marker's own tooltip shows instead."},
+        {"Icons from neighbouring zones",
+         "Quest icons now also show where a zone's map covers its neighbour, like Alterac's mountain lions on the Hillsbrad map. Quests with many spawns spread their icons over the whole area."},
+        {"Smaller things",
+         "A zone clicked on a zoomed-in continent opens zoomed out. WalkMap's pin icon sits in the map's top-left corner. Friends' names no longer end in \"-\". Flight times, Places and other addons' markers from beta 1 are still to test."},
     },
 }
