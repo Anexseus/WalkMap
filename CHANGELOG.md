@@ -12,9 +12,11 @@ New
 - Other addons' markers (TomTom and others using HereBeDragons) show on
   WalkMap's map with their own tooltip; Questie's are left out
   (Settings > Map).
-- Hide the game's quest arrow (Settings > Minimap, off by default): turns
-  off the game's own quest objectives on the minimap, the arrow to the
-  quest it picked and its blue areas there.
+- Hide the game's quest arrow (Settings > Minimap): turns off the game's
+  own quest objectives on the minimap, the arrow to the quest it picked and
+  its blue areas there. On by itself while WalkMap replaces both the map
+  and the quest log (the game's focus can't be chosen then), until you
+  choose yourself.
 - WalkMap has an icon: a map pin with a play button (WalkMap, like
   Walkman). It sits in the map window's top-left corner, in the colours of
   the chosen look.

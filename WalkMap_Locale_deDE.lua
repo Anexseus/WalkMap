@@ -587,7 +587,7 @@ WalkMapLocale.Add("deDE", {
     ["Turn in"] = "Abgabe",
     ["Turn off"] = "Ausschalten",
     ["Turning off the button hints at the top of the map now lasts after a restart."] = "Wenn du die Tastenhinweise oben auf der Karte ausschaltest, bleiben sie jetzt auch nach einem Neustart aus.",
-    ["Turns off the game's own quest objectives on the minimap: the arrow at the edge pointing to the quest the game picked by itself, and the game's blue quest areas there. WalkMap's markers and focus waypoint stay. Turning it off brings back the game's setting."] = "Schaltet die eigenen Questziele des Spiels auf der Minimap aus: den Pfeil am Rand zur Quest, die das Spiel selbst gewählt hat, und die blauen Questgebiete des Spiels dort. WalkMaps Markierungen und Fokus-Wegpunkt bleiben. Ausschalten stellt die Einstellung des Spiels wieder her.",
+    ["Turns off the game's own quest objectives on the minimap: the arrow at the edge pointing to the quest the game picked by itself, and the game's blue quest areas there. WalkMap's markers and focus waypoint stay. Turning it off brings back the game's setting. On by itself while WalkMap replaces both the map and the quest log, until you choose."] = "Schaltet die eigenen Questziele des Spiels auf der Minimap aus: den Pfeil am Rand zur Quest, die das Spiel selbst gewählt hat, und die blauen Questgebiete des Spiels dort. WalkMaps Markierungen und Fokus-Wegpunkt bleiben. Ausschalten stellt die Einstellung des Spiels wieder her. Von selbst an, solange WalkMap Karte und Questlog ersetzt, bis du selbst wählst.",
     ["Unexplored areas"] = "Unerforschte Gebiete",
     ["Unfocus"] = "Fokus aufheben",
     ["Untrack"] = "Entfernen",

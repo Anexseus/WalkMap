@@ -198,6 +198,16 @@ if settings.fadeKeepArrow == nil then settings.fadeKeepArrow = true end
 -- On for new installs; a saved choice (on or off) is kept.
 if settings.useGameMapKeys == nil then settings.useGameMapKeys = true end
 settings.useGameMapKeys = settings.useGameMapKeys == true
+-- When WalkMap replaces both the map and the quest log, the game's own quest
+-- focus can't be chosen any more, so its arrow is hidden too - until the
+-- player picks Hide the game's quest arrow themselves (hideQuestPOIChosen).
+local function replacesMapAndLog()
+    return settings.useGameMapKeys == true and settings.wheelOpensQuestLog ~= false
+end
+local function followMapKeys()
+    if not settings.hideQuestPOIChosen then settings.hideQuestPOI = replacesMapAndLog() end
+end
+followMapKeys()
 -- Wheel's Quest & Maps (the game's world map): open WalkMap with its quest
 -- log (default) or the map alone.
 if settings.wheelOpensQuestLog == nil then settings.wheelOpensQuestLog = true end
@@ -1950,7 +1960,14 @@ end
 
 local function setOption(field, value)
     settings[field] = value
-    if field == "hideQuestPOI" then extras.ApplyQuestPOI() end
+    if field == "hideQuestPOI" then
+        settings.hideQuestPOIChosen = true
+        extras.ApplyQuestPOI()
+    end
+    if (field == "useGameMapKeys" or field == "wheelOpensQuestLog") and not settings.hideQuestPOIChosen then
+        followMapKeys()
+        if extras.ApplyQuestPOI then extras.ApplyQuestPOI() end
+    end
     if field == "hideGameArrows" then
         if value then extras.ApplyGameArrows()
         else print(WalkMapL("|cff80ff80WalkMap:|r The game's minimap arrows come back after /reload.")) end
@@ -3388,7 +3405,7 @@ local settingsPages = {
         {"hideGameArrows", nil, "Hide the game's minimap arrows", "The game's arrows at the minimap edge, for the quest it tracks (it picks new quests by itself) and for your corpse. WalkMap shows its own focus waypoint and corpse skull. Turning it off takes a /reload.",
             -- Forever's client (1.14.24) has none of these; the row stays hidden there.
             when = function() return Minimap and type(Minimap.SetPOIArrowTexture) == "function" end},
-        {"hideQuestPOI", nil, "Hide the game's quest arrow", "Turns off the game's own quest objectives on the minimap: the arrow at the edge pointing to the quest the game picked by itself, and the game's blue quest areas there. WalkMap's markers and focus waypoint stay. Turning it off brings back the game's setting.",
+        {"hideQuestPOI", nil, "Hide the game's quest arrow", "Turns off the game's own quest objectives on the minimap: the arrow at the edge pointing to the quest the game picked by itself, and the game's blue quest areas there. WalkMap's markers and focus waypoint stay. Turning it off brings back the game's setting. On by itself while WalkMap replaces both the map and the quest log, until you choose.",
             when = function() return extras.QuestPOIAvailable() end},
         {"focusWaypoint", nil, "Focus waypoint", "While a quest is focused, a purple diamond on the minimap shows where to go: its nearest unfinished objective, or where to turn it in. It stays on the edge when out of range and is gone when you stop focusing.",
             when = function() return settings.miniMap or settings.nativeIcons end},

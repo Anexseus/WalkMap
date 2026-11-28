@@ -587,7 +587,7 @@ WalkMapLocale.Add("frFR", {
     ["Turn in"] = "Rendu",
     ["Turn off"] = "Désactiver",
     ["Turning off the button hints at the top of the map now lasts after a restart."] = "Désactiver les indications de touches en haut de la carte tient maintenant après un redémarrage.",
-    ["Turns off the game's own quest objectives on the minimap: the arrow at the edge pointing to the quest the game picked by itself, and the game's blue quest areas there. WalkMap's markers and focus waypoint stay. Turning it off brings back the game's setting."] = "Désactive les objectifs de quête du jeu sur la minicarte : la flèche au bord vers la quête choisie par le jeu, et les zones de quête bleues du jeu. Les marqueurs de WalkMap et son point de passage de focus restent. Le désactiver rétablit le réglage du jeu.",
+    ["Turns off the game's own quest objectives on the minimap: the arrow at the edge pointing to the quest the game picked by itself, and the game's blue quest areas there. WalkMap's markers and focus waypoint stay. Turning it off brings back the game's setting. On by itself while WalkMap replaces both the map and the quest log, until you choose."] = "Désactive les objectifs de quête du jeu sur la minicarte : la flèche au bord vers la quête choisie par le jeu, et les zones de quête bleues du jeu. Les marqueurs de WalkMap et son point de passage de focus restent. Le désactiver rétablit le réglage du jeu. Activé d'office tant que WalkMap remplace la carte et le journal de quêtes, jusqu'à votre choix.",
     ["Unexplored areas"] = "Zones inexplorées",
     ["Unfocus"] = "Retirer le focus",
     ["Untrack"] = "Retirer",
