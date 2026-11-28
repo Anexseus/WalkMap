@@ -1145,6 +1145,7 @@ function extras.DebugReport()
     add("WalkMap minimap", on(settings.miniMap))
     add("WalkMap minimap terrain", settings.miniTerrain)
     add("Minimap zoom", settings.miniZoom)
+    add("Game minimap arrows", extras.GameArrowStatus and extras.GameArrowStatus() or "unknown")
     add("Game minimap icons", on(settings.nativeIcons))
     add("WalkMap mini icon scale / spacing", settings.miniIconScale
         .. " / " .. settings.miniIconGap .. " px")
@@ -1864,16 +1865,36 @@ end
 -- The game draws these arrows itself; addons can only swap their texture
 -- (no way to read the original back, so showing them again needs a reload).
 local EMPTY = "Interface\\AddOns\\WalkMap\\Media\\empty.tga"
+local arrowStatus = "not applied yet"
 function extras.ApplyGameArrows()
-    if not settings.hideGameArrows or not Minimap then return end
+    if not settings.hideGameArrows then arrowStatus = "off" return end
+    if not Minimap then arrowStatus = "no Minimap" return end
+    local done, missing = {}, {}
     for _, method in ipairs({"SetPOIArrowTexture", "SetStaticPOIArrowTexture", "SetCorpsePOIArrowTexture"}) do
-        if type(Minimap[method]) == "function" then pcall(Minimap[method], Minimap, EMPTY) end
+        if type(Minimap[method]) == "function" then
+            local ok, err = pcall(Minimap[method], Minimap, EMPTY)
+            done[#done + 1] = method .. (ok and "" or (" failed: " .. tostring(err)))
+        else
+            missing[#missing + 1] = method
+        end
     end
+    arrowStatus = (#done > 0 and table.concat(done, ", ") or "none set")
+        .. (#missing > 0 and ("; missing " .. table.concat(missing, ", ")) or "")
 end
+function extras.GameArrowStatus() return arrowStatus end
+-- Again a little later and on zone changes: the game or another addon may
+-- set its own arrow after logging in.
 do
     local arrows = CreateFrame("Frame")
     arrows:RegisterEvent("PLAYER_ENTERING_WORLD")
-    arrows:SetScript("OnEvent", function() extras.ApplyGameArrows() end)
+    arrows:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+    arrows:SetScript("OnEvent", function(_, event)
+        extras.ApplyGameArrows()
+        if event == "PLAYER_ENTERING_WORLD" and C_Timer and C_Timer.After then
+            C_Timer.After(2, extras.ApplyGameArrows)
+            C_Timer.After(10, extras.ApplyGameArrows)
+        end
+    end)
 end
 
 local function setOption(field, value)
