@@ -19,4 +19,19 @@ return {
         off.fire("PLAYER_ENTERING_WORLD")
         Mock.ok(not touched, "turned off: the game's arrows stay")
     end},
+    {"Hide the game's quest arrow: questPOI off, the earlier value back when turned off", function(Mock)
+        local env = Mock.new({playerMap = 1436})
+        env.__cvars.questPOI = "1"
+        env.loadAddon({welcomeSeen = true, newsSeen = "1.14.22"}, {})
+        env.fire("PLAYER_ENTERING_WORLD")
+        Mock.eq(env.__cvars.questPOI, "1", "off by default: untouched")
+        env.WalkMapCharacterSettings.hideQuestPOI = true
+        env.WalkMapExtras.ApplyQuestPOI()
+        Mock.eq(env.__cvars.questPOI, "0", "turned on: the game's objectives off")
+        Mock.eq(env.WalkMapSettings.questPOIBefore, "1", "earlier value kept")
+        env.WalkMapCharacterSettings.hideQuestPOI = false
+        env.WalkMapExtras.ApplyQuestPOI()
+        Mock.eq(env.__cvars.questPOI, "1", "turned off: back")
+        Mock.eq(env.WalkMapSettings.questPOIBefore, nil, "nothing kept")
+    end},
 }

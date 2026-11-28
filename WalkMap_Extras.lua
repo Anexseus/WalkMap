@@ -158,6 +158,10 @@ if settings.focusWaypoint == nil then settings.focusWaypoint = true end
 -- The game's own arrows on the minimap edge (the quest it tracks, your
 -- corpse): hidden unless turned off, WalkMap shows its own.
 if settings.hideGameArrows == nil then settings.hideGameArrows = true end
+-- The game's quest objectives on the minimap (CVar questPOI): its arrow to
+-- the quest it picked and its blue areas. Off by default; when turned on the
+-- game's value is kept in WalkMapSettings.questPOIBefore and put back later.
+settings.hideQuestPOI = settings.hideQuestPOI == true
 -- Flight times on the flight master's map and a bar while flying
 -- (WalkMap_Flights.lua); on unless turned off.
 if settings.flightTimes == nil then settings.flightTimes = true end
@@ -1146,6 +1150,7 @@ function extras.DebugReport()
     add("WalkMap minimap terrain", settings.miniTerrain)
     add("Minimap zoom", settings.miniZoom)
     add("Game minimap arrows", extras.GameArrowStatus and extras.GameArrowStatus() or "unknown")
+    add("Game quest objectives (questPOI)", extras.QuestPOIStatus and extras.QuestPOIStatus() or "unknown")
     add("Game minimap icons", on(settings.nativeIcons))
     add("WalkMap mini icon scale / spacing", settings.miniIconScale
         .. " / " .. settings.miniIconGap .. " px")
@@ -1882,13 +1887,48 @@ function extras.ApplyGameArrows()
         .. (#missing > 0 and ("; missing " .. table.concat(missing, ", ")) or "")
 end
 function extras.GameArrowStatus() return arrowStatus end
+
+local questPOIStatus, questPOIPending = "unchanged", false
+function extras.ApplyQuestPOI()
+    if not (GetCVar and SetCVar) then questPOIStatus = "unavailable" return end
+    if InCombatLockdown and InCombatLockdown() then questPOIPending = true return end
+    questPOIPending = false
+    local ok, now = pcall(GetCVar, "questPOI")
+    if not ok or now == nil then questPOIStatus = "unavailable" return end
+    local saved = type(WalkMapSettings) == "table" and WalkMapSettings or nil
+    if settings.hideQuestPOI then
+        if now ~= "0" then
+            if saved and saved.questPOIBefore == nil then saved.questPOIBefore = now end
+            pcall(SetCVar, "questPOI", "0")
+        end
+        questPOIStatus = "off (by WalkMap)"
+    elseif saved and saved.questPOIBefore ~= nil then
+        pcall(SetCVar, "questPOI", saved.questPOIBefore)
+        saved.questPOIBefore = nil
+        questPOIStatus = "restored"
+    else
+        questPOIStatus = "unchanged (" .. tostring(now) .. ")"
+    end
+end
+function extras.QuestPOIStatus() return questPOIStatus end
+function extras.QuestPOIAvailable()
+    if not GetCVar then return false end
+    local ok, value = pcall(GetCVar, "questPOI")
+    return ok and value ~= nil
+end
 -- Again a little later and on zone changes: the game or another addon may
 -- set its own arrow after logging in.
 do
     local arrows = CreateFrame("Frame")
     arrows:RegisterEvent("PLAYER_ENTERING_WORLD")
     arrows:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+    arrows:RegisterEvent("PLAYER_REGEN_ENABLED")
     arrows:SetScript("OnEvent", function(_, event)
+        if event == "PLAYER_REGEN_ENABLED" then
+            if questPOIPending then extras.ApplyQuestPOI() end
+            return
+        end
+        if event == "PLAYER_ENTERING_WORLD" then extras.ApplyQuestPOI() end
         extras.ApplyGameArrows()
         if event == "PLAYER_ENTERING_WORLD" and C_Timer and C_Timer.After then
             C_Timer.After(2, extras.ApplyGameArrows)
@@ -1899,6 +1939,7 @@ end
 
 local function setOption(field, value)
     settings[field] = value
+    if field == "hideQuestPOI" then extras.ApplyQuestPOI() end
     if field == "hideGameArrows" then
         if value then extras.ApplyGameArrows()
         else print(WalkMapL("|cff80ff80WalkMap:|r The game's minimap arrows come back after /reload.")) end
@@ -3336,6 +3377,8 @@ local settingsPages = {
         {"hideGameArrows", nil, "Hide the game's minimap arrows", "The game's arrows at the minimap edge, for the quest it tracks (it picks new quests by itself) and for your corpse. WalkMap shows its own focus waypoint and corpse skull. Turning it off takes a /reload.",
             -- Forever's client (1.14.24) has none of these; the row stays hidden there.
             when = function() return Minimap and type(Minimap.SetPOIArrowTexture) == "function" end},
+        {"hideQuestPOI", nil, "Hide the game's quest arrow", "Turns off the game's own quest objectives on the minimap: the arrow at the edge pointing to the quest the game picked by itself, and the game's blue quest areas there. WalkMap's markers and focus waypoint stay. Turning it off brings back the game's setting.",
+            when = function() return extras.QuestPOIAvailable() end},
         {"focusWaypoint", nil, "Focus waypoint", "While a quest is focused, a purple diamond on the minimap shows where to go: its nearest unfinished objective, or where to turn it in. It stays on the edge when out of range and is gone when you stop focusing.",
             when = function() return settings.miniMap or settings.nativeIcons end},
         {"__miniIconScale", nil, "Marker size", "Compact, normal or large icons on WalkMap's minimap.", when = miniMarkersFor("mini")},

@@ -19,5 +19,7 @@ WalkMapBetaNotes = {
          "Places > Herbs / Mining: all nodes, or pick a skill range and single herbs or ores. Places > Other > Spirit Healers shows graveyards. With Find Herbs or Find Minerals on, those nodes leave the minimap but stay on the large map."},
         {"Other addons' markers",
          "With TomTom (or another addon that marks the world map), its markers should show on WalkMap's map with their own tooltip. No Questie icons should appear twice. Settings > Map > Other addons' markers turns it off."},
+        {"Hide the game's quest arrow",
+         "Settings > Minimap > Hide the game's quest arrow: the game's gold arrow at the minimap edge (to the quest it picked) and its blue areas there go away. Does WalkMap's large map still show its quest areas? Turning it off should bring the game's own back."},
     },
 }
