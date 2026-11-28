@@ -1089,6 +1089,8 @@ local function refreshMarkers(original)
     local services, givers, resources
     if source.MiniServices then services, givers, resources = source.MiniServices()
     else services, givers, resources = WalkMapExtras.MiniMapPins() end
+    -- Find Herbs / Find Minerals on: the game shows the real nodes instead.
+    if WalkMapExtras.MiniResources then resources = WalkMapExtras.MiniResources(resources) end
     local areaMode = WalkMapExtras.AreaMode()
     local focusID = source.FocusedQuestID and source.FocusedQuestID() or 0
     if type(focusID) ~= "number" then focusID = 0 end

@@ -67,4 +67,26 @@ return {
         rowNamed("All herbs"):GetScript("OnClick")(rowNamed("All herbs"))
         Mock.eq(s.placeFilters.herb, true, "all herbs")
     end},
+    {"Find Herbs on: herbs leave the minimap, stay on the large map; ores stay", function(Mock)
+        local env = start(Mock, {herb = true, ore = true})
+        Mock.ok(shownNames(env):find("Peacebloom", 1, true), "herbs on the large map")
+        local _, _, resources = env.WalkMapExtras.MiniMapPins()
+        Mock.eq(#env.WalkMapExtras.MiniResources(resources), #resources, "no scanning: all on the minimap")
+        env.C_Minimap = env.C_Minimap or {}
+        env.C_Minimap.GetNumTrackingTypes = function() return 2 end
+        env.C_Minimap.GetTrackingInfo = function(index)
+            if index == 1 then return {name = "Find Herbs", texture = 133939, active = true, spellID = 2383} end
+            return {name = "Find Minerals", texture = 136025, active = false, spellID = 2580}
+        end
+        local kept = env.WalkMapExtras.MiniResources(resources)
+        local kinds = {}
+        for _, pin in ipairs(kept) do kinds[pin.walkmapResourceKind] = true end
+        Mock.ok(kinds.ore and not kinds.herb, "only the ores stay on the minimap")
+        Mock.ok(shownNames(env):find("Peacebloom", 1, true), "herbs still on the large map")
+        env.C_Minimap.GetNumTrackingTypes = nil
+        env.GetTrackingTexture = function() return "Interface\\Icons\\Spell_Nature_Earthquake" end
+        kinds = {}
+        for _, pin in ipairs(env.WalkMapExtras.MiniResources(resources)) do kinds[pin.walkmapResourceKind] = true end
+        Mock.ok(kinds.herb and not kinds.ore, "older API: Find Minerals by its icon")
+    end},
 }

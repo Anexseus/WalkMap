@@ -873,6 +873,53 @@ function extras.AdjustMiniZoom(direction)
     return settings.miniZoom
 end
 
+-- The game's own tracking (Find Herbs, Find Minerals) shows the real nodes
+-- on the minimap; WalkMap's spawn spots of that kind stay off the minimap
+-- then (still on the large map). Read from the tracking list (spell IDs
+-- or icons), else from the single active tracking icon.
+local SCAN = {
+    herb = {spells = {[2383] = true}, icons = {[133939] = true, ["interface\\icons\\inv_misc_flower_02"] = true}},
+    ore = {spells = {[2580] = true}, icons = {[136025] = true, ["interface\\icons\\spell_nature_earthquake"] = true}},
+}
+local function scanMatch(kind, spellID, texture)
+    local scan = SCAN[kind]
+    if spellID and scan.spells[spellID] then return true end
+    if type(texture) == "string" then texture = texture:lower() end
+    return texture ~= nil and scan.icons[texture] == true
+end
+function extras.Scanning(kind)
+    if not SCAN[kind] then return false end
+    if C_Minimap and C_Minimap.GetNumTrackingTypes and C_Minimap.GetTrackingInfo then
+        local okCount, count = pcall(C_Minimap.GetNumTrackingTypes)
+        for index = 1, okCount and tonumber(count) or 0 do
+            local ok, a, b, c, _, _, f = pcall(C_Minimap.GetTrackingInfo, index)
+            if ok and type(a) == "table" then
+                if a.active and scanMatch(kind, a.spellID, a.texture) then return true end
+            elseif ok and c and scanMatch(kind, f, b) then
+                return true
+            end
+        end
+    end
+    if GetTrackingTexture then
+        local ok, texture = pcall(GetTrackingTexture)
+        if ok and texture and scanMatch(kind, nil, texture) then return true end
+    end
+    return false
+end
+-- The resource pins for a minimap: without the kinds being scanned.
+function extras.MiniResources(resources)
+    local herbs, ores = extras.Scanning("herb"), extras.Scanning("ore")
+    if not herbs and not ores then return resources end
+    local kept = {}
+    for _, pin in ipairs(resources or {}) do
+        local kind = pin.walkmapResourceKind
+        -- Only left out of the minimap's list: the pin itself may be on the
+        -- large map, which keeps showing it.
+        if not ((kind == "herb" and herbs) or (kind == "ore" and ores)) then kept[#kept + 1] = pin end
+    end
+    return kept
+end
+
 function extras.MiniMapPins()
     -- (4th: rare mobs, on the big map only)
     return servicePins, giverPins, resourcePins, rarePins
@@ -1461,6 +1508,7 @@ local function showResources(mapID)
             if kind == "herb" then herbs = herbs + 1 else ores = ores + 1 end
             makePin(resourcePins, count, icons[kind], entry[1], entry[2],
                 entry[3], kind == "herb" and "Herb" or "Mining node", 14, key)
+            resourcePins[count].walkmapResourceKind = kind
         end
     end
     for i = count + 1, #resourcePins do resourcePins[i]:Hide() end
