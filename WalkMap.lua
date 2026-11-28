@@ -4968,8 +4968,10 @@ resumeButton:SetScript("OnClick", function()
 end)
 -- Keep the persistent controller choice visible without opening View options.
 padToggle = CreateFrame("CheckButton", nil, frame)
-padToggle:SetPoint("TOPLEFT", frame, "TOPLEFT", 8, -5)
-padToggle:SetSize(94, 18)
+-- Right of WalkMap's icon (further in on the Classic frame, as the icon).
+padToggle:SetPoint("TOPLEFT", frame, "TOPLEFT",
+    (WalkMapUI and WalkMapUI.Look and WalkMapUI.Look() == "classic") and 33 or 27, -5)
+padToggle:SetSize(78, 18)
 padToggle:SetFrameLevel(titleBar:GetFrameLevel() + 3)
 padToggle:EnableMouse(true)
 padToggle.walkmapPadToggle = true

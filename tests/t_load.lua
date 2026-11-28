@@ -101,6 +101,17 @@ return {
         env.tick(6, 12)
         Mock.eq(env.WalkMapExtras.Follow(), true, "back 15 s after the pointer left the map")
     end},
+    {"Pad focus check box hidden once; the Buttons menu choice is kept after that", function(Mock)
+        local env = boot(Mock, {}, {})
+        if not env.WalkMapCore.frame:IsShown() then env.WalkMap_Toggle() end
+        env.tick(1, 10)
+        Mock.eq(env.WalkMapCharacterSettings.hiddenButtons.pad, true, "hidden")
+        Mock.ok(not env.WalkMapCore.padToggle:IsShown(), "not in the title")
+        local again = boot(Mock, {}, {padButtonHiddenOnce = true, hiddenButtons = {}})
+        if not again.WalkMapCore.frame:IsShown() then again.WalkMap_Toggle() end
+        again.tick(1, 10)
+        Mock.ok(not again.WalkMapCharacterSettings.hiddenButtons.pad, "shown again by choice: stays")
+    end},
     {"right-click: up on a continent, waypoint on a zone", function(Mock)
         local env = boot(Mock)
         local core = env.WalkMapCore
