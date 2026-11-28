@@ -12,15 +12,15 @@
 -- the page shows again to testers who already saw it for this version.
 WalkMapBetaNotes = {
     version = "1.14.24",
-    round = 2,
+    round = 3,
     items = {
-        {"Hide the game's quest arrow",
-         "Settings > Minimap > Hide the game's quest arrow: the game's gold arrow at the minimap edge (to the quest it picked) and its blue areas there go away. Turning it off brings them back."},
-        {"Quest areas name their quest",
-         "Point at a blue quest area on the large map, with the mouse or the crosshair: a tooltip names its quests. On a marker inside an area, the marker's own tooltip shows instead."},
-        {"Icons from neighbouring zones",
-         "Quest icons now also show where a zone's map covers its neighbour, like Alterac's mountain lions on the Hillsbrad map. Quests with many spawns spread their icons over the whole area."},
+        {"Game's quest arrow with WalkMap + quest log",
+         "With Settings > Controller & help > Map key and wheel open on WalkMap + quest log, the game's gold arrow and its blue areas on the minimap are hidden by themselves. Choose Hide the game's quest arrow yourself and your choice stays."},
+        {"Continent and world maps",
+         "Only where to hand quests in shows there now; quest locations and blue areas stay on the zone maps."},
+        {"Follow stays put while you look",
+         "Drag the map around with Follow on: it no longer jumps back to you while the pointer is on the map, only 15 s after you leave it."},
         {"Smaller things",
-         "A zone clicked on a zoomed-in continent opens zoomed out. WalkMap's pin icon sits in the map's top-left corner. Friends' names no longer end in \"-\". Flight times, Places and other addons' markers from beta 1 are still to test."},
+         "The Pad focus check box is gone from the title (Buttons > Pad focus brings it back). WalkMap has an icon in the addon list. The Debug report has a Taint check line - send it after any \"blocked\" error."},
     },
 }
