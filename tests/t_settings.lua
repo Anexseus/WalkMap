@@ -172,12 +172,12 @@ return {
         local s = env.WalkMapCharacterSettings
         s.miniMap, s.nativeIcons = false, false
         local labels = page(env, "Minimap")
-        Mock.eq(table.concat(labels, " | "), "WalkMap minimap: Off | Game minimap icons", "off: no marker rows")
+        Mock.eq(table.concat(labels, " | "), "WalkMap minimap: Off | Game minimap icons | Hide the game's minimap arrows", "off: no marker rows")
         click(rowStarting(panel, "WalkMap minimap"))
         Mock.eq(s.miniMap, true, "zone artwork on")
         Mock.eq(s.miniTerrain, "zone", "zone artwork")
         labels = page(env, "Minimap")
-        Mock.eq(#labels, 5, "type, focus waypoint and three marker rows")
+        Mock.eq(#labels, 6, "type, game arrows, focus waypoint and three marker rows")
         Mock.ok(not rowStarting(panel, "Game minimap icons"), "game icons row hidden while WalkMap's minimap is on")
         click(rowStarting(panel, "WalkMap minimap"))
         Mock.eq(s.miniTerrain, "game", "then game terrain")
@@ -185,7 +185,7 @@ return {
         Mock.eq(s.miniMap, false, "then off")
         s.nativeIcons = true
         labels = page(env, "Minimap")
-        Mock.eq(#labels, 6, "game icons on: focus waypoint and its three marker rows")
+        Mock.eq(#labels, 7, "game icons on: game arrows, focus waypoint and its three marker rows")
         click(rowStarting(panel, "Marker size"))
         Mock.ok(s.nativeIconScale ~= nil, "marker rows change the game minimap's values")
     end},

@@ -155,6 +155,9 @@ if settings.friendsOnMinimap == nil then settings.friendsOnMinimap = true end
 if settings.groupProgress == nil then settings.groupProgress = true end
 -- Focus waypoint on the minimaps (WalkMap.lua); on unless turned off.
 if settings.focusWaypoint == nil then settings.focusWaypoint = true end
+-- The game's own arrows on the minimap edge (the quest it tracks, your
+-- corpse): hidden unless turned off, WalkMap shows its own.
+if settings.hideGameArrows == nil then settings.hideGameArrows = true end
 settings.rightClickUp = settings.rightClickUp == true
 -- Controller button hints at the top of the map; on unless turned off.
 if settings.controllerHints == nil then settings.controllerHints = true end
@@ -1743,8 +1746,27 @@ local function refreshLabels()
     end
 end
 
+-- The game draws these arrows itself; addons can only swap their texture
+-- (no way to read the original back, so showing them again needs a reload).
+local EMPTY = "Interface\\AddOns\\WalkMap\\Media\\empty.tga"
+function extras.ApplyGameArrows()
+    if not settings.hideGameArrows or not Minimap then return end
+    for _, method in ipairs({"SetPOIArrowTexture", "SetStaticPOIArrowTexture", "SetCorpsePOIArrowTexture"}) do
+        if type(Minimap[method]) == "function" then pcall(Minimap[method], Minimap, EMPTY) end
+    end
+end
+do
+    local arrows = CreateFrame("Frame")
+    arrows:RegisterEvent("PLAYER_ENTERING_WORLD")
+    arrows:SetScript("OnEvent", function() extras.ApplyGameArrows() end)
+end
+
 local function setOption(field, value)
     settings[field] = value
+    if field == "hideGameArrows" then
+        if value then extras.ApplyGameArrows()
+        else print(WalkMapL("|cff80ff80WalkMap:|r The game's minimap arrows come back after /reload.")) end
+    end
     if WalkMapBags then WalkMapBags.SettingsChanged() end
     if field == "look" and type(WalkMapSettings) == "table" then
         WalkMapSettings.look = value
@@ -3080,6 +3102,7 @@ local settingsPages = {
             when = function() return not settings.miniMap end},
         {"friendsOnMinimap", nil, "Friends and guild", "Friends and guild members who share where they are also show as a dot in their class colour on the minimap, when they are near. Needs Share where you are (Map settings).",
             when = function() return settings.shareLocation == true end},
+        {"hideGameArrows", nil, "Hide the game's minimap arrows", "The game's arrows at the minimap edge, for the quest it tracks (it picks new quests by itself) and for your corpse. WalkMap shows its own focus waypoint and corpse skull. Turning it off takes a /reload."},
         {"focusWaypoint", nil, "Focus waypoint", "While a quest is focused, a purple diamond on the minimap shows where to go: its nearest unfinished objective, or where to turn it in. It stays on the edge when out of range and is gone when you stop focusing.",
             when = function() return settings.miniMap or settings.nativeIcons end},
         {"__miniIconScale", nil, "Marker size", "Compact, normal or large icons on WalkMap's minimap.", when = miniMarkersFor("mini")},
