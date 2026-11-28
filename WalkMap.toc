@@ -35,6 +35,7 @@ WalkMap_ControllerActions.lua
 WalkMap_ControllerNative.lua
 WalkMap.lua
 WalkMap_Friends.lua
+WalkMap_AddonPins.lua
 WalkMap_Levels.lua
 WalkMap_Fade.lua
 WalkMap_Commands.lua
@@ -48,6 +49,7 @@ WalkMap_CombatWheel.lua
 WalkMap_WheelCombat.lua
 WalkMap_Announce.lua
 WalkMap_Corpse.lua
+WalkMap_Flights.lua
 WalkMap_DialogLayer.lua
 WalkMap_MiniHover.lua
 WalkMap_Mini.lua

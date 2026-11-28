@@ -2426,6 +2426,7 @@ local function clearMap()
 
     hidePartyMembers()
     if WalkMapFriends then pcall(WalkMapFriends.Hide) end
+    if WalkMapAddonPins then pcall(WalkMapAddonPins.Hide) end
 
     clearExploration()
 
@@ -2469,6 +2470,7 @@ local function repositionCachedPins()
     end
     WalkMapExtras.RepositionPins()
     if WalkMapFriends then pcall(WalkMapFriends.Reposition) end
+    if WalkMapAddonPins then pcall(WalkMapAddonPins.Reposition) end
 end
 
 local combatLayoutPending
@@ -4243,6 +4245,14 @@ local function update()
         end
     end
 
+    if WalkMapAddonPins and not resizing then
+        local pinsOK, pinsError = pcall(WalkMapAddonPins.Refresh, mapID)
+        if not pinsOK then
+            pcall(WalkMapAddonPins.Hide)
+            WalkMapExtras.DebugEvent("Other addons' markers: " .. tostring(pinsError))
+        end
+    end
+
     local positionOK, positionError = pcall(updatePlayerPosition, mapID)
     if not positionOK then
         playerDot:Hide()
@@ -4564,8 +4574,9 @@ visiblePins = function()
     if not left or not right or not top or not bottom then return list end
     local services, givers, resources, rares = WalkMapExtras.MiniMapPins()
     local social = WalkMapFriends and WalkMapFriends.Pins and WalkMapFriends.Pins() or {}
+    local others = WalkMapAddonPins and WalkMapAddonPins.Pins and WalkMapAddonPins.Pins() or {}
     for _, pool in ipairs({{waypointPin}, objectivePins, questPins, services, givers, resources,
-        rares or {}, social}) do
+        rares or {}, social, others}) do
         for _, pin in ipairs(pool) do
             if pin:IsShown() then
                 local x, y = pin:GetCenter()

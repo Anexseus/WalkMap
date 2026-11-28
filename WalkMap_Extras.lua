@@ -158,6 +158,12 @@ if settings.focusWaypoint == nil then settings.focusWaypoint = true end
 -- The game's own arrows on the minimap edge (the quest it tracks, your
 -- corpse): hidden unless turned off, WalkMap shows its own.
 if settings.hideGameArrows == nil then settings.hideGameArrows = true end
+-- Flight times on the flight master's map and a bar while flying
+-- (WalkMap_Flights.lua); on unless turned off.
+if settings.flightTimes == nil then settings.flightTimes = true end
+-- Other addons' markers on the large map (WalkMap_AddonPins.lua); on
+-- unless turned off.
+if settings.addonPins == nil then settings.addonPins = true end
 settings.rightClickUp = settings.rightClickUp == true
 -- Controller button hints at the top of the map; on unless turned off.
 if settings.controllerHints == nil then settings.controllerHints = true end
@@ -295,6 +301,7 @@ local otherOptions = {
     {"auction", "Auction houses"}, {"stable", "Stable masters"},
     {"pet", "Pet trainers"},
     {"rare", "Rare mobs"},
+    {"grave", "Spirit Healers"},
 }
 -- Herbs and mining nodes: all of them, or by skill range one by one
 -- ("herb:Peacebloom"). Skill needed to gather, Classic values.
@@ -386,6 +393,7 @@ local icons = {
     herb = "Interface\\Icons\\Trade_Herbalism",
     ore = "Interface\\Icons\\Trade_Mining",
     rare = "Interface\\Icons\\Ability_Hunter_SniperShot",
+    grave = "Interface\\Icons\\Spell_Holy_Resurrection",
 }
 local professionIcons = {
     alchemy = "Interface\\Icons\\Trade_Alchemy",
@@ -1516,8 +1524,21 @@ end
 
 -- Rare mobs and rare elites from QuestieDB (LiveDB: WalkMapData.rares).
 local RARE_RANK = {[2] = "Rare Elite", [4] = "Rare"}
+-- Spirit Healers (graveyards) share the pool, first (LiveDB: WalkMapData.graves).
 local function showRares(mapID)
     local count = 0
+    if settings.placeFilters.grave then
+        for _, entry in ipairs((WalkMapData.graves or {})[mapID] or {}) do
+            local key = extras.MarkerKey("grave", mapID, entry[3], entry[1], entry[2])
+            if not extras.MarkerHidden(key) then
+                count = count + 1
+                makePin(rarePins, count, icons.grave, entry[1], entry[2], entry[3],
+                    "Graveyard", 16, key)
+                if count >= 60 then break end
+            end
+        end
+    end
+    local graves = count
     if settings.placeFilters.rare then
         for _, entry in ipairs((WalkMapData.rares or {})[mapID] or {}) do
             local key = extras.MarkerKey("rare", mapID, entry[3], entry[1], entry[2])
@@ -1528,7 +1549,7 @@ local function showRares(mapID)
                 local detail = (RARE_RANK[entry[4]] or "Rare") .. (levels and (" - " .. levels) or "")
                 makePin(rarePins, count, icons.rare, entry[1], entry[2], entry[3],
                     "|cffc0c0ff" .. detail .. "|r", 16, key)
-                if count >= 120 then break end
+                if count - graves >= 120 then break end
             end
         end
     end
@@ -1874,6 +1895,12 @@ local function setOption(field, value)
     end
     if field == "closeInCombat" and WalkMapCombat and WalkMapCombat.SettingChanged then
         WalkMapCombat.SettingChanged()
+    end
+    if field == "addonPins" and WalkMapAddonPins and WalkMapCore and WalkMapCore.CurrentMap then
+        pcall(WalkMapAddonPins.Refresh, WalkMapCore.CurrentMap(), true)
+    end
+    if field == "flightTimes" and WalkMapFlights and WalkMapFlights.SettingChanged then
+        WalkMapFlights.SettingChanged()
     end
     if field == "unexplored" and WalkMapCore and WalkMapCore.RefreshExploration then
         WalkMapCore.RefreshExploration()
@@ -3273,6 +3300,8 @@ local settingsPages = {
         {"turnInWaypoint", nil, "Waypoint to turn-ins", "When a quest is ready to turn in, set the waypoint where the game says to hand it in."},
         {"rightClickUp", nil, "Right-click goes a map level up", "Right-click a zone map to open the continent instead of setting a waypoint. Waypoints are then set with middle-click or Alt-click."},
         {"unexplored", nil, "Unexplored areas", "Show the parts of a zone you have not explored yet, dimmed in red."},
+        {"flightTimes", nil, "Flight times", "On the flight master's map, each destination's tooltip says how long the flight takes, and a bar at the top of the screen shows the time left while you fly. Learned from your own flights and shared by all your characters, so a route shows its time after you have flown it once."},
+        {"addonPins", nil, "Other addons' markers", "Markers other addons put on the game's world map, such as TomTom waypoints, also show on WalkMap's map. Point at one for that addon's tooltip. Questie's icons are left out, since WalkMap shows quests itself."},
         {"friendsOnMap", nil, "Friends on the map", "Online friends (and Battle.net friends in this game) by zone. The button left of the quest log button shows who is in the zone you are looking at; on the continent and world maps each zone gets a badge."},
         {"guildOnMap", nil, "Guild on the map", "Online guild members by zone, the same way."},
         {"shareLocation", nil, "Share where you are", "Off: nobody sees where you stand. On: your guild and your friends who use WalkMap or OpenMap see a dot where you are, and you see theirs. Never shared from dungeons, raids or battlegrounds."},

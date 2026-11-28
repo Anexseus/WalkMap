@@ -89,4 +89,16 @@ return {
         for _, pin in ipairs(env.WalkMapExtras.MiniResources(resources)) do kinds[pin.walkmapResourceKind] = true end
         Mock.ok(kinds.herb and not kinds.ore, "older API: Find Minerals by its icon")
     end},
+    {"Places > Other > Spirit Healers shows graveyards on the large map", function(Mock)
+        local env = start(Mock, {grave = true})
+        env.WalkMapData.graves = {[1436] = {{51.5, 49.2, "Spirit Healer"}}}
+        env.WalkMapExtras.Invalidate()
+        env.WalkMapExtras.Refresh(1436)
+        local _, _, _, extra = env.WalkMapExtras.MiniMapPins()
+        local shown = {}
+        for _, pin in ipairs(extra) do if pin:IsShown() then shown[#shown + 1] = pin end end
+        Mock.eq(#shown, 1, "one graveyard")
+        Mock.eq(shown[1].pinName, "Spirit Healer", "its name")
+        Mock.eq(shown[1].detail, "Graveyard", "tooltip line")
+    end},
 }

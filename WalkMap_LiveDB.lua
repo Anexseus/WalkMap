@@ -164,10 +164,30 @@ local function consumeRare(id, name, result)
     end
 end
 
+-- Spirit Healers (graveyards): Places > Spirit Healers. {x, y, name} per zone.
+-- 6491 is Classic's Spirit Healer; Forever's own ones carry the same name.
+local function consumeSpirit(id, name, result)
+    if id ~= 6491 and name ~= "Spirit Healer" then return end
+    local okSpawns, spawns = pcall(db.Npc.GetByIndex, id, 7)
+    if not okSpawns or type(spawns) ~= "table" then return end
+    for areaID, coords in pairs(spawns) do
+        local mapID = areaToMap[areaID]
+        if mapID and type(coords) == "table" then
+            for index = 1, #coords do
+                local point = coords[index]
+                if validPoint(point) then
+                    addZonePoint(result.graves, mapID, {round(point[1]), round(point[2]), "Spirit Healer"})
+                end
+            end
+        end
+    end
+end
+
 local function consumeNpc(id, result)
     local npc = db.Npc
     local name = npc.GetByIndex(id, 1)
     if type(name) == "string" and result.rares then consumeRare(id, name, result) end
+    if type(name) == "string" and result.graves then consumeSpirit(id, name, result) end
     local faction = npc.GetByIndex(id, 13)
     if type(name) ~= "string" or (faction ~= "A" and faction ~= "H" and faction ~= "AH") then return end
     local title = npc.GetByIndex(id, 14) or ""
@@ -686,7 +706,7 @@ local function start()
     turnInCache = {}
     dropCache = {}
     status = "Reading QuestieDB locations..."
-    local result = {services = {}, givers = {}, quests = {}, prereqs = {}, resources = {}, rares = {}}
+    local result = {services = {}, givers = {}, quests = {}, prereqs = {}, resources = {}, rares = {}, graves = {}}
     local position, objectPosition = 1, 1
     local seenResources, resourceCount = {}, {}
     local worker = CreateFrame("Frame")
@@ -735,6 +755,7 @@ local function start()
             WalkMapData.prereqs = result.prereqs
             WalkMapData.resources = result.resources
             WalkMapData.rares = result.rares
+            WalkMapData.graves = result.graves
             status = "Using QuestieDB locations (" .. tostring(#ids)
                 .. " NPCs, " .. tostring(#objectIds) .. " objects scanned)"
             phase, progress = "ready", 100

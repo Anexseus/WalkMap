@@ -23,6 +23,7 @@ local function setup(Mock)
             -- A rare (rank 4) and a rare elite (2), hostile; an ordinary elite (1) is not a rare.
             [573] = {[1] = "Foe Reaper 4000", [4] = 20, [5] = 20, [6] = 4, [7] = {[40] = {{44.4, 33.3}}}},
             [519] = {[1] = "Slark", [4] = 15, [5] = 16, [6] = 2, [7] = {[40] = {{40.1, 80.2}}}},
+            [6491] = {[1] = "Spirit Healer", [7] = {[40] = {{51.5, 49.2}, {33.1, 70.4}}}, [13] = "AH", [14] = ""},
             [520] = {[1] = "Elite Guard", [4] = 20, [5] = 20, [6] = 1, [7] = {[40] = {{10, 10}}}}}),
         Object = entity({
             [415107] = {[1] = "Burned-Out Remains", [2] = {79008}, [4] = {[40] = {{37.41, 50.7}}}},
@@ -143,5 +144,14 @@ return {
         Mock.eq(byName["Slark"][4], 2, "rare elite")
         Mock.eq(byName["Slark"][6], 16, "max level")
         Mock.eq(byName["Elite Guard"], nil, "an ordinary elite is not listed")
+    end},
+    {"Spirit Healers become graveyards for Places > Spirit Healers, not services", function(Mock)
+        local env = setup(Mock)
+        local graves = env.WalkMapData.graves[1436] or {}
+        Mock.eq(#graves, 2, "two graveyards in Westfall")
+        Mock.eq(graves[1][3], "Spirit Healer", "named")
+        for _, entry in ipairs(env.WalkMapData.services[1436] or {}) do
+            Mock.ok(entry[3] ~= "Spirit Healer", "not a town service")
+        end
     end},
 }
