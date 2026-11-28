@@ -30,6 +30,10 @@ Changed
   still work.
 - Hidden-quest list updated from Questie 12.16.0.
 
+Fixed
+- Friends and guild names no longer end in "-" in the invite list and
+  tooltips when the game gives no realm name.
+
 ## 1.14.23
 
 Changed

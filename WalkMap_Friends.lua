@@ -110,11 +110,15 @@ local function Full(name, rlm)
     if secret(name) or type(name) ~= "string" or name == "" then return nil end
     if name:find("-", 1, true) then return name end
     if type(rlm) == "string" and rlm ~= "" then return name .. "-" .. rlm:gsub("[%s%-]", "") end
-    return name .. "-" .. Realm()
+    -- No realm name (yet): the plain name, never "Name-".
+    local own = Realm()
+    if own == "" then return name end
+    return name .. "-" .. own
 end
 
 -- Shown without the realm; another realm's name gets " (*)".
 local function Shown(full)
+    full = full:gsub("%-$", "")
     local name, rlm = full:match("^([^%-]+)%-(.+)$")
     name = name or full
     if rlm and Realm() ~= "" and plain(rlm) ~= plain(Realm()) then
@@ -777,7 +781,7 @@ end
 
 local function invite(full)
     local short = full:match("^([^%-]+)") or full
-    local target = samePool(full) and full or short
+    local target = samePool(full) and full:gsub("%-$", "") or short
     local fn = C_PartyInfo and C_PartyInfo.InviteUnit or InviteUnit
     if fn and pcall(fn, target) then
         if WalkMapCore and WalkMapCore.Say then WalkMapCore.Say("Invited " .. Shown(full) .. " to your group.") end
