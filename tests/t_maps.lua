@@ -87,4 +87,25 @@ return {
         Mock.eq(near(W, "Warrior", true, nil), false, "class header: never nearby")
         Mock.eq(near(nil, "Duskwood", true, nil), false, "no map")
     end},
+    {"PointsOn: a neighbour's spawns inside this map's rectangle are added", function(Mock)
+        local env, maps = setup(Mock)
+        -- On Eastern Kingdoms: Westfall x 0.2-0.4, y 0.6-0.8; Duskwood x 0.35-0.55, y 0.65-0.85.
+        local rects = {[1436] = {0.2, 0.4, 0.6, 0.8}, [1431] = {0.35, 0.55, 0.65, 0.85}}
+        env.C_Map.GetMapRectOnMap = function(id, on)
+            local r = on == 1415 and rects[id]
+            if r then return r[1], r[2], r[3], r[4] end
+        end
+        local byMap = {
+            [1436] = {{50, 50, 1, 1}},
+            -- Duskwood 10,10 is Eastern Kingdoms 0.37, 0.67 = Westfall 85, 35.
+            [1431] = {{10, 10, 1, 1, nil, "Mob"}, {90, 90, 1, 1}},
+        }
+        local points = maps.PointsOn(byMap, 1436)
+        Mock.eq(#points, 2, "own point plus one from Duskwood")
+        Mock.eq(math.floor(points[2][1] + 0.5), 85, "x on Westfall")
+        Mock.eq(math.floor(points[2][2] + 0.5), 35, "y on Westfall")
+        Mock.eq(points[2][6], "Mob", "the rest of the row kept")
+        Mock.eq(byMap[1431][1][1], 10, "the source row unchanged")
+        Mock.eq(maps.PointsOn({[1436] = byMap[1436]}, 1436), byMap[1436], "no neighbours: own list as is")
+    end},
 }

@@ -19,6 +19,9 @@ New
   names the quests it belongs to. Markers inside an area come first.
 
 Changed
+- Quest icons from a neighbouring zone show on this zone's map where its
+  map shows that zone too (Alterac's mountain lions on Hillsbrad's map),
+  and objectives with many spawns keep icons spread over the whole area.
 - A zone opened by clicking it on a zoomed-in world or continent map opens
   zoomed out.
 - With Find Herbs or Find Minerals on, WalkMap's nodes of that kind leave

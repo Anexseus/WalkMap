@@ -553,9 +553,22 @@ local function buildObjective(questID)
                         end
                     end
                     for mapID, points in pairs(candidates) do
+                        -- One point per grid cell; a coarser grid when there
+                        -- are many, so the 36 kept cover the whole area
+                        -- instead of the first ones QuestieDB lists.
+                        local size = 2
+                        for _, try in ipairs({2, 3, 4, 6, 8, 12}) do
+                            size = try
+                            local cells, n = {}, 0
+                            for _, point in ipairs(points) do
+                                local cell = math.floor(point[1] / try) .. ":" .. math.floor(point[2] / try)
+                                if not cells[cell] then cells[cell] = true; n = n + 1 end
+                            end
+                            if n <= 36 then break end
+                        end
                         local occupied, count = {}, 0
                         for _, point in ipairs(points) do
-                            local cell = math.floor(point[1] / 2) .. ":" .. math.floor(point[2] / 2)
+                            local cell = math.floor(point[1] / size) .. ":" .. math.floor(point[2] / size)
                             if not occupied[cell] then
                                 occupied[cell] = true
                                 local row = {round(point[1]), round(point[2]), labelIndex, kind}

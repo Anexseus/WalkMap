@@ -1392,7 +1392,8 @@ local function refreshObjectivePins(mapID, mapQuests, activeQuestID)
     for _, questID in ipairs(ordered) do
         local questData = WalkMapLiveDB and WalkMapLiveDB.Objective(questID)
             or WalkMapObjectives[questID]
-        local points = questData and questData[2][mapID]
+        local points = questData and (WalkMapMaps and WalkMapMaps.PointsOn
+            and WalkMapMaps.PointsOn(questData[2], mapID) or questData[2][mapID])
         if points and not isQuestReady(questID) then
             local objectives
             if C_QuestLog.GetQuestObjectives then

@@ -247,6 +247,71 @@ function maps.QuestHere(mapID, header, onMap, data)
     return onMap == true or (points and points[mapID] ~= nil) or false
 end
 
+-- QuestieDB files each spawn under the zone it stands in, but a zone map
+-- also shows a strip of its neighbours (Hillsbrad's map shows southern
+-- Alterac). Points of a neighbouring zone that fall inside a map are moved
+-- onto it through their continent: maps.PointsOn(byMap, mapID) gives the
+-- map's own points plus those, as {x, y, ...} rows in percent.
+local transforms = {}
+local function rectOn(id, continent)
+    if not (C_Map and C_Map.GetMapRectOnMap) then return nil end
+    local ok, left, right, top, bottom = pcall(C_Map.GetMapRectOnMap, id, continent)
+    if not ok or type(left) ~= "number" or type(right) ~= "number" or type(top) ~= "number"
+        or type(bottom) ~= "number" or right == left or bottom == top then return nil end
+    return left, right, top, bottom
+end
+local function transform(from, to)
+    local key = from .. ">" .. to
+    if transforms[key] == nil then
+        local result = false
+        local continent = maps.Parent(to)
+        if continent and maps.Parent(from) == continent then
+            local l1, r1, t1, b1 = rectOn(from, continent)
+            local l2, r2, t2, b2 = rectOn(to, continent)
+            if l1 and l2 then
+                -- x on `to` = ax * x on `from` + bx (both 0-100).
+                local ax, ay = (r1 - l1) / (r2 - l2), (b1 - t1) / (b2 - t2)
+                result = {ax, (l1 - l2) / (r2 - l2) * 100, ay, (t1 - t2) / (b2 - t2) * 100}
+            end
+        end
+        transforms[key] = result
+    end
+    return transforms[key] or nil
+end
+local pointsCache = setmetatable({}, {__mode = "k"})
+function maps.PointsOn(byMap, mapID)
+    if type(byMap) ~= "table" or type(mapID) ~= "number" then return nil end
+    local perMap = pointsCache[byMap]
+    if not perMap then perMap = {}; pointsCache[byMap] = perMap end
+    if perMap[mapID] ~= nil then return perMap[mapID] or nil end
+    local own, extra = byMap[mapID], nil
+    for fromID, points in pairs(byMap) do
+        if fromID ~= mapID and type(fromID) == "number" and type(points) == "table" then
+            local t = transform(fromID, mapID)
+            if t then
+                for _, point in ipairs(points) do
+                    local x, y = t[1] * point[1] + t[2], t[3] * point[2] + t[4]
+                    if x >= 0 and x <= 100 and y >= 0 and y <= 100 then
+                        local row = {}
+                        for k, v in pairs(point) do row[k] = v end
+                        row[1], row[2] = x, y
+                        extra = extra or {}
+                        extra[#extra + 1] = row
+                    end
+                end
+            end
+        end
+    end
+    local result = own
+    if extra then
+        result = {}
+        for _, point in ipairs(own or {}) do result[#result + 1] = point end
+        for _, point in ipairs(extra) do result[#result + 1] = point end
+    end
+    perMap[mapID] = result or false
+    return result
+end
+
 -- Quests filed under a neighbouring zone that the game (or QuestieDB) also
 -- places on this map, e.g. Duskwood quests around Raven Hill while you are
 -- in Westfall. QuestHere keeps them out of this zone's own list; the tracker
