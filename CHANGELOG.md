@@ -25,9 +25,10 @@ Changed
 - Quest icons from a neighbouring zone show on this zone's map where its
   map shows that zone too (Alterac's mountain lions on Hillsbrad's map),
   and objectives with many spawns keep icons spread over the whole area.
-- The Pad focus check box is no longer in the map's title by default
-  (Select or its key binding switch Pad focus; Buttons > Pad focus shows
-  it again, now right of WalkMap's icon).
+- The Pad focus check box is no longer in the map's title by default.
+  Pad focus is set by Settings > Controller & help > How you play, or the
+  key binding "Toggle WalkMap Pad focus"; Buttons > Pad focus shows the
+  check box again, now right of WalkMap's icon.
 - Follow, paused by moving the map, no longer snaps back to you while the
   pointer is still on the map; it comes back 15 s after you leave it.
 - A zone opened by clicking it on a zoomed-in world or continent map opens

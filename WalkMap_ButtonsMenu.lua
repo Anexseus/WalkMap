@@ -91,8 +91,9 @@ do
             end
             settings.simpleMap = nil
         end
-        -- Pad focus is switched with Select or its key binding; its check box
-        -- in the title is hidden once for everyone (Buttons menu brings it back).
+        -- Pad focus is set by How you play (Settings) or its key binding; its
+        -- check box in the title is hidden once for everyone (the Buttons
+        -- menu brings it back).
         if not settings.padButtonHiddenOnce then
             settings.padButtonHiddenOnce = true
             settings.hiddenButtons.pad = true
