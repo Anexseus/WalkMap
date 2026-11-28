@@ -102,6 +102,7 @@ function combat.SetPassive(value)
             layoutShield()
             liftAllowed(true)
             shield:Show()
+            if shield.fitLabel then pcall(shield.fitLabel) end
         else
             shield:Hide()
             liftAllowed(false)
@@ -255,15 +256,31 @@ function combat.Init(frame, closeButton, toggleButton, viewport)
         cover:SetColorTexture(0.06, 0.03, 0.02, 0.92)
         shield.footerCover = cover
         shieldLabel = footer:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        shieldLabel:SetPoint("CENTER", cover, "CENTER", 0, 0)
         shieldLabel:SetWordWrap(false)
+        shieldLabel:SetJustifyH("CENTER")
+        -- The text fills the bar to the right of the footer buttons that
+        -- still work in combat (Buttons), so it never runs under them.
         local function fitShieldLabel()
             shieldLabel:SetText(WalkMapL(SHIELD_TEXT))
-            local width = tonumber(footer:GetWidth()) or 0
+            local left = 8
+            local footerLeft, footerTop = footer:GetLeft(), footer:GetTop()
+            for _, button in ipairs(allowed) do
+                local right, bottom = button.GetRight and button:GetRight(), button.GetBottom and button:GetBottom()
+                if button:IsShown() and right and bottom and footerLeft and footerTop
+                    and bottom < footerTop and right - footerLeft + 8 > left
+                    and right - footerLeft < (footer:GetWidth() or 0) / 2 then
+                    left = right - footerLeft + 8
+                end
+            end
+            shieldLabel:ClearAllPoints()
+            shieldLabel:SetPoint("LEFT", cover, "LEFT", left, 0)
+            shieldLabel:SetPoint("RIGHT", cover, "RIGHT", -8, 0)
+            local width = (tonumber(footer:GetWidth()) or 0) - left - 16
             if width > 40 and WalkMapUI and WalkMapUI.FitText then
-                WalkMapUI.FitText(shieldLabel, width - 24)
+                WalkMapUI.FitText(shieldLabel, width)
             end
         end
+        shield.fitLabel = fitShieldLabel
         fitShieldLabel()
         footer:HookScript("OnShow", fitShieldLabel)
         footer:HookScript("OnSizeChanged", fitShieldLabel)
