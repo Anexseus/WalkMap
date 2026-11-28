@@ -25,6 +25,8 @@ Changed
 - Quest icons from a neighbouring zone show on this zone's map where its
   map shows that zone too (Alterac's mountain lions on Hillsbrad's map),
   and objectives with many spawns keep icons spread over the whole area.
+- Follow, paused by moving the map, no longer snaps back to you while the
+  pointer is still on the map; it comes back 15 s after you leave it.
 - A zone opened by clicking it on a zoomed-in world or continent map opens
   zoomed out.
 - With Find Herbs or Find Minerals on, WalkMap's nodes of that kind leave

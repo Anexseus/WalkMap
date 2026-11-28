@@ -833,11 +833,16 @@ function extras.ShowQuestNames()
 end
 
 -- Panning the map pauses Follow instead of turning it off. It comes back
--- by itself 15 s after the last pan, or at once when you leave map
+-- by itself 15 s after the last pan with the pointer off the map (never
+-- while you are still looking around on it), or at once when you leave map
 -- control, press Center or Follow, or close the map.
 local FOLLOW_RESUME = 15
 local followPausedAt = nil
 local function followPaused()
+    local viewport = WalkMapCore and WalkMapCore.viewport
+    if followPausedAt and viewport and viewport:IsVisible() and viewport:IsMouseOver() then
+        followPausedAt = GetTime and GetTime() or followPausedAt
+    end
     if followPausedAt and GetTime and GetTime() - followPausedAt >= FOLLOW_RESUME then
         followPausedAt = nil
         if extras.RefreshLabels then extras.RefreshLabels() end

@@ -86,6 +86,21 @@ return {
         Mock.eq(core.CurrentMap(), 1431, "Duskwood shown")
         Mock.eq(core.ZoomIndex(), 1, "not zoomed in")
     end},
+    {"Follow paused by panning stays paused while the pointer is on the map", function(Mock)
+        local env = boot(Mock, {}, {follow = true})
+        local core = env.WalkMapCore
+        if not core.frame:IsShown() then env.WalkMap_Toggle() end
+        env.tick(1, 10)
+        env.WalkMapExtras.StopFollow()
+        core.viewport.__mouseOver = true
+        env.tick(30, 60)
+        Mock.eq(env.WalkMapExtras.Follow(), false, "still paused while looking around")
+        core.viewport.__mouseOver = false
+        env.tick(10, 20)
+        Mock.eq(env.WalkMapExtras.Follow(), false, "not yet")
+        env.tick(6, 12)
+        Mock.eq(env.WalkMapExtras.Follow(), true, "back 15 s after the pointer left the map")
+    end},
     {"right-click: up on a continent, waypoint on a zone", function(Mock)
         local env = boot(Mock)
         local core = env.WalkMapCore
