@@ -179,8 +179,8 @@ mapPickerButton:SetFrameLevel(titleBar:GetFrameLevel() + 2)
 -- WalkMap's pin icon in the top-left corner, in the colours of the look.
 do
     local badge = CreateFrame("Frame", nil, frame)
-    badge:SetSize(22, 22)
-    badge:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, -3)
+    badge:SetSize(18, 18)
+    badge:SetPoint("TOPLEFT", frame, "TOPLEFT", 5, -3)
     badge:SetFrameLevel(titleBar:GetFrameLevel() + 3)
     local icon = badge:CreateTexture(nil, "OVERLAY")
     icon:SetAllPoints(badge)
