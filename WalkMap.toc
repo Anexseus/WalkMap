@@ -24,6 +24,7 @@ WalkMap_QuestRules.lua
 WalkMap_QuestInfo.lua
 WalkMap_UI.lua
 WalkMap_Extras.lua
+WalkMap_Taint.lua
 WalkMap_Bags.lua
 WalkMap_Combat.lua
 WalkMap_StyleReload.lua

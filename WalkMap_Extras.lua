@@ -1082,6 +1082,12 @@ function extras.DebugReport()
             .. " / " .. tostring(interface) .. " / " .. tostring(date)) or "unavailable")
     end
     add("Last blocked WalkMap action", settings.lastBlockedAction or "none recorded")
+    if WalkMapTaint and WalkMapTaint.ReportLines then
+        local ok, taintLines = pcall(WalkMapTaint.ReportLines)
+        if ok and type(taintLines) == "table" then
+            for _, line in ipairs(taintLines) do lines[#lines + 1] = line end
+        end
+    end
     add("Profile", settings.profile)
     add("How you play", extras.PlayStyle() .. (settings.playStyle and "" or " (not chosen yet)"))
     add("Map window", (WalkMapCombat and WalkMapCombat.Free and (WalkMapCombat.Free()

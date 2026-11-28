@@ -18,6 +18,8 @@ New
 - WalkMap has an icon: a map pin with a play button (WalkMap, like
   Walkman). It sits in the map window's top-left corner, in the colours of
   the chosen look.
+- Debug report: a taint check lists any of the game's own values last
+  written by WalkMap, the usual cause of "WalkMap has been blocked".
 - Pointing at a blue quest area on the large map (mouse or crosshair)
   names the quests it belongs to. Markers inside an area come first.
 
