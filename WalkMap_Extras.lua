@@ -310,6 +310,7 @@ for _, profession in ipairs(professions) do
 end
 local otherOptions = {
     {"inn", "Inns"}, {"weapon", "Weapon vendors"},
+    {"trade", "Trade supplies"},
     {"flight", "Flight masters"},
     {"repair", "Repair vendors"}, {"bank", "Banks"},
     {"auction", "Auction houses"}, {"stable", "Stable masters"},
@@ -397,6 +398,7 @@ local icons = {
     trainer = "Interface\\Icons\\INV_Misc_Book_09",
     inn = "Interface\\Icons\\INV_Misc_Rune_01",
     weapon = "Interface\\Icons\\INV_Sword_04",
+    trade = "Interface\\Icons\\INV_Fabric_Linen_01",
     flight = "Interface\\Icons\\Ability_Mount_Wyvern_01",
     repair = "Interface\\Icons\\Trade_BlackSmithing",
     bank = "Interface\\Icons\\INV_Misc_Coin_01",

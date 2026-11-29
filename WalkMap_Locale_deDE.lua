@@ -581,6 +581,7 @@ WalkMapLocale.Add("deDE", {
     ["Toggle WalkMap"] = "WalkMap ein/aus",
     ["Toggle WalkMap Pad focus"] = "WalkMap Controller-Fokus ein/aus",
     ["Track"] = "Verfolgen",
+    ["Trade supplies"] = "Handwerkswaren",
     ["Try again out of combat."] = "Versuche es außerhalb des Kampfes erneut.",
     ["Try it"] = "Ausprobieren",
     ["Turn Button hints off under Settings > Controller & help, restart the game and switch between mouse and controller: they should stay off."] = "Schalte Tastenhinweise unter Einstellungen > Controller & Hilfe aus, starte das Spiel neu und wechsle zwischen Maus und Controller: sie sollten aus bleiben.",

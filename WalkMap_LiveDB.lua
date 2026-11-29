@@ -89,6 +89,11 @@ local function rolesFor(title, flags)
             "sword vendor", "axe vendor", "mace vendor", "blade merchant"}) then
         roles[#roles + 1] = {"weapon", ""}
     end
+    -- Trade supplies: thread, cloth, dyes, flux and the like for professions.
+    if #roles == 0 and bit(flags, 4)
+        and includes(lower, {"trade supplies", "trade goods", "trade supply"}) then
+        roles[#roles + 1] = {"trade", ""}
+    end
     if #roles == 0 and bit(flags, 8) then roles[#roles + 1] = {"flight", ""} end
     for _, special in ipairs({{256, "bank"}, {4096, "auction"},
         {8192, "stable"}, {16384, "repair"}}) do

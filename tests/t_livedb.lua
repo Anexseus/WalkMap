@@ -19,6 +19,7 @@ local function setup(Mock)
         RequireContract = function() return true end,
         Npc = entity({[234] = {[1] = "Gryan Stoutmantle", [7] = {[40] = {{56.3, 47.5}}}, [10] = {12},
             [13] = "A", [14] = "", [15] = 2},
+            [1307] = {[1] = "Charys Yserian", [7] = {[40] = {{57.2, 53.1}}}, [13] = "A", [14] = "Trade Supplies", [15] = 4},
             [523] = {[1] = "Thor", [7] = {[40] = {{56.6, 52.6}}}, [13] = "A", [14] = "Gryphon Master", [15] = 8},
             -- A rare (rank 4) and a rare elite (2), hostile; an ordinary elite (1) is not a rare.
             [573] = {[1] = "Foe Reaper 4000", [4] = 20, [5] = 20, [6] = 4, [7] = {[40] = {{44.4, 33.3}}}},
@@ -153,5 +154,14 @@ return {
         for _, entry in ipairs(env.WalkMapData.services[1436] or {}) do
             Mock.ok(entry[3] ~= "Spirit Healer", "not a town service")
         end
+    end},
+    {"Trade Supplies vendors become Places > Trade supplies", function(Mock)
+        local env = setup(Mock)
+        local found
+        for _, entry in ipairs(env.WalkMapData.services[1436] or {}) do
+            if entry[3] == "Charys Yserian" then found = entry end
+        end
+        Mock.ok(found, "listed")
+        Mock.eq(found and found[5], "trade", "as trade supplies")
     end},
 }

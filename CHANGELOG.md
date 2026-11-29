@@ -9,6 +9,8 @@ New
 - Places > Herbs and Places > Mining: all nodes, or by skill range and
   single herbs or ores. More ore types are recognised.
 - Places > Other > Spirit Healers: graveyards on the map.
+- Places > Other > Trade supplies: vendors of thread, cloth, dyes and other
+  profession goods.
 - Other addons' markers (TomTom and others using HereBeDragons) show on
   WalkMap's map with their own tooltip; Questie's are left out
   (Settings > Map).

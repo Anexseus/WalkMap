@@ -581,6 +581,7 @@ WalkMapLocale.Add("frFR", {
     ["Toggle WalkMap"] = "Afficher/masquer WalkMap",
     ["Toggle WalkMap Pad focus"] = "Focus manette WalkMap on/off",
     ["Track"] = "Suivre",
+    ["Trade supplies"] = "Fournitures d’artisan",
     ["Try again out of combat."] = "Réessayez hors combat.",
     ["Try it"] = "Essayer",
     ["Turn Button hints off under Settings > Controller & help, restart the game and switch between mouse and controller: they should stay off."] = "Désactivez l'aide des boutons dans Réglages > Manette & aide, redémarrez le jeu et passez de la souris à la manette : elle doit rester désactivée.",
