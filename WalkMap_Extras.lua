@@ -3218,9 +3218,9 @@ end
 local DISCORD_LINK = "https://discord.gg/cndVAA3GST"
 extras.DISCORD_LINK = DISCORD_LINK
 
-local NEWS_VERSION = "1.14.22"
+local NEWS_VERSION = "1.14.24"
 -- Earlier What's new pages that already showed what this one shows: players
--- who saw one of them do not get this one. (None for 1.14.22.)
+-- who saw one of them do not get this one. (None for 1.14.24.)
 local NEWS_ALREADY_SEEN = {}
 -- The guide counts as the welcome: no welcome page, no What's new after it.
 function extras.SetupSeen()
@@ -3566,11 +3566,13 @@ local settingsPages = {
     -- NEWS_VERSION). Only for releases with significant changes: then
     -- replace the rows, the version in the title and NEWS_VERSION. Hotfixes
     -- and small additions leave all three alone, so nothing pops up.
-    {"What's new in WalkMap 1.14.22", "Changes since the last big update. Done closes this page; /walkmap news shows it again.", {
-        {"__setupGuide", nil, "Setup guide", "A few questions with pictures: how you play, how quests show, and the look. New players get it first; open it any time here or with /walkmap setup."},
-        {"__news", nil, "Tidier settings", "Quest giver level is now one line under Quests on the map. Look is called Appearance, Profiles follows Controller & help, and Tested controllers is last, after Community."},
-        {"__news", nil, "Move the settings window", "Drag its top to move it; it opens there again. Right-click the top to put it back in the middle."},
-        {"__news", nil, "Debug report button", "Bottom left in the settings window. /walkmap debug opens the report window, also in combat."},
+    {"What's new in WalkMap 1.14.24", "Changes since the last big update. Done closes this page; /walkmap news shows it again.", {
+        {"flightTimes", nil, "Flight times", "The flight master's map shows how long each flight takes, and a bar shows the time left while you fly. Learned from your own flights, for all your characters."},
+        {"__news", nil, "More in Places", "Vendors by kind, mailboxes, Spirit Healers, and herbs and mining nodes by skill. Flight paths the game knows show even where QuestieDB has none."},
+        {"shareLearned", nil, "Places WalkMap learns", "Innkeepers, vendors, trainers and mailboxes QuestieDB lacks in Forever's new zones are learned when you use them, and shared slowly with guild and group members who use WalkMap. Click to turn sharing off or on."},
+        {"__news", nil, "Clearer quest markers", "Point at a blue area to see its quest. An item's tooltip says if it drops, is found in an object or is sold. Neighbouring zones' icons show where their map overlaps."},
+        {"hideQuestPOI", nil, "Hide the game's quest arrow", "The game's gold arrow and blue areas on the minimap. On by itself while WalkMap replaces both the map and the quest log; click to choose."},
+        {"__news", nil, "And more", "Markers from TomTom and other map addons show on WalkMap. Continent maps show only turn-ins, Follow waits while you look around, and WalkMap has its own icon."},
     }, hidden = true},
 }
 NEWS_PAGE = #settingsPages
