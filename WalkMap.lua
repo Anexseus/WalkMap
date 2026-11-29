@@ -1339,7 +1339,11 @@ local function addObjectiveTooltip(entry)
     local label = entry.objectiveName or "Objective"
     if entry.progress then label = label .. "  " .. entry.progress end
     GameTooltip:AddLine(WalkMapL(label), 1, 0.9, 0.65)
-    if entry.dropSource then GameTooltip:AddLine(WalkMapL("Dropped by " .. entry.dropSource), 0.85, 0.85, 0.85) end
+    if entry.dropSource then
+        local how = entry.sourceKind == "object" and "Found in " or entry.sourceKind == "vendor" and "Sold by "
+            or "Dropped by "
+        GameTooltip:AddLine(WalkMapL(how .. entry.dropSource), 0.85, 0.85, 0.85)
+    end
     local levels = type(entry.levels) == "table" and entry.levels or nil
     if levels or RANK_LABELS[entry.rank] then
         -- "Level 15-16", coloured like quest difficulty for your level.
@@ -1473,7 +1477,7 @@ local function refreshObjectivePins(mapID, mapQuests, activeQuestID)
                                 and C_QuestLog.GetTitleForQuestID(questID)
                                 or "Quest " .. questID,
                             objectiveName = label, progress = progress,
-                            dropRate = rate, dropSource = point[6],
+                            dropRate = rate, dropSource = point[6], sourceKind = point[9],
                             active = questID == activeQuestID,
                             hiddenKey = markerKey,
                             rank = point[7], levels = point[8],

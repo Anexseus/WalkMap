@@ -530,30 +530,37 @@ local function buildObjective(questID)
                     if kind == 3 then
                         local npcs = db.Item.GetByIndex(entityID, 2) or {}
                         local objects = db.Item.GetByIndex(entityID, 3) or {}
-                        if #npcs + #objects <= 80 then
+                        -- [14]: NPCs that sell it (absent in older contracts).
+                        local okVendors, vendors = pcall(db.Item.GetByIndex, entityID, 14)
+                        vendors = okVendors and type(vendors) == "table" and vendors or {}
+                        if #npcs + #objects + #vendors <= 80 then
                             for _, id in ipairs(npcs) do sources[#sources + 1] = {"Npc", id} end
-                            for _, id in ipairs(objects) do sources[#sources + 1] = {"Object", id} end
+                            for _, id in ipairs(objects) do sources[#sources + 1] = {"Object", id, "object"} end
+                            for _, id in ipairs(vendors) do sources[#sources + 1] = {"Npc", id, "vendor"} end
                         end
                     else
                         sources[1] = {kind == 1 and "Npc" or "Object", entityID}
                     end
                     local candidates = {}
                     for _, source in ipairs(sources) do
-                        local rate = kind == 3 and source[1] == "Npc"
+                        local how = source[3]   -- nil: dropped by a mob
+                        local rate = kind == 3 and source[1] == "Npc" and not how
                             and dropRate(entityID, source[2]) or nil
-                        -- The mob that drops it, named even when QuestieDB
-                        -- has no drop rate for it.
-                        local npcName = kind == 3 and source[1] == "Npc"
-                            and db.Npc.GetByIndex(source[2], 1) or nil
-                        local rank = source[1] == "Npc" and npcRank(source[2]) or nil
+                        -- Where an item comes from, by name: the mob that
+                        -- drops it (even with no drop rate known), the
+                        -- object it is found in, or the NPC that sells it.
+                        local npcName = kind == 3 and (source[1] == "Npc"
+                            and db.Npc.GetByIndex(source[2], 1)
+                            or source[1] == "Object" and db.Object.GetByIndex(source[2], 1)) or nil
+                        local rank = source[1] == "Npc" and not how and npcRank(source[2]) or nil
                         -- Levels for kill targets, and for drop sources we name.
-                        local levels = source[1] == "Npc" and (kind == 1 or npcName)
+                        local levels = source[1] == "Npc" and not how and (kind == 1 or npcName)
                             and npcLevels(source[2]) or nil
-                        if source[1] == "Npc" then addPatrols(patrols, source[2], patrolSeen) end
+                        if source[1] == "Npc" and not how then addPatrols(patrols, source[2], patrolSeen) end
                         for mapID, points in pairs(spawnPoints(source[1], source[2]) or {}) do
                             for _, point in ipairs(points) do
                                 addZonePoint(candidates, mapID,
-                                    {point[1], point[2], rate, npcName, rank, levels})
+                                    {point[1], point[2], rate, npcName, rank, levels, how})
                             end
                         end
                     end
@@ -584,6 +591,9 @@ local function buildObjective(questID)
                                 if type(point[5]) == "number" and point[5] > 0 then row[7] = point[5] end
                                 -- [8]: NPC level range {min, max}.
                                 if point[6] then row[8] = point[6] end
+                                -- [9]: how the item is had from [6]: "object"
+                                -- (found in) or "vendor" (sold by); nil: dropped.
+                                if point[7] and point[4] then row[9] = point[7] end
                                 addZonePoint(byMap, mapID, row)
                                 count = count + 1
                                 if count >= 36 then break end

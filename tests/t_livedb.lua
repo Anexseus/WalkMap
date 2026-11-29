@@ -45,8 +45,11 @@ local function setup(Mock)
             [13] = {[1] = "No Locations", [3] = {{234}}, [10] = {{{555555}}}},
             -- An item dropped by a mob QuestieDB has no drop rate for.
             [14] = {[1] = "Fangs", [3] = {{234}}, [10] = {nil, nil, {{7073}}}},
+            -- An item found in a chest, or bought from a vendor.
+            [15] = {[1] = "Cloth", [3] = {{234}}, [10] = {nil, nil, {{2997}}}},
         }),
-        Item = entity({[7073] = {[1] = "Broken Fang", [2] = {519}, [3] = {}}}),
+        Item = entity({[7073] = {[1] = "Broken Fang", [2] = {519}, [3] = {}},
+            [2997] = {[1] = "Bolt of Woolen Cloth", [2] = {}, [3] = {999}, [14] = {1307}}}),
         Support = {Get = function(name)
             if name == "ZoneDB" then return {private = {uiMapIdToAreaId = "return { [1436] = 40, [1413] = 17, }"}} end
         end},
@@ -163,5 +166,13 @@ return {
         end
         Mock.ok(found, "listed")
         Mock.eq(found and found[5], "trade", "as trade supplies")
+    end},
+    {"an item found in an object or sold by a vendor says so", function(Mock)
+        local env = setup(Mock)
+        local data = env.WalkMapLiveDB.Objective(15)
+        local how = {}
+        for _, point in ipairs(data[2][1436]) do how[point[6]] = point[9] end
+        Mock.eq(how["Old Barrel"], "object", "found in the barrel")
+        Mock.eq(how["Charys Yserian"], "vendor", "sold by the vendor")
     end},
 }

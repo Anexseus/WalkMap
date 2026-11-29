@@ -28,6 +28,8 @@ New
   names the quests it belongs to. Markers inside an area come first.
 
 Changed
+- An item objective's tooltip says where the item comes from: dropped by
+  a mob, found in an object (a chest, a crate) or sold by a vendor.
 - Quest icons from a neighbouring zone show on this zone's map where its
   map shows that zone too (Alterac's mountain lions on Hillsbrad's map),
   and objectives with many spawns keep icons spread over the whole area.
