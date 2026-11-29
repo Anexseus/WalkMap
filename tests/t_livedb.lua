@@ -20,6 +20,8 @@ local function setup(Mock)
         Npc = entity({[234] = {[1] = "Gryan Stoutmantle", [7] = {[40] = {{56.3, 47.5}}}, [10] = {12},
             [13] = "A", [14] = "", [15] = 2},
             [257595] = {[1] = "Barracks Master Harlan", [7] = {[40] = {{64.62, 84.14}}}, [14] = "Innkeeper", [15] = 132},
+            [258317] = {[1] = "Benjy Wheeler", [7] = {[40] = {{55.0, 22.0}}}, [10] = {94618}, [13] = "AAA"},
+            [259254] = {[1] = "Lost Horse", [7] = {[40] = {{55.0, 22.0}}}, [11] = {94618}},
             [1308] = {[1] = "Brog", [7] = {[40] = {{58.0, 53.0}}}, [13] = "A", [14] = "Food & Drink", [15] = 4},
             [1309] = {[1] = "Plain Seller", [7] = {[40] = {{59.0, 53.0}}}, [13] = "A", [14] = "", [15] = 4},
             [1307] = {[1] = "Charys Yserian", [7] = {[40] = {{57.2, 53.1}}}, [13] = "A", [14] = "Trade Supplies", [15] = 4},
@@ -49,6 +51,8 @@ local function setup(Mock)
             [13] = {[1] = "No Locations", [3] = {{234}}, [10] = {{{555555}}}},
             -- An item dropped by a mob QuestieDB has no drop rate for.
             [14] = {[1] = "Fangs", [3] = {{234}}, [10] = {nil, nil, {{7073}}}},
+            -- Handed in to a wandering horse QuestieDB puts on the giver's spot.
+            [94618] = {[1] = "Wheeler's Fleeing Steeds", [2] = {{258317}}, [3] = {{259254}}},
             -- An item found in a chest, or bought from a vendor.
             [15] = {[1] = "Cloth", [3] = {{234}}, [10] = {nil, nil, {{2997}}}},
         }),
@@ -200,5 +204,10 @@ return {
         end
         Mock.ok(found, "the inn is there")
         Mock.eq(found and found[4], "AH", "for both factions")
+    end},
+    {"A finisher on the quest giver's own spot is a stand-in: no turn-in place, but its name", function(Mock)
+        local env = setup(Mock)
+        Mock.eq(env.WalkMapLiveDB.TurnIn(94618), nil, "no place")
+        Mock.eq(env.WalkMapLiveDB.TurnInName(94618), "Lost Horse", "the name")
     end},
 }

@@ -754,6 +754,7 @@ WalkMapLocale.Add("deDE", {
     ["Quest areas are not supported as expected in this client: %s"] = "Questgebiete werden in diesem Client nicht wie erwartet unterstützt: %s",
     ["Quest focus: %s. Click its marker again to show all quests."] = "Questfokus: %s. Klicke erneut auf ihre Markierung, um alle Quests zu zeigen.",
     ["Quests: All"] = "Quests: Alle",
+    ["Ready to turn in: %s"] = "Bereit zum Abgeben: %s",
     ["Reload the interface to use %s"] = "Lade die Oberfläche neu, um %s zu nutzen",
     ["Reload the interface to use %s. Out of combat only."] = "Lade die Oberfläche neu, um %s zu nutzen. Nur außerhalb des Kampfes.",
     ["Right-click on a continent or the world map does the same. %s"] = "Ein Rechtsklick auf einen Kontinent oder die Weltkarte bewirkt dasselbe. %s",

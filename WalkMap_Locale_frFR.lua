@@ -754,6 +754,7 @@ WalkMapLocale.Add("frFR", {
     ["Quest areas are not supported as expected in this client: %s"] = "Les zones de quête ne sont pas prises en charge comme prévu dans ce client : %s",
     ["Quest focus: %s. Click its marker again to show all quests."] = "Focus de quête : %s. Cliquez à nouveau sur son marqueur pour afficher toutes les quêtes.",
     ["Quests: All"] = "Quêtes : toutes",
+    ["Ready to turn in: %s"] = "Prête à être rendue : %s",
     ["Reload the interface to use %s"] = "Rechargez l'interface pour utiliser %s",
     ["Reload the interface to use %s. Out of combat only."] = "Rechargez l'interface pour utiliser %s. Hors combat uniquement.",
     ["Right-click on a continent or the world map does the same. %s"] = "Clic droit sur un continent ou la carte du monde fait de même. %s",

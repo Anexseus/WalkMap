@@ -504,6 +504,50 @@ end
 -- Where a quest is handed in, from QuestieDB's finishers (NPCs and objects):
 -- [mapID] = {{x, y, name}, ...}. At most three spots per map, and spots
 -- closer than two map units count as one.
+-- QuestieDB sometimes gives a new quest's finisher the quest giver's own
+-- spot as a stand-in (Wheeler's Fleeing Steeds: the Lost Horse "stands"
+-- where Benjy Wheeler does, but wanders off somewhere else). Such a spot is
+-- not used: the place to hand in is then unknown rather than wrong.
+local function sameSpotAsGiver(questID, kind, id)
+    if kind ~= "Npc" then return false end
+    local starters = db.Quest.GetByIndex(questID, 2)
+    local npcs = type(starters) == "table" and starters[1] or nil
+    if type(npcs) ~= "table" then return false end
+    local mine = db.Npc.GetByIndex(id, 7)
+    if type(mine) ~= "table" then return false end
+    for _, starter in ipairs(npcs) do
+        if starter ~= id then
+            local theirs = db.Npc.GetByIndex(starter, 7)
+            if type(theirs) == "table" then
+                local same = next(mine) ~= nil
+                for areaID, coords in pairs(mine) do
+                    local other = theirs[areaID]
+                    if type(other) ~= "table" or type(coords) ~= "table" or #other ~= #coords then same = false break end
+                    for i, point in ipairs(coords) do
+                        if not other[i] or other[i][1] ~= point[1] or other[i][2] ~= point[2] then same = false break end
+                    end
+                    if not same then break end
+                end
+                if same then return true end
+            end
+        end
+    end
+    return false
+end
+
+-- Who or what the quest is handed in to, by name (the first one).
+function live.TurnInName(questID)
+    if not db or type(questID) ~= "number" or not db.Quest.Exists(questID) then return nil end
+    local finishers = db.Quest.GetByIndex(questID, 3)
+    for index, kind in ipairs({"Npc", "Object"}) do
+        local ids = type(finishers) == "table" and finishers[index]
+        if type(ids) == "table" and ids[1] then
+            local name = db[kind].GetByIndex(ids[1], 1)
+            if type(name) == "string" then return name end
+        end
+    end
+end
+
 local function buildTurnIn(questID)
     local quest = db.Quest
     if not quest.Exists(questID) then return end
@@ -514,6 +558,7 @@ local function buildTurnIn(questID)
         local ids = finishers[index]
         for _, id in ipairs(type(ids) == "table" and ids or {}) do
             local name = db[kind].GetByIndex(id, 1)
+            if sameSpotAsGiver(questID, kind, id) then name = nil end
             for mapID, points in pairs(type(name) == "string" and spawnPoints(kind, id) or {}) do
                 for _, point in ipairs(points) do
                     local cell = mapID .. ":" .. math.floor(point[1] / 2) .. ":" .. math.floor(point[2] / 2)

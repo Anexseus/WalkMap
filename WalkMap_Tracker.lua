@@ -578,7 +578,14 @@ local function render()
         elseif quest.complete then
             used = 1
             local line = lineFor(block, 1)
-            WalkMapLocale.Static(line, "Ready to turn in")
+            -- With the name of whom to hand it in to ("Lost Horse"), when
+            -- QuestieDB knows it.
+            local to = WalkMapLiveDB and WalkMapLiveDB.TurnInName and WalkMapLiveDB.TurnInName(quest.id)
+            if type(to) == "string" and to ~= "" then
+                line:SetText(WalkMapL("Ready to turn in: " .. to))
+            else
+                WalkMapLocale.Static(line, "Ready to turn in")
+            end
             line:SetTextColor(0.5, 0.95, 0.5)
         else
             local ok, objectives = call(C_QuestLog.GetQuestObjectives, quest.id)
