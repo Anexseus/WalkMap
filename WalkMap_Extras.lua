@@ -309,15 +309,26 @@ for _, profession in ipairs(professions) do
     professionOptions[#professionOptions + 1] = profession
 end
 local otherOptions = {
-    {"inn", "Inns"}, {"weapon", "Weapon vendors"},
-    {"trade", "Trade supplies"},
-    {"flight", "Flight masters"},
-    {"repair", "Repair vendors"}, {"bank", "Banks"},
+    {"inn", "Inns"}, {"flight", "Flight masters"},
+    {"mail", "Mailboxes"}, {"bank", "Banks"},
     {"auction", "Auction houses"}, {"stable", "Stable masters"},
     {"pet", "Pet trainers"},
     {"rare", "Rare mobs"},
     {"grave", "Spirit Healers"},
 }
+-- Vendors by what they sell (LiveDB gives each vendor one of these roles).
+local vendorOptions = {
+    {"vendors", "All vendors"},
+    {"general", "General goods"}, {"food", "Food and drink"},
+    {"weapon", "Weapons"}, {"armor", "Armor"},
+    {"trade", "Trade supplies"}, {"reagent", "Reagents"},
+    {"bags", "Bags"}, {"poison", "Poisons"},
+    {"repair", "Repair"}, {"othervendor", "Other vendors"},
+}
+local VENDOR_ROLES = {}
+for _, option in ipairs(vendorOptions) do
+    if option[1] ~= "vendors" and option[1] ~= "repair" then VENDOR_ROLES[option[1]] = true end
+end
 -- Herbs and mining nodes: all of them, or by skill range one by one
 -- ("herb:Peacebloom"). Skill needed to gather, Classic values.
 local GATHER_SKILL = {
@@ -363,6 +374,7 @@ end
 local placeGroups = {
     {"profession", "Profession Trainers", professionOptions},
     {"class", "Class Trainers", classOptions},
+    {"vendors", "Vendors", vendorOptions},
     {"other", "Other", otherOptions},
     {"herbs", "Herbs", gatherOptions("herb", "All herbs")},
     {"mining", "Mining", gatherOptions("ore", "All mining nodes")},
@@ -399,6 +411,15 @@ local icons = {
     inn = "Interface\\Icons\\INV_Misc_Rune_01",
     weapon = "Interface\\Icons\\INV_Sword_04",
     trade = "Interface\\Icons\\INV_Fabric_Linen_01",
+    general = "Interface\\Icons\\INV_Misc_Bag_10",
+    food = "Interface\\Icons\\INV_Misc_Food_15",
+    armor = "Interface\\Icons\\INV_Chest_Chain",
+    reagent = "Interface\\Icons\\INV_Misc_Dust_02",
+    bags = "Interface\\Icons\\INV_Misc_Bag_09",
+    poison = "Interface\\Icons\\Trade_BrewPoison",
+    othervendor = "Interface\\Icons\\INV_Misc_Coin_01",
+    vendors = "Interface\\Icons\\INV_Misc_Coin_01",
+    mail = "Interface\\Minimap\\Tracking\\Mailbox",
     flight = "Interface\\Icons\\Ability_Mount_Wyvern_01",
     repair = "Interface\\Icons\\Trade_BlackSmithing",
     bank = "Interface\\Icons\\INV_Misc_Coin_01",
@@ -1501,6 +1522,7 @@ local function showServices(mapID)
         local role, profession = entry[5], entry[6]
         if factionOK(entry[4]) and
             (settings.placeFilters[role] or
+             (settings.placeFilters.vendors and VENDOR_ROLES[role]) or
              (role == "trainer" and settings.placeFilters[profession]) or
              (role == "class" and settings.placeFilters["class:" .. profession])) then
             local identity = entry[1] .. ":" .. entry[2] .. ":" .. entry[3]
@@ -2478,7 +2500,8 @@ local placeGroupIcons = {
     herbs = "Interface\\Icons\\Trade_Herbalism",
     mining = "Interface\\Icons\\Trade_Mining",
     profession = "Interface\\Icons\\INV_Misc_Book_09",
-    other = "Interface\\Icons\\INV_Misc_Coin_01",
+    other = "Interface\\Icons\\INV_Misc_Rune_01",
+    vendors = "Interface\\Icons\\INV_Misc_Coin_01",
 }
 local function placeIcon(key)
     if key == "trainer" then return icons.trainer end
@@ -2519,7 +2542,7 @@ local function placeGroupDetail(group)
     for _, option in ipairs(group[3]) do
         if settings.placeFilters[option[1]] then
             count = count + 1
-            if option[1] == "trainer" or option[1] == "class" then all = true end
+            if option[1] == "trainer" or option[1] == "class" or option[1] == "vendors" then all = true end
         end
     end
     if all then return "All" end
@@ -2631,7 +2654,7 @@ showSubmenu = function(group, parentRow)
     submenu:ClearAllPoints()
     submenu:SetPoint("TOPLEFT", parentRow, "TOPRIGHT", 2, 0)
     submenu:SetSize((group[1] == "maps" or group[1] == "questfocus") and 275 or group[1] == "profiles" and 216
-        or (group[1] == "profession" or group[1] == "class" or group[1] == "other"
+        or (group[1] == "profession" or group[1] == "class" or group[1] == "other" or group[1] == "vendors"
             or group[1] == "herbs" or group[1] == "mining" or group[1] == "gatherrange") and 212
         or 190, #group[3] * 21 + 8)
     for i, option in ipairs(group[3]) do

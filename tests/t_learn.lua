@@ -48,4 +48,17 @@ return {
         talkTo(env, 90001, "Innkeeper Mira", "Innkeeper", "GOSSIP_SHOW")
         Mock.eq(env.WalkMapSettings.learnedNpcs[90001], nil, "not learned again")
     end},
+    {"A mailbox you use is learned unless QuestieDB has one there", function(Mock)
+        local env = start(Mock)
+        env.WalkMapData.services = {[1436] = {{20, 20, "Mailbox", "AH", "mail", "", ""}}}
+        env.fire("MAIL_SHOW")   -- the mock player stands at 50, 50 on 1436? see below
+        local learned = env.WalkMapSettings.learnedMail or {}
+        Mock.eq(#learned, 1, "a new mailbox")
+        env.fire("MAIL_SHOW")
+        Mock.eq(#(env.WalkMapSettings.learnedMail or {}), 1, "not twice")
+        env.WalkMapData.services[1436][#env.WalkMapData.services[1436] + 1] =
+            {learned[1].x, learned[1].y, "Mailbox", "AH", "mail", "", ""}
+        env.WalkMapLearn.Merge()
+        Mock.eq(#(env.WalkMapSettings.learnedMail or {}), 0, "QuestieDB has it now: forgotten")
+    end},
 }

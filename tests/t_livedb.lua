@@ -19,6 +19,8 @@ local function setup(Mock)
         RequireContract = function() return true end,
         Npc = entity({[234] = {[1] = "Gryan Stoutmantle", [7] = {[40] = {{56.3, 47.5}}}, [10] = {12},
             [13] = "A", [14] = "", [15] = 2},
+            [1308] = {[1] = "Brog", [7] = {[40] = {{58.0, 53.0}}}, [13] = "A", [14] = "Food & Drink", [15] = 4},
+            [1309] = {[1] = "Plain Seller", [7] = {[40] = {{59.0, 53.0}}}, [13] = "A", [14] = "", [15] = 4},
             [1307] = {[1] = "Charys Yserian", [7] = {[40] = {{57.2, 53.1}}}, [13] = "A", [14] = "Trade Supplies", [15] = 4},
             [523] = {[1] = "Thor", [7] = {[40] = {{56.6, 52.6}}}, [13] = "A", [14] = "Gryphon Master", [15] = 8},
             -- A rare (rank 4) and a rare elite (2), hostile; an ordinary elite (1) is not a rare.
@@ -33,6 +35,7 @@ local function setup(Mock)
             [998] = {[1] = "Torn Poster", [2] = {424242}, [4] = {[40] = {{20, 20}}}},
             [417072] = {[1] = "Nailed Plank", [3] = {79008}, [4] = {[17] = {{46.39, 73.82}}}},
             [415106] = {[1] = "Burned-Out Remains", [3] = {79008}, [4] = {[17] = {{46.36, 73.9}}}},
+            [143981] = {[1] = "Mailbox", [4] = {[40] = {{52.5, 53.5}}}},
             [2843] = {[1] = "Battered Chest", [4] = {[40] = {{30, 30}, {31, 31}, {60, 60}}}},
         }),
         Quest = entity({
@@ -174,5 +177,13 @@ return {
         for _, point in ipairs(data[2][1436]) do how[point[6]] = point[9] end
         Mock.eq(how["Old Barrel"], "object", "found in the barrel")
         Mock.eq(how["Charys Yserian"], "vendor", "sold by the vendor")
+    end},
+    {"Vendors by kind, other vendors, and mailboxes", function(Mock)
+        local env = setup(Mock)
+        local roles = {}
+        for _, entry in ipairs(env.WalkMapData.services[1436] or {}) do roles[entry[3]] = entry[5] end
+        Mock.eq(roles["Brog"], "food", "food and drink")
+        Mock.eq(roles["Plain Seller"], "othervendor", "any other vendor")
+        Mock.eq(roles["Mailbox"], "mail", "a mailbox")
     end},
 }

@@ -122,4 +122,20 @@ return {
         table.sort(names)
         Mock.eq(table.concat(names, ", "), "Riverglades Landing, Thor", "QuestieDB's, plus the game's new one")
     end},
+    {"Places > Vendors > All vendors shows every kind of vendor, not inns or mailboxes", function(Mock)
+        local env = start(Mock, {vendors = true})
+        env.WalkMapData.services = {[1436] = {
+            {10, 10, "Brog", "A", "food", "", "Food & Drink"},
+            {20, 20, "Plain Seller", "A", "othervendor", "", ""},
+            {30, 30, "Innkeeper", "A", "inn", "", "Innkeeper"},
+            {40, 40, "Mailbox", "AH", "mail", "", ""},
+        }}
+        env.WalkMapExtras.Invalidate()
+        env.WalkMapExtras.Refresh(1436)
+        local services = env.WalkMapExtras.MiniMapPins()
+        local names = {}
+        for _, pin in ipairs(services) do if pin:IsShown() then names[#names + 1] = pin.pinName end end
+        table.sort(names)
+        Mock.eq(table.concat(names, ", "), "Brog, Plain Seller", "vendors only")
+    end},
 }

@@ -4,7 +4,8 @@
 -- yet (Forever's new zones): when you open a vendor, trainer, bank, flight
 -- master, auction house, stable or innkeeper, WalkMap keeps its name, title
 -- and where you stand, for all your characters (WalkMapSettings.learnedNpcs,
--- by NPC ID). They join Places like QuestieDB's NPCs. An NPC QuestieDB knows
+-- by NPC ID), and mailboxes you use where QuestieDB has none
+-- (WalkMapSettings.learnedMail). They join Places like QuestieDB's. An NPC QuestieDB knows
 -- is never kept or shown: once QuestieDB has it, the learned copy is dropped.
 WalkMapLearn = WalkMapLearn or {}
 local learn = WalkMapLearn
@@ -93,7 +94,43 @@ function learn.Merge()
             end
         end
     end
+    -- Mailboxes used where QuestieDB has none near.
+    local mail = WalkMapSettings.learnedMail
+    if type(mail) == "table" then
+        for i = #mail, 1, -1 do
+            local box = mail[i]
+            if type(box) ~= "table" or learn.MailboxKnown(box.map, box.x, box.y) then
+                table.remove(mail, i)
+            else
+                local list = WalkMapData.services[box.map] or {}
+                WalkMapData.services[box.map] = list
+                list[#list + 1] = {box.x, box.y, "Mailbox", "AH", "mail", "", "", true}
+            end
+        end
+    end
     if WalkMapExtras and WalkMapExtras.Invalidate then WalkMapExtras.Invalidate() end
+end
+
+-- A mailbox QuestieDB (not WalkMap) has within about 1.5% of the map.
+function learn.MailboxKnown(mapID, x, y)
+    for _, entry in ipairs((WalkMapData and WalkMapData.services or {})[mapID] or {}) do
+        if entry[5] == "mail" and entry[8] ~= true and (entry[1] - x) ^ 2 + (entry[2] - y) ^ 2 < 2.25 then
+            return true
+        end
+    end
+    return false
+end
+
+function learn.MailboxUsed()
+    if type(WalkMapSettings) ~= "table" then return end
+    local mapID, x, y = where()
+    if not mapID or learn.MailboxKnown(mapID, x, y) then return end
+    WalkMapSettings.learnedMail = type(WalkMapSettings.learnedMail) == "table" and WalkMapSettings.learnedMail or {}
+    for _, box in ipairs(WalkMapSettings.learnedMail) do
+        if box.map == mapID and (box.x - x) ^ 2 + (box.y - y) ^ 2 < 1 then return end
+    end
+    table.insert(WalkMapSettings.learnedMail, {map = mapID, x = x, y = y})
+    learn.Merge()
 end
 
 function learn.Seen(flag)
@@ -137,5 +174,9 @@ end
 if CreateFrame then
     local watcher = CreateFrame("Frame")
     for event in pairs(EVENTS) do pcall(watcher.RegisterEvent, watcher, event) end
-    watcher:SetScript("OnEvent", function(_, event) pcall(learn.Seen, EVENTS[event] or 0) end)
+    pcall(watcher.RegisterEvent, watcher, "MAIL_SHOW")
+    watcher:SetScript("OnEvent", function(_, event)
+        if event == "MAIL_SHOW" then pcall(learn.MailboxUsed) return end
+        pcall(learn.Seen, EVENTS[event] or 0)
+    end)
 end

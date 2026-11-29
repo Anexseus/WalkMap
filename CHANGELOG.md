@@ -15,8 +15,12 @@ New
   soon as QuestieDB has the NPC, WalkMap uses QuestieDB's and forgets its own.
 - Places > Flight masters also shows flight paths the game knows but
   QuestieDB does not have yet, like the new one in the Riverglades.
-- Places > Other > Trade supplies: vendors of thread, cloth, dyes and other
-  profession goods.
+- Places > Vendors: all vendors at once, or by kind - general goods, food
+  and drink, weapons, armor, trade supplies, reagents, bags, poisons,
+  repair and other vendors. Weapon, trade supply and repair vendors moved
+  here from Other.
+- Places > Other > Mailboxes, from QuestieDB, plus mailboxes you use where
+  QuestieDB has none.
 - Other addons' markers (TomTom and others using HereBeDragons) show on
   WalkMap's map with their own tooltip; Questie's are left out
   (Settings > Map).

@@ -59,6 +59,15 @@ local function includes(title, terms)
     end
     return false
 end
+local VENDOR_KINDS = {
+    {"armor", {"armor", "armour", "armorer", "armorsmith", "shield", "rüstung", "armure"}},
+    {"general", {"general goods", "general supplies", "gemischtwaren", "marchandises générales", "fournitures générales"}},
+    {"food", {"food", "drink", "baker", "butcher", "fruit", "cheese", "mushroom", "wine", "bartender",
+        "fishmonger", "speis", "getränk", "nourriture", "boisson"}},
+    {"reagent", {"reagent", "reagenzien", "composants"}},
+    {"bags", {"bag vendor", "bags", "taschen", "sacs"}},
+    {"poison", {"poison", "giftwaren", "gifte"}},
+}
 local function rolesFor(title, flags)
     local roles = {}
     local lower = title:lower()
@@ -94,6 +103,16 @@ local function rolesFor(title, flags)
     if #roles == 0 and bit(flags, 4)
         and includes(lower, {"trade supplies", "trade goods", "trade supply", "handwerkswaren", "fournitures d'artisan"}) then
         roles[#roles + 1] = {"trade", ""}
+    end
+    -- Other vendors by what they sell; any other vendor is "othervendor".
+    if #roles == 0 and bit(flags, 4) and not bit(flags, 16) then
+        for _, kind in ipairs(VENDOR_KINDS) do
+            if includes(lower, kind[2]) then
+                roles[#roles + 1] = {kind[1], ""}
+                break
+            end
+        end
+        if #roles == 0 and not bit(flags, 8) then roles[#roles + 1] = {"othervendor", ""} end
     end
     if #roles == 0 and bit(flags, 8) then roles[#roles + 1] = {"flight", ""} end
     for _, special in ipairs({{256, "bank"}, {4096, "auction"},
@@ -247,6 +266,23 @@ local function consumeObject(id, result, seen, perName)
                 questIDs[#questIDs + 1] = questID
             end
         end
+    end
+    -- Mailboxes: Places > Other > Mailboxes.
+    if name == "Mailbox" and not questIDs then
+        local spawns = object.GetByIndex(id, 4)
+        for areaID, coords in pairs(type(spawns) == "table" and spawns or {}) do
+            local mapID = areaToMap[areaID]
+            if mapID and type(coords) == "table" then
+                for index = 1, math.min(#coords, 40) do
+                    local point = coords[index]
+                    if validPoint(point) then
+                        addZonePoint(result.services, mapID,
+                            {round(point[1]), round(point[2]), "Mailbox", "AH", "mail", "", ""})
+                    end
+                end
+            end
+        end
+        return
     end
     if not kind and not questIDs then return end
     local spawns = object.GetByIndex(id, 4)
