@@ -287,7 +287,7 @@ local function pump(_, elapsed)
     end
 end
 local function enqueue(text)
-    if not learn.SharingOn() or #queue >= 40 then return end
+    if not learn.SharingOn() or #queue >= 60 then return end
     for _, waiting in ipairs(queue) do if waiting == text then return end end
     queue[#queue + 1] = text
     if sender then sender:SetScript("OnUpdate", pump) end
@@ -299,13 +299,16 @@ function learn.Encode(kind, entry, id)
         return ("N1;%d;%d;%.2f;%.2f;%d;%s;%s;%s"):format(id, entry.map, entry.x, entry.y,
             entry.flags or 0, entry.faction or "AH", clean(entry.name), clean(entry.title))
     end
+    if kind == "F" then
+        return ("F1;%d;%s;%s"):format(entry.seconds or 0, clean(entry.from), clean(entry.to))
+    end
     if kind == "T" then
         return ("T1;%d;%d;%.2f;%.2f"):format(id, entry.map, entry.x, entry.y)
     end
     return ("M1;%d;%.2f;%.2f"):format(entry.map, entry.x, entry.y)
 end
 function learn.Announce(kind, entry, id)
-    if type(entry) ~= "table" or not entry.map then return end
+    if type(entry) ~= "table" or (kind ~= "F" and not entry.map) then return end
     enqueue(learn.Encode(kind, entry, id))
 end
 
@@ -337,6 +340,13 @@ function learn.Heard(text, channel, from)
             faction = faction, shared = true}
         learn.heard = learn.heard + 1
         learn.Merge()
+    elseif parts[1] == "F1" then
+        local seconds, from, to = tonumber(parts[2]), parts[3], parts[4]
+        if seconds and type(from) == "string" and type(to) == "string" and from ~= "" and to ~= ""
+            and not from:find(">", 1, true) and not to:find(">", 1, true)
+            and WalkMapFlights and WalkMapFlights.Heard and WalkMapFlights.Heard(from, to, seconds) then
+            learn.heard = learn.heard + 1
+        end
     elseif parts[1] == "T1" then
         local id, map, x, y = tonumber(parts[2]), tonumber(parts[3]), tonumber(parts[4]), tonumber(parts[5])
         if id and validPlace(map, x, y) and learn.SpotSeen(id, map, x, y, true) then
@@ -367,6 +377,15 @@ function learn.ShareOwn()
     end
     for _, box in ipairs(type(WalkMapSettings.learnedMail) == "table" and WalkMapSettings.learnedMail or {}) do
         if not box.shared and count < 20 then enqueue(learn.Encode("M", box)); count = count + 1 end
+    end
+    -- Your own flight times, up to 20 more.
+    local flown = 0
+    for key, seconds in pairs(WalkMapFlights and WalkMapFlights.Own and WalkMapFlights.Own() or {}) do
+        local from, to = tostring(key):match("^(.-)>(.+)$")
+        if from and to and type(seconds) == "number" and flown < 20 then
+            enqueue(learn.Encode("F", {from = from, to = to, seconds = seconds}))
+            flown = flown + 1
+        end
     end
 end
 

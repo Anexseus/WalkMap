@@ -31,10 +31,36 @@ function flights.Key(from, to)
     if type(from) ~= "string" or type(to) ~= "string" or from == "" or to == "" then return nil end
     return from .. ">" .. to
 end
+-- Times guildmates and group members flew (WalkMapSettings.sharedFlightTimes);
+-- your own always win.
+local function sharedStore()
+    if type(WalkMapSettings) ~= "table" then return nil end
+    if type(WalkMapSettings.sharedFlightTimes) ~= "table" then WalkMapSettings.sharedFlightTimes = {} end
+    return WalkMapSettings.sharedFlightTimes
+end
 function flights.Time(from, to)
     local key, times = flights.Key(from, to), store()
     local seconds = key and times and times[key]
-    return type(seconds) == "number" and seconds or nil
+    if type(seconds) == "number" then return seconds, false end
+    local shared = key and sharedStore()
+    seconds = shared and shared[key]
+    if type(seconds) == "number" then return seconds, true end
+    return nil
+end
+-- A time heard from a guildmate or group member.
+function flights.Heard(from, to, seconds)
+    local key = flights.Key(from, to)
+    if not key or type(seconds) ~= "number" or seconds < 10 or seconds > 1800 then return false end
+    local mine = store()
+    if mine and mine[key] then return false end
+    local shared = sharedStore()
+    if not shared or shared[key] == math.floor(seconds + 0.5) then return false end
+    shared[key] = math.floor(seconds + 0.5)
+    return true
+end
+-- Your own times, for sharing after logging in.
+function flights.Own()
+    return store() or {}
 end
 function flights.Format(seconds)
     seconds = math.max(0, math.floor((seconds or 0) + 0.5))
@@ -115,7 +141,12 @@ local function finish(landed)
         local seconds = GetTime() - flying.at
         local key, times = flights.Key(flying.from, flying.to), store()
         -- Shorter than 10 seconds: not a real flight (a failed start).
-        if key and times and seconds >= 10 then times[key] = math.floor(seconds + 0.5) end
+        if key and times and seconds >= 10 then
+            times[key] = math.floor(seconds + 0.5)
+            if WalkMapLearn and WalkMapLearn.Announce then
+                pcall(WalkMapLearn.Announce, "F", {from = flying.from, to = flying.to, seconds = times[key]})
+            end
+        end
     end
     flying = nil
     if bar then bar:Hide() end
@@ -180,8 +211,11 @@ function flights.TooltipLine(index)
     if not on() then return nil end
     local from, to = flights.CurrentNode(), nodeName(index)
     if not from or not to or from == to then return nil end
-    local seconds = flights.Time(from, to)
-    if seconds then return WalkMapL("Flight time") .. ": " .. flights.Format(seconds) end
+    local seconds, shared = flights.Time(from, to)
+    if seconds then
+        return WalkMapL("Flight time") .. ": " .. flights.Format(seconds)
+            .. (shared and ("  |cffa0a0a0(" .. WalkMapL("from your guild or group") .. ")|r") or "")
+    end
     return WalkMapL("Flight time") .. ": " .. WalkMapL("not flown yet")
 end
 local function addTooltip(index)

@@ -89,4 +89,23 @@ return {
         env.tick(2, 10)
         Mock.ok(not env.WalkMapFlights.Bar():IsShown(), "no bar")
     end},
+    {"Flight times are shared: yours go to the guild, theirs fill routes you have not flown", function(Mock)
+        local env, hooks = start(Mock)
+        local sent = {}
+        env.C_ChatInfo = {SendAddonMessage = function(_, text, channel) sent[#sent + 1] = channel .. ":" .. text end}
+        env.IsInGuild = function() return true end
+        env.fire("CHAT_MSG_ADDON", "WalkMapLearn", "F1;140;Sentinel Hill, Westfall;Lakeshire, Redridge", "GUILD", "Guildie")
+        Mock.ok(tooltipLine(env, 3):find("Flight time: 2:20", 1, true), "their time: " .. tooltipLine(env, 3))
+        Mock.ok(tooltipLine(env, 3):find("from your guild or group", 1, true), "marked as theirs")
+        hooks.TakeTaxiNode(2)
+        env.__taxi = true
+        env.tick(60, 300)
+        env.__taxi = false
+        env.tick(2, 10)
+        local found = false
+        for _, line in ipairs(sent) do
+            if line:find("^GUILD:F1;6%d;Sentinel Hill, Westfall;Stormwind, Elwynn") then found = true end
+        end
+        Mock.ok(found, "your own time went to the guild: " .. table.concat(sent, " | "))
+    end},
 }
