@@ -1528,6 +1528,44 @@ local function showServices(mapID)
             end
         end
     end
+    -- Flight paths the game knows but QuestieDB has no flight master for
+    -- (new in Forever, like the one in the Riverglades): drawn from the
+    -- game's own taxi nodes, for your faction or both.
+    if taxiNodes and count < 120 then
+        local mine = UnitFactionGroup and UnitFactionGroup("player")
+        local factions = Enum and Enum.FlightPathFaction or {}
+        for _, node in ipairs(taxiNodes) do
+            local nx, ny
+            if node.position and node.position.GetXY then nx, ny = node.position:GetXY() end
+            local side = node.faction
+            local forMe = side == nil or side == factions.Neutral
+                or (mine == "Horde" and side == factions.Horde)
+                or (mine == "Alliance" and side == factions.Alliance)
+            if nx and ny and forMe and nx >= 0 and nx <= 1 and ny >= 0 and ny <= 1 then
+                local near = false
+                for _, entry in ipairs((WalkMapData.services or {})[mapID] or {}) do
+                    if entry[5] == "flight" and (entry[1] / 100 - nx) ^ 2 + (entry[2] / 100 - ny) ^ 2 < 0.0009 then
+                        near = true
+                        break
+                    end
+                end
+                local name = type(node.name) == "string" and node.name or "Flight Master"
+                local key = extras.MarkerKey("service", mapID, name, nx * 100, ny * 100)
+                if not near and not extras.MarkerHidden(key) then
+                    count = count + 1
+                    local undiscovered = node.isUndiscovered == true
+                    makePin(servicePins, count, icons.flight, nx * 100, ny * 100, name,
+                        undiscovered and "Flight Master\n|cffff8080Flight path not discovered yet|r"
+                            or "Flight Master", 17, key)
+                    local pin = servicePins[count]
+                    pin.texture:SetDesaturated(undiscovered)
+                    if undiscovered then pin.texture:SetVertexColor(1, 0.55, 0.55)
+                    else pin.texture:SetVertexColor(1, 1, 1) end
+                    if count >= 120 then break end
+                end
+            end
+        end
+    end
     for i = count + 1, #servicePins do servicePins[i]:Hide() end
 end
 

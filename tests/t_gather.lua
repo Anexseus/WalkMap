@@ -101,4 +101,25 @@ return {
         Mock.eq(shown[1].pinName, "Spirit Healer", "its name")
         Mock.eq(shown[1].detail, "Graveyard", "tooltip line")
     end},
+    {"Flight paths the game knows but QuestieDB lacks are added; known ones are not doubled", function(Mock)
+        local env = start(Mock, {flight = true})
+        env.WalkMapData.services = {[1436] = {{56.0, 52.0, "Thor", "A", "flight", "", "Gryphon Master"}}}
+        local function at(x, y) return {GetXY = function() return x, y end} end
+        env.Enum.FlightPathFaction = {Neutral = 0, Horde = 1, Alliance = 2}
+        env.UnitFactionGroup = function() return "Alliance" end
+        env.C_TaxiMap = {GetTaxiNodesForMap = function()
+            return {
+                {name = "Sentinel Hill", position = at(0.561, 0.521), faction = 2},
+                {name = "Riverglades Landing", position = at(0.606, 0.816), faction = 0, isUndiscovered = true},
+                {name = "Horde Outpost", position = at(0.2, 0.2), faction = 1},
+            }
+        end}
+        env.WalkMapExtras.Invalidate()
+        env.WalkMapExtras.Refresh(1436)
+        local services = env.WalkMapExtras.MiniMapPins()
+        local names = {}
+        for _, pin in ipairs(services) do if pin:IsShown() then names[#names + 1] = pin.pinName end end
+        table.sort(names)
+        Mock.eq(table.concat(names, ", "), "Riverglades Landing, Thor", "QuestieDB's, plus the game's new one")
+    end},
 }
