@@ -131,6 +131,7 @@ function learn.MailboxUsed()
     end
     table.insert(WalkMapSettings.learnedMail, {map = mapID, x = x, y = y})
     learn.Merge()
+    if learn.Announce then learn.Announce("M", {map = mapID, x = x, y = y}) end
 end
 
 function learn.Seen(flag)
@@ -159,23 +160,170 @@ function learn.Seen(flag)
     -- A gossip NPC with no service and no useful title is not kept.
     local roles = WalkMapLiveDB and WalkMapLiveDB.RolesFor and WalkMapLiveDB.RolesFor(npc.title, flags) or {}
     if #roles == 0 then saved[id] = nil return end
+    -- Seen yourself now, even if a guildmate shared it first.
+    local changed = npc.shared or npc.sentFlags ~= flags or npc.sentMap ~= npc.map
+    npc.shared = nil
     learn.Merge()
+    if changed and learn.Announce then
+        npc.sentFlags, npc.sentMap = flags, npc.map
+        learn.Announce("N", npc, id)
+    end
 end
 
 function learn.Status()
-    local saved, count, known = store(), 0, 0
-    for id in pairs(saved or {}) do
+    local saved, count, shared, known = store(), 0, 0, 0
+    for id, npc in pairs(saved or {}) do
         count = count + 1
+        if type(npc) == "table" and npc.shared then shared = shared + 1 end
         if knows(id) then known = known + 1 end
     end
-    return ("%d learned NPC(s)%s"):format(count, known > 0 and (", " .. known .. " now in QuestieDB") or "")
+    local boxes, sharedBoxes = 0, 0
+    for _, box in ipairs(type(WalkMapSettings) == "table" and type(WalkMapSettings.learnedMail) == "table"
+        and WalkMapSettings.learnedMail or {}) do
+        boxes = boxes + 1
+        if box.shared then sharedBoxes = sharedBoxes + 1 end
+    end
+    return ("%d NPC(s) (%d from others), %d mailbox(es) (%d from others)%s; sharing %s, sent %d, heard %d"):format(
+        count, shared, boxes, sharedBoxes, known > 0 and (", " .. known .. " now in QuestieDB") or "",
+        learn.SharingOn() and "on" or "off", learn.sent or 0, learn.heard or 0)
+end
+
+-- ------------------------------------------------------------------ sharing
+-- What one WalkMap user learns reaches guildmates and group members with
+-- WalkMap: hidden addon messages, prefix "WalkMapLearn", one place each,
+-- at most one every 30 seconds (your own position goes every 10 s), and
+-- after logging in at most 20 of your earlier finds, starting after 2 min. Only NPC ID, name, title, map, position,
+-- flags and faction are sent - nothing about who found it. Taken in only
+-- from guild, party and raid; QuestieDB's own data and your own findings
+-- always win, and a shared copy is forgotten once QuestieDB has it.
+-- Settings > Map > Share places you learn (on by default) turns both off.
+local PREFIX = "WalkMapLearn"
+local GAP, MAX_HEARD, MAX_PER_SENDER = 30, 600, 200
+learn.sent, learn.heard = 0, 0
+function learn.SharingOn()
+    return not (type(WalkMapCharacterSettings) == "table" and WalkMapCharacterSettings.shareLearned == false)
+end
+local function secret(value) return issecretvalue and issecretvalue(value) or false end
+local function clean(text) return (tostring(text or ""):gsub("[|;]", ""):sub(1, 60)) end
+
+local function channels()
+    local list = {}
+    if IsInGuild and IsInGuild() then list[#list + 1] = "GUILD" end
+    if IsInRaid and IsInRaid() then list[#list + 1] = "RAID"
+    elseif IsInGroup and IsInGroup() then list[#list + 1] = "PARTY" end
+    return list
+end
+
+local queue, wait = {}, 0
+local sender = CreateFrame and CreateFrame("Frame") or nil
+local function pump(_, elapsed)
+    wait = wait - (elapsed or 0)
+    if wait > 0 then return end
+    local text = table.remove(queue, 1)
+    if not text then sender:SetScript("OnUpdate", nil) return end
+    wait = GAP
+    if not learn.SharingOn() then return end
+    for _, channel in ipairs(channels()) do
+        if C_ChatInfo and C_ChatInfo.SendAddonMessage then
+            pcall(C_ChatInfo.SendAddonMessage, PREFIX, text, channel)
+            learn.sent = learn.sent + 1
+        end
+    end
+end
+local function enqueue(text)
+    if not learn.SharingOn() or #queue >= 40 then return end
+    for _, waiting in ipairs(queue) do if waiting == text then return end end
+    queue[#queue + 1] = text
+    if sender then sender:SetScript("OnUpdate", pump) end
+end
+
+-- "N1;id;map;x;y;flags;faction;name;title" or "M1;map;x;y".
+function learn.Encode(kind, entry, id)
+    if kind == "N" then
+        return ("N1;%d;%d;%.2f;%.2f;%d;%s;%s;%s"):format(id, entry.map, entry.x, entry.y,
+            entry.flags or 0, entry.faction or "AH", clean(entry.name), clean(entry.title))
+    end
+    return ("M1;%d;%.2f;%.2f"):format(entry.map, entry.x, entry.y)
+end
+function learn.Announce(kind, entry, id)
+    if type(entry) ~= "table" or not entry.map then return end
+    enqueue(learn.Encode(kind, entry, id))
+end
+
+local fromSender = {}
+local function validPlace(map, x, y)
+    if not (map and x and y) or x <= 0 or x >= 100 or y <= 0 or y >= 100 then return false end
+    local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(map)
+    return info ~= nil
+end
+function learn.Heard(text, channel, from)
+    if not learn.SharingOn() or secret(text) or secret(from) or type(text) ~= "string" then return end
+    if channel ~= "GUILD" and channel ~= "PARTY" and channel ~= "RAID" then return end
+    local me = UnitName and UnitName("player")
+    if type(from) ~= "string" or (me and (from == me or from:match("^([^%-]+)") == me)) then return end
+    fromSender[from] = (fromSender[from] or 0) + 1
+    if fromSender[from] > MAX_PER_SENDER or learn.heard >= MAX_HEARD then return end
+    local parts = {}
+    for part in (text .. ";"):gmatch("([^;]*);") do parts[#parts + 1] = part end
+    if parts[1] == "N1" then
+        local id, map, x, y, flags = tonumber(parts[2]), tonumber(parts[3]), tonumber(parts[4]),
+            tonumber(parts[5]), tonumber(parts[6])
+        local faction, name, title = parts[7], parts[8], parts[9] or ""
+        if not (id and flags and flags >= 0 and flags < 65536 and validPlace(map, x, y)) then return end
+        if faction ~= "A" and faction ~= "H" and faction ~= "AH" then return end
+        if type(name) ~= "string" or name == "" or #name > 60 then return end
+        local saved = store()
+        if not saved or saved[id] or knows(id) then return end
+        saved[id] = {name = name, title = title, map = map, x = x, y = y, flags = flags,
+            faction = faction, shared = true}
+        learn.heard = learn.heard + 1
+        learn.Merge()
+    elseif parts[1] == "M1" then
+        local map, x, y = tonumber(parts[2]), tonumber(parts[3]), tonumber(parts[4])
+        if not validPlace(map, x, y) or learn.MailboxKnown(map, x, y) then return end
+        WalkMapSettings.learnedMail = type(WalkMapSettings.learnedMail) == "table" and WalkMapSettings.learnedMail or {}
+        for _, box in ipairs(WalkMapSettings.learnedMail) do
+            if box.map == map and (box.x - x) ^ 2 + (box.y - y) ^ 2 < 1 then return end
+        end
+        table.insert(WalkMapSettings.learnedMail, {map = map, x = x, y = y, shared = true})
+        learn.heard = learn.heard + 1
+        learn.Merge()
+    end
+end
+
+-- After logging in, what you found yourself (not what others shared) goes
+-- out once more, slowly, for guildmates who were offline when you found it.
+function learn.ShareOwn()
+    if not learn.SharingOn() then return end
+    local count = 0
+    for id, npc in pairs(store() or {}) do
+        if type(npc) == "table" and not npc.shared and npc.map and count < 20 then
+            enqueue(learn.Encode("N", npc, id)); count = count + 1
+        end
+    end
+    for _, box in ipairs(type(WalkMapSettings.learnedMail) == "table" and WalkMapSettings.learnedMail or {}) do
+        if not box.shared and count < 20 then enqueue(learn.Encode("M", box)); count = count + 1 end
+    end
 end
 
 if CreateFrame then
     local watcher = CreateFrame("Frame")
     for event in pairs(EVENTS) do pcall(watcher.RegisterEvent, watcher, event) end
     pcall(watcher.RegisterEvent, watcher, "MAIL_SHOW")
-    watcher:SetScript("OnEvent", function(_, event)
+    pcall(watcher.RegisterEvent, watcher, "CHAT_MSG_ADDON")
+    pcall(watcher.RegisterEvent, watcher, "PLAYER_LOGIN")
+    watcher:SetScript("OnEvent", function(_, event, prefix, text, channel, from)
+        if event == "CHAT_MSG_ADDON" then
+            if prefix == PREFIX then pcall(learn.Heard, text, channel, from) end
+            return
+        end
+        if event == "PLAYER_LOGIN" then
+            if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
+                pcall(C_ChatInfo.RegisterAddonMessagePrefix, PREFIX)
+            end
+            if C_Timer and C_Timer.After then C_Timer.After(120, function() pcall(learn.ShareOwn) end) end
+            return
+        end
         if event == "MAIL_SHOW" then pcall(learn.MailboxUsed) return end
         pcall(learn.Seen, EVENTS[event] or 0)
     end)

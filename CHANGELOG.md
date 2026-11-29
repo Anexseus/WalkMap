@@ -13,6 +13,9 @@ New
   zones): open a vendor, trainer, innkeeper, bank, auction house, stable
   or flight master once, and it joins Places for all your characters. As
   soon as QuestieDB has the NPC, WalkMap uses QuestieDB's and forgets its own.
+- Places WalkMap learns are shared with guild and group members who use
+  WalkMap, and theirs with you (Settings > Map > Share places you learn,
+  on by default). Slow on purpose: one place every 30 seconds at most.
 - Places > Flight masters also shows flight paths the game knows but
   QuestieDB does not have yet, like the new one in the Riverglades.
 - Places > Vendors: all vendors at once, or by kind - general goods, food

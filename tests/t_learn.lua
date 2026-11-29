@@ -61,4 +61,42 @@ return {
         env.WalkMapLearn.Merge()
         Mock.eq(#(env.WalkMapSettings.learnedMail or {}), 0, "QuestieDB has it now: forgotten")
     end},
+    {"A find goes to the guild, slowly; a guildmate's find is taken in", function(Mock)
+        local env = start(Mock)
+        local sent = {}
+        env.C_ChatInfo = {SendAddonMessage = function(prefix, text, channel) sent[#sent + 1] = channel .. ":" .. text end,
+            RegisterAddonMessagePrefix = function() end}
+        env.IsInGuild = function() return true end
+        talkTo(env, 90001, "Innkeeper Mira", "Innkeeper", "GOSSIP_SHOW")
+        talkTo(env, 90002, "Kel Windrider", "Gryphon Master", "TAXIMAP_OPENED")
+        env.tick(1, 5)
+        Mock.eq(#sent, 1, "one at once")
+        Mock.ok(sent[1]:find("^GUILD:N1;90001;1436;"), "the inn, to the guild: " .. tostring(sent[1]))
+        env.tick(20, 40)
+        Mock.eq(#sent, 1, "the next waits 30 s")
+        env.tick(15, 30)
+        Mock.eq(#sent, 2, "then the flight master")
+        -- A guildmate's innkeeper.
+        env.fire("CHAT_MSG_ADDON", "WalkMapLearn", "N1;90010;1436;30.00;40.00;0;A;Innkeeper Tova;Innkeeper", "GUILD", "Guildie-Realm")
+        local saved = env.WalkMapSettings.learnedNpcs[90010]
+        Mock.ok(saved and saved.shared, "taken in, marked as shared")
+        Mock.ok(serviceNames(env):find("Innkeeper Tova=inn", 1, true), "on the map")
+        -- Not from a whisper, and bad data is refused.
+        env.fire("CHAT_MSG_ADDON", "WalkMapLearn", "N1;90011;1436;30;40;0;A;Bob;Innkeeper", "WHISPER", "X")
+        env.fire("CHAT_MSG_ADDON", "WalkMapLearn", "N1;90012;1436;300;40;0;A;Bob;Innkeeper", "GUILD", "X")
+        Mock.eq(env.WalkMapSettings.learnedNpcs[90011], nil, "no whispers")
+        Mock.eq(env.WalkMapSettings.learnedNpcs[90012], nil, "no impossible places")
+    end},
+    {"Sharing off: nothing sent, nothing taken in", function(Mock)
+        local env = start(Mock)
+        env.WalkMapCharacterSettings.shareLearned = false
+        local sent = 0
+        env.C_ChatInfo = {SendAddonMessage = function() sent = sent + 1 end}
+        env.IsInGuild = function() return true end
+        talkTo(env, 90001, "Innkeeper Mira", "Innkeeper", "GOSSIP_SHOW")
+        env.tick(5, 10)
+        env.fire("CHAT_MSG_ADDON", "WalkMapLearn", "N1;90010;1436;30;40;0;A;Innkeeper Tova;Innkeeper", "GUILD", "Guildie")
+        Mock.eq(sent, 0, "nothing sent")
+        Mock.eq(env.WalkMapSettings.learnedNpcs[90010], nil, "nothing taken in")
+    end},
 }

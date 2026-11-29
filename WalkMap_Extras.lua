@@ -168,6 +168,7 @@ if settings.flightTimes == nil then settings.flightTimes = true end
 -- Other addons' markers on the large map (WalkMap_AddonPins.lua); on
 -- unless turned off.
 if settings.addonPins == nil then settings.addonPins = true end
+if settings.shareLearned == nil then settings.shareLearned = true end
 settings.rightClickUp = settings.rightClickUp == true
 -- Controller button hints at the top of the map; on unless turned off.
 if settings.controllerHints == nil then settings.controllerHints = true end
@@ -3455,6 +3456,7 @@ local settingsPages = {
         {"rightClickUp", nil, "Right-click goes a map level up", "Right-click a zone map to open the continent instead of setting a waypoint. Waypoints are then set with middle-click or Alt-click."},
         {"unexplored", nil, "Unexplored areas", "Show the parts of a zone you have not explored yet, dimmed in red."},
         {"flightTimes", nil, "Flight times", "On the flight master's map, each destination's tooltip says how long the flight takes, and a bar at the top of the screen shows the time left while you fly. Learned from your own flights and shared by all your characters, so a route shows its time after you have flown it once."},
+        {"shareLearned", nil, "Share places you learn", "Innkeepers, vendors, trainers, flight masters and mailboxes WalkMap learns where QuestieDB has none are shared with guild and group members who use WalkMap, and theirs with you. Only the place is sent, not who found it."},
         {"addonPins", nil, "Other addons' markers", "Markers other addons put on the game's world map, such as TomTom waypoints, also show on WalkMap's map. Point at one for that addon's tooltip. Questie's icons are left out, since WalkMap shows quests itself."},
         {"friendsOnMap", nil, "Friends on the map", "Online friends (and Battle.net friends in this game) by zone. The button left of the quest log button shows who is in the zone you are looking at; on the continent and world maps each zone gets a badge."},
         {"guildOnMap", nil, "Guild on the map", "Online guild members by zone, the same way."},
