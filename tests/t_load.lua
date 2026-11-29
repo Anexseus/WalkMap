@@ -112,6 +112,13 @@ return {
         again.tick(1, 10)
         Mock.ok(not again.WalkMapCharacterSettings.hiddenButtons.pad, "shown again by choice: stays")
     end},
+    {"EasyDungeon counts as a dungeon map addon for the hand-off", function(Mock)
+        local env = boot(Mock, {}, {})
+        env.C_AddOns = {IsAddOnLoaded = function(name) return name == "EasyDungeon" end}
+        Mock.eq(env.WalkMapExtras.DungeonMapAddon(), "EasyDungeon", "found")
+        env.IsInInstance = function() return true, "party" end
+        Mock.eq(env.WalkMapExtras.HandOffDungeonMap(), true, "the map key opens the game's map inside")
+    end},
     {"right-click: up on a continent, waypoint on a zone", function(Mock)
         local env = boot(Mock)
         local core = env.WalkMapCore

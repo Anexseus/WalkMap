@@ -643,6 +643,7 @@ end
 local DUNGEON_MAP_ADDONS = {
     {"ForeverDungeonJournal", "DungeonJournal"},
     {"ForeverDungeonScout", "Forever Dungeon Scout"},
+    {"EasyDungeon", "EasyDungeon"},
 }
 function extras.DungeonMapAddon()
     local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
@@ -3536,7 +3537,7 @@ local settingsPages = {
             when = function() return settings.controllerMode == true end},
         {"nativeController", nil, "Native controller navigation", "Experimental: use the game's focus cursor and window switching. Disable for custom navigation."},
         {"__mapKeys", nil, "Map key and wheel open", "What the map and quest log keys and the gamepad wheel's Quest & Maps open: the game's map, WalkMap, or WalkMap with its quest log."},
-        {"__dungeonMap", nil, "Game map in dungeons", "Inside a dungeon, the map key and the wheel open the game's map, for a dungeon map addon. Auto: with DungeonJournal or Forever Dungeon Scout. Always: for any other dungeon map addon. Off: always WalkMap. Your WalkMap key still opens WalkMap."},
+        {"__dungeonMap", nil, "Game map in dungeons", "Inside a dungeon, the map key and the wheel open the game's map, for a dungeon map addon. Auto: with DungeonJournal, Forever Dungeon Scout or EasyDungeon. Always: for any other dungeon map addon. Off: always WalkMap. Your WalkMap key still opens WalkMap."},
         {"combatWheel", nil, "WalkMap's wheel in combat", "In a fight, the button for the game's wheel opens WalkMap's copy of its main page: the same entries in the same places, and Quest & Maps opens and closes WalkMap. Point with the right stick and let go, or press A; B closes it. Out of combat the game's own wheel opens as always."},
         {"controllerHints", nil, "Button hints", "A line at the top of the map says what A, B, X and Y do right now. Only while the controller has focus."},
         {"__intro", nil, "Welcome setup", "Show the first-time page with the most important settings again."},
