@@ -19,6 +19,7 @@ local function setup(Mock)
         RequireContract = function() return true end,
         Npc = entity({[234] = {[1] = "Gryan Stoutmantle", [7] = {[40] = {{56.3, 47.5}}}, [10] = {12},
             [13] = "A", [14] = "", [15] = 2},
+            [257595] = {[1] = "Barracks Master Harlan", [7] = {[40] = {{64.62, 84.14}}}, [14] = "Innkeeper", [15] = 132},
             [1308] = {[1] = "Brog", [7] = {[40] = {{58.0, 53.0}}}, [13] = "A", [14] = "Food & Drink", [15] = 4},
             [1309] = {[1] = "Plain Seller", [7] = {[40] = {{59.0, 53.0}}}, [13] = "A", [14] = "", [15] = 4},
             [1307] = {[1] = "Charys Yserian", [7] = {[40] = {{57.2, 53.1}}}, [13] = "A", [14] = "Trade Supplies", [15] = 4},
@@ -190,5 +191,14 @@ return {
         local env = setup(Mock)
         Mock.eq(env.WalkMapLiveDB.KnowsNpc(1307), true, "a trade supplies vendor")
         Mock.eq(env.WalkMapLiveDB.KnowsNpc(519), false, "a mob with spawns but no place kind")
+    end},
+    {"An NPC with no faction in QuestieDB (Forever's new zones) still counts, for both", function(Mock)
+        local env = setup(Mock)
+        local found
+        for _, entry in ipairs(env.WalkMapData.services[1436] or {}) do
+            if entry[3] == "Barracks Master Harlan" and entry[5] == "inn" then found = entry end
+        end
+        Mock.ok(found, "the inn is there")
+        Mock.eq(found and found[4], "AH", "for both factions")
     end},
 }

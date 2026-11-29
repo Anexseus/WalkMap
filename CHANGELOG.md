@@ -13,6 +13,9 @@ New
   zones): open a vendor, trainer, innkeeper, bank, auction house, stable
   or flight master once, and it joins Places for all your characters. As
   soon as QuestieDB has the NPC, WalkMap uses QuestieDB's and forgets its own.
+- NPCs QuestieDB lists with no faction (many of Forever's new ones, like
+  the Riverglades innkeeper) now show in Places and as quest givers, for
+  both factions.
 - Places WalkMap learns are shared with guild and group members who use
   WalkMap, and theirs with you (Settings > Map > Share places you learn,
   on by default). Slow on purpose: one place every 30 seconds at most.

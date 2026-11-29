@@ -214,6 +214,9 @@ local function consumeNpc(id, result)
     if type(name) == "string" and result.rares then consumeRare(id, name, result) end
     if type(name) == "string" and result.graves then consumeSpirit(id, name, result) end
     local faction = npc.GetByIndex(id, 13)
+    -- Forever's new NPCs can come without a faction (Barracks Master Harlan,
+    -- Innkeeper in the Riverglades): shown to both.
+    if faction == nil then faction = "AH" end
     if type(name) ~= "string" or (faction ~= "A" and faction ~= "H" and faction ~= "AH") then return end
     local title = npc.GetByIndex(id, 14) or ""
     local roles = rolesFor(title, npc.GetByIndex(id, 15) or 0)
