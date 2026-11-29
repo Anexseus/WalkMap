@@ -134,9 +134,15 @@ function learn.MailboxUsed()
     if learn.Announce then learn.Announce("M", {map = mapID, x = x, y = y}) end
 end
 
+local function note(text)
+    learn.last = text
+    if WalkMapExtras and WalkMapExtras.DebugEvent then pcall(WalkMapExtras.DebugEvent, "Learn: " .. text) end
+end
+
 function learn.Seen(flag)
     local id = npcID()
-    if not id or knows(id) then return end
+    if not id then return end
+    if knows(id) then note(tostring(UnitName and UnitName("npc")) .. " (" .. id .. "): QuestieDB has it") return end
     local saved = store()
     if not saved then return end
     local mapID, x, y = where()
@@ -159,7 +165,12 @@ function learn.Seen(flag)
     npc.flags = flags
     -- A gossip NPC with no service and no useful title is not kept.
     local roles = WalkMapLiveDB and WalkMapLiveDB.RolesFor and WalkMapLiveDB.RolesFor(npc.title, flags) or {}
-    if #roles == 0 then saved[id] = nil return end
+    if #roles == 0 then
+        saved[id] = nil
+        note(tostring(npc.name) .. " (" .. id .. "): no place kind (title \"" .. tostring(npc.title or "") .. "\", flags " .. flags .. ")")
+        return
+    end
+    note(tostring(npc.name) .. " (" .. id .. "): learned as " .. roles[1][1] .. (npc.map and (" on map " .. npc.map) or ""))
     -- Seen yourself now, even if a guildmate shared it first.
     local changed = npc.shared or npc.sentFlags ~= flags or npc.sentMap ~= npc.map
     npc.shared = nil
@@ -183,9 +194,9 @@ function learn.Status()
         boxes = boxes + 1
         if box.shared then sharedBoxes = sharedBoxes + 1 end
     end
-    return ("%d NPC(s) (%d from others), %d mailbox(es) (%d from others)%s; sharing %s, sent %d, heard %d"):format(
+    return ("%d NPC(s) (%d from others), %d mailbox(es) (%d from others)%s; sharing %s, sent %d, heard %d; last: %s"):format(
         count, shared, boxes, sharedBoxes, known > 0 and (", " .. known .. " now in QuestieDB") or "",
-        learn.SharingOn() and "on" or "off", learn.sent or 0, learn.heard or 0)
+        learn.SharingOn() and "on" or "off", learn.sent or 0, learn.heard or 0, learn.last or "nothing yet")
 end
 
 -- ------------------------------------------------------------------ sharing

@@ -345,10 +345,16 @@ end
 function live.RolesFor(title, flags)
     return rolesFor(type(title) == "string" and title or "", flags or 0)
 end
+-- Only spawns WalkMap can place count: a new zone's NPC QuestieDB lists in
+-- an area with no map yet is not "known".
 function live.KnowsNpc(npcID)
-    if not db or type(npcID) ~= "number" then return false end
+    if not db or not areaToMap or type(npcID) ~= "number" then return false end
     local ok, spawns = pcall(db.Npc.GetByIndex, npcID, 7)
-    return ok and type(spawns) == "table" and next(spawns) ~= nil
+    if not ok or type(spawns) ~= "table" then return false end
+    for areaID, coords in pairs(spawns) do
+        if areaToMap[areaID] and type(coords) == "table" and #coords > 0 then return true end
+    end
+    return false
 end
 
 function live.RawSpawns(npcID)
