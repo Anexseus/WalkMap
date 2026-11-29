@@ -63,6 +63,18 @@ local function where()
     local x, y
     if position and position.GetXY then x, y = position:GetXY() end
     if not (x and y) or x <= 0 or y <= 0 or x >= 1 or y >= 1 then return nil end
+    -- Inside a building with its own small map (an inn, a barracks): the
+    -- place goes on the zone map around it, where Places shows it.
+    local types = Enum and Enum.UIMapType or {}
+    for _ = 1, 3 do
+        local info = C_Map.GetMapInfo and C_Map.GetMapInfo(mapID)
+        if not info or not (info.mapType == types.Micro or info.mapType == types.Orphan) then break end
+        local parent = info.parentMapID
+        local ok, left, right, top, bottom = pcall(C_Map.GetMapRectOnMap, mapID, parent)
+        if not (parent and parent > 0 and ok and left and right and top and bottom
+            and right > left and bottom > top) then break end
+        mapID, x, y = parent, left + x * (right - left), top + y * (bottom - top)
+    end
     return mapID, math.floor(x * 10000 + 0.5) / 100, math.floor(y * 10000 + 0.5) / 100
 end
 
