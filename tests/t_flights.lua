@@ -15,7 +15,7 @@ local function start(Mock, account, char)
     env.TaxiNodeGetType = function(i) return nodes[i] and nodes[i][2] end
     env.__taxi = false
     env.UnitOnTaxi = function() return env.__taxi end
-    env.loadAddon(account or {welcomeSeen = true, newsSeen = "1.14.24"}, char or {})
+    env.loadAddon(account or {welcomeSeen = true, newsSeen = "1.14.25"}, char or {})
     env.fire("PLAYER_LOGIN")
     env.fire("PLAYER_ENTERING_WORLD")
     env.tick(1, 5)
@@ -47,7 +47,7 @@ return {
         Mock.ok(tooltipLine(env, 2):find("Flight time: 1:3", 1, true), "the map shows it: " .. tooltipLine(env, 2))
     end},
     {"A known route: the bar counts down", function(Mock)
-        local env, hooks = start(Mock, {welcomeSeen = true, newsSeen = "1.14.24",
+        local env, hooks = start(Mock, {welcomeSeen = true, newsSeen = "1.14.25",
             flightTimes = {["Sentinel Hill, Westfall>Lakeshire, Redridge"] = 200}})
         hooks.TakeTaxiNode(3)
         env.__taxi = true
@@ -73,7 +73,7 @@ return {
         local env2 = Mock.new({playerMap = 1436})
         env2.UnitOnTaxi = function() return env2.__taxi end
         env2.__taxi = true
-        env2.loadAddon({welcomeSeen = true, newsSeen = "1.14.24"}, {flightNow = {from = "A", to = "B", at = 0}})
+        env2.loadAddon({welcomeSeen = true, newsSeen = "1.14.25"}, {flightNow = {from = "A", to = "B", at = 0}})
         env2.tick(40, 200)
         env2.fire("PLAYER_ENTERING_WORLD")
         env2.tick(20, 100)

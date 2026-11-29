@@ -1,7 +1,7 @@
 -- Places > Herbs / Mining: all nodes, or by skill range one by one.
 local function start(Mock, filters)
     local env = Mock.new({playerMap = 1436})
-    env.loadAddon({welcomeSeen = true, newsSeen = "1.14.24"}, {placeFilters = filters or {}})
+    env.loadAddon({welcomeSeen = true, newsSeen = "1.14.25"}, {placeFilters = filters or {}})
     env.fire("PLAYER_LOGIN")
     env.fire("PLAYER_ENTERING_WORLD")
     env.tick(1, 5)

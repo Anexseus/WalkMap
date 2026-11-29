@@ -29,7 +29,7 @@ local function start(Mock, char)
     pins.worldmapPinRegistry["Questie"] = {[questie] = true}
     pins.worldmapPins[tomtom] = {x = 0.4, y = 0.5, uiMapID = 1436, instanceID = 0, worldMapShowFlag = 0}
     pins.worldmapPins[questie] = {x = 0.6, y = 0.5, uiMapID = 1436, instanceID = 0, worldMapShowFlag = 0}
-    env.loadAddon({welcomeSeen = true, newsSeen = "1.14.24"}, char or {})
+    env.loadAddon({welcomeSeen = true, newsSeen = "1.14.25"}, char or {})
     env.fire("PLAYER_LOGIN")
     env.fire("PLAYER_ENTERING_WORLD")
     env.tick(1, 5)

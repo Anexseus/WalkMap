@@ -2,7 +2,7 @@
 return {
     {"Values last written by WalkMap are listed; others' and WalkMap's own are not", function(Mock)
         local env = Mock.new({playerMap = 1436})
-        env.loadAddon({welcomeSeen = true, newsSeen = "1.14.24"}, {})
+        env.loadAddon({welcomeSeen = true, newsSeen = "1.14.25"}, {})
         local by = {GameTooltipText = "WalkMap", SomeOtherGlobal = "Questie", WalkMapThing = "WalkMap",
             SLASH_WALKMAP1 = "WalkMap"}
         env.WorldMapFrame = env.WorldMapFrame or {}
@@ -27,7 +27,7 @@ return {
     end},
     {"Nothing found, or no API", function(Mock)
         local env = Mock.new({playerMap = 1436})
-        env.loadAddon({welcomeSeen = true, newsSeen = "1.14.24"}, {})
+        env.loadAddon({welcomeSeen = true, newsSeen = "1.14.25"}, {})
         env.issecurevariable = function() return true end
         Mock.eq(env.WalkMapTaint.ReportLines()[1], "Taint check: nothing of the game's own written by WalkMap", "clean")
         env.issecurevariable = nil

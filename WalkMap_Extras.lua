@@ -3218,9 +3218,9 @@ end
 local DISCORD_LINK = "https://discord.gg/cndVAA3GST"
 extras.DISCORD_LINK = DISCORD_LINK
 
-local NEWS_VERSION = "1.14.24"
+local NEWS_VERSION = "1.14.25"
 -- Earlier What's new pages that already showed what this one shows: players
--- who saw one of them do not get this one. (None for 1.14.24.)
+-- who saw one of them do not get this one. (None for 1.14.25.)
 local NEWS_ALREADY_SEEN = {}
 -- The guide counts as the welcome: no welcome page, no What's new after it.
 function extras.SetupSeen()
@@ -3566,7 +3566,9 @@ local settingsPages = {
     -- NEWS_VERSION). Only for releases with significant changes: then
     -- replace the rows, the version in the title and NEWS_VERSION. Hotfixes
     -- and small additions leave all three alone, so nothing pops up.
-    {"What's new in WalkMap 1.14.24", "Changes since the last big update. Done closes this page; /walkmap news shows it again.", {
+    {"What's new in WalkMap 1.14.25", "Changes since the last big update. Done closes this page; /walkmap news shows it again.", {
+        {"__news", nil, "Flight times from your guild", "Flight times are shared like learned places: a route a guildmate or group member has flown shows its time before you fly it yourself. Your own times always win."},
+        {"__news", nil, "Wandering quest NPCs", "The tracker says whom to hand a quest in to (\"Ready to turn in: Lost Horse\"). Where QuestieDB has no real place for them, WalkMap learns it when you meet them, and shares it."},
         {"flightTimes", nil, "Flight times", "The flight master's map shows how long each flight takes, and a bar shows the time left while you fly. Learned from your own flights, for all your characters."},
         {"__news", nil, "More in Places", "Vendors by kind, mailboxes, Spirit Healers, and herbs and mining nodes by skill. Flight paths the game knows show even where QuestieDB has none."},
         {"shareLearned", nil, "Places WalkMap learns", "Innkeepers, vendors, trainers and mailboxes QuestieDB lacks in Forever's new zones are learned when you use them, and shared slowly with guild and group members who use WalkMap. Click to turn sharing off or on."},

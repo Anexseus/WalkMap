@@ -1,5 +1,20 @@
 # WalkMap changelog
 
+## 1.14.25
+
+New
+- Flight times are shared with guild and group members who use WalkMap,
+  like learned places; your own times always win, and shared ones are
+  marked in the flight map's tooltip.
+- Quest NPCs QuestieDB has no real place for (none, or the quest giver's
+  spot as a stand-in) are learned when you talk to them and shared, so
+  the turn-in marker points to them.
+
+Fixed
+- Wheeler's Fleeing Steeds and similar: no turn-in marker at the quest
+  giver when the one to hand in to stands elsewhere; the tracker says whom
+  to hand in to ("Ready to turn in: Lost Horse").
+
 ## 1.14.24
 
 New

@@ -18,7 +18,7 @@ local function start(Mock)
         end
         return f
     end
-    env.loadAddon({welcomeSeen = true, newsSeen = "1.14.24"}, {areas = "all"})
+    env.loadAddon({welcomeSeen = true, newsSeen = "1.14.25"}, {areas = "all"})
     env.fire("PLAYER_LOGIN")
     env.fire("PLAYER_ENTERING_WORLD")
     env.WalkMap_Toggle()

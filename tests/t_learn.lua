@@ -4,7 +4,7 @@ local function start(Mock, account)
     env.UnitGUID = function(unit) return unit == "npc" and env.__npcGUID or nil end
     env.UnitName = function(unit) return unit == "npc" and env.__npcName or "Me" end
     env.UnitFactionGroup = function(unit) return unit == "npc" and "Alliance" or "Alliance" end
-    env.loadAddon(account or {welcomeSeen = true, newsSeen = "1.14.24"}, {placeFilters = {inn = true, flight = true}})
+    env.loadAddon(account or {welcomeSeen = true, newsSeen = "1.14.25"}, {placeFilters = {inn = true, flight = true}})
     env.fire("PLAYER_LOGIN")
     env.fire("PLAYER_ENTERING_WORLD")
     env.tick(1, 5)
@@ -38,7 +38,7 @@ return {
         Mock.eq(saved[90003], nil, "a plain gossip NPC is not kept")
     end},
     {"Once QuestieDB has the NPC, the learned copy is dropped and not shown", function(Mock)
-        local env = start(Mock, {welcomeSeen = true, newsSeen = "1.14.24", learnedNpcs = {
+        local env = start(Mock, {welcomeSeen = true, newsSeen = "1.14.25", learnedNpcs = {
             [90001] = {name = "Innkeeper Mira", title = "Innkeeper", flags = 0, map = 1436, x = 50, y = 50, faction = "A"},
             [90002] = {name = "Kel Windrider", title = "", flags = 8, map = 1436, x = 60, y = 60, faction = "A"}}})
         env.WalkMapLiveDB.KnowsNpc = function(id) return id == 90001 end
