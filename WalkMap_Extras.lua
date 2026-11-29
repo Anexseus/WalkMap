@@ -169,6 +169,7 @@ if settings.flightTimes == nil then settings.flightTimes = true end
 -- unless turned off.
 if settings.addonPins == nil then settings.addonPins = true end
 if settings.shareLearned == nil then settings.shareLearned = true end
+if settings.zoneCrossings == nil then settings.zoneCrossings = true end
 settings.rightClickUp = settings.rightClickUp == true
 -- Controller button hints at the top of the map; on unless turned off.
 if settings.controllerHints == nil then settings.controllerHints = true end
@@ -311,6 +312,7 @@ for _, profession in ipairs(professions) do
 end
 local otherOptions = {
     {"inn", "Inns"}, {"flight", "Flight masters"},
+    {"transport", "Boats and zeppelins"}, {"entrance", "Dungeon entrances"},
     {"mail", "Mailboxes"}, {"bank", "Banks"},
     {"auction", "Auction houses"}, {"stable", "Stable masters"},
     {"pet", "Pet trainers"},
@@ -421,6 +423,8 @@ local icons = {
     othervendor = "Interface\\Icons\\INV_Misc_Coin_01",
     vendors = "Interface\\Icons\\INV_Misc_Coin_01",
     mail = "Interface\\Minimap\\Tracking\\Mailbox",
+    transport = "Interface\\Icons\\INV_Misc_Spyglass_02",
+    entrance = "Interface\\Icons\\INV_Misc_Key_14",
     flight = "Interface\\Icons\\Ability_Mount_Wyvern_01",
     repair = "Interface\\Icons\\Trade_BlackSmithing",
     bank = "Interface\\Icons\\INV_Misc_Coin_01",
@@ -1592,6 +1596,27 @@ local function showServices(mapID)
             end
         end
     end
+    -- Dungeon entrances the game itself knows for this map, when it does.
+    local journal = C_EncounterJournal
+    if settings.placeFilters.entrance and not broad and count < 120 and journal
+        and type(journal.GetDungeonEntrancesForMap) == "function" then
+        local ok, entrances = pcall(journal.GetDungeonEntrancesForMap, mapID)
+        for _, entrance in ipairs(ok and type(entrances) == "table" and entrances or {}) do
+            local nx, ny
+            if entrance.position and entrance.position.GetXY then nx, ny = entrance.position:GetXY() end
+            local name = type(entrance.name) == "string" and entrance.name or nil
+            if nx and ny and name then
+                local key = extras.MarkerKey("service", mapID, name, nx * 100, ny * 100)
+                if not extras.MarkerHidden(key) then
+                    count = count + 1
+                    makePin(servicePins, count, icons.entrance, nx * 100, ny * 100, name, "Dungeon entrance", 17, key)
+                    servicePins[count].texture:SetDesaturated(false)
+                    servicePins[count].texture:SetVertexColor(1, 1, 1)
+                    if count >= 120 then break end
+                end
+            end
+        end
+    end
     for i = count + 1, #servicePins do servicePins[i]:Hide() end
 end
 
@@ -2052,6 +2077,7 @@ local function setOption(field, value)
     if field == "closeInCombat" and WalkMapCombat and WalkMapCombat.SettingChanged then
         WalkMapCombat.SettingChanged()
     end
+    if field == "zoneCrossings" and WalkMapCrossings then WalkMapCrossings.SettingChanged() end
     if field == "addonPins" and WalkMapAddonPins and WalkMapCore and WalkMapCore.CurrentMap then
         pcall(WalkMapAddonPins.Refresh, WalkMapCore.CurrentMap(), true)
     end
@@ -3458,6 +3484,7 @@ local settingsPages = {
         {"rightClickUp", nil, "Right-click goes a map level up", "Right-click a zone map to open the continent instead of setting a waypoint. Waypoints are then set with middle-click or Alt-click."},
         {"unexplored", nil, "Unexplored areas", "Show the parts of a zone you have not explored yet, dimmed in red."},
         {"flightTimes", nil, "Flight times", "On the flight master's map, each destination's tooltip says how long the flight takes, and a bar at the top of the screen shows the time left while you fly. Learned from your own flights and shared by all your characters, so a route shows its time after you have flown it once."},
+        {"zoneCrossings", nil, "Zone crossings", "An arrow at each neighbouring zone on a zone map, with its name. Click it (A in map control) to open that zone's map."},
         {"shareLearned", nil, "Share places you learn", "Innkeepers, vendors, trainers, flight masters and mailboxes WalkMap learns where QuestieDB has none are shared with guild and group members who use WalkMap, and theirs with you, and so are flight times. Only the place or time is sent, not who found it."},
         {"addonPins", nil, "Other addons' markers", "Markers other addons put on the game's world map, such as TomTom waypoints, also show on WalkMap's map. Point at one for that addon's tooltip. Questie's icons are left out, since WalkMap shows quests itself."},
         {"friendsOnMap", nil, "Friends on the map", "Online friends (and Battle.net friends in this game) by zone. The button left of the quest log button shows who is in the zone you are looking at; on the continent and world maps each zone gets a badge."},

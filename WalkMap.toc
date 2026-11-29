@@ -39,6 +39,7 @@ WalkMap_ControllerNative.lua
 WalkMap.lua
 WalkMap_Friends.lua
 WalkMap_AddonPins.lua
+WalkMap_Crossings.lua
 WalkMap_Levels.lua
 WalkMap_Fade.lua
 WalkMap_Commands.lua

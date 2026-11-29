@@ -99,4 +99,53 @@ return {
         Mock.eq(sent, 0, "nothing sent")
         Mock.eq(env.WalkMapSettings.learnedNpcs[90010], nil, "nothing taken in")
     end},
+    {"Walking into a dungeon learns its entrance; a boat ride learns both docks", function(Mock)
+        local env = start(Mock)
+        local px, py = 0.5, 0.5
+        env.C_Map.GetPlayerMapPosition = function(id)
+            return {GetXY = function() return px, py end}
+        end
+        local speed, inside, kind = 0, false, "none"
+        env.GetUnitSpeed = function() return speed end
+        env.IsInInstance = function() return inside, kind end
+        env.GetInstanceInfo = function() return "The Deadmines" end
+        -- Into a dungeon.
+        env.tick(2, 8)
+        env.fire("PLAYER_LEAVING_WORLD")
+        inside, kind = true, "party"
+        env.fire("PLAYER_ENTERING_WORLD", false, false)
+        local portals = env.WalkMapSettings.learnedPortals or {}
+        Mock.eq(portals[1] and portals[1].name, "The Deadmines", "the entrance")
+        Mock.eq(portals[1] and portals[1].x, 50, "where you stood")
+        Mock.ok(serviceNames(env):find("The Deadmines=entrance", 1, true), "in Places")
+        -- A boat: board at 30,40 on Westfall (1436), sail, load into Duskwood (1431, "another continent").
+        inside, kind = false, "none"
+        env.fire("PLAYER_ENTERING_WORLD", false, false)
+        env.__maps[1431] = env.__maps[1431] or {name = "Duskwood", type = 3, parent = 1414}
+        local info = env.C_Map.GetMapInfo
+        env.C_Map.GetMapInfo = function(id)
+            if id == 1414 then return {mapID = 1414, name = "Kalimdor", mapType = 2, parentMapID = 947} end
+            if id == 1431 then return {mapID = 1431, name = "Duskwood", mapType = 3, parentMapID = 1414} end
+            return info(id)
+        end
+        px, py = 0.30, 0.40
+        speed = 7
+        env.tick(2, 8)
+        speed = 0
+        env.tick(2, 8)                       -- standing on the boat at the dock
+        for i = 1, 10 do px = 0.30 - i * 0.01; env.tick(0.5, 2) end   -- sailing
+        env.fire("PLAYER_LEAVING_WORLD")
+        env.__playerMap = 1431
+        px, py = 0.80, 0.20
+        env.fire("PLAYER_ENTERING_WORLD", false, false)
+        for i = 1, 6 do px = 0.80 + i * 0.005; env.tick(0.5, 2) end   -- still sailing
+        env.tick(4, 16)                     -- docked
+        local names = {}
+        for _, portal in ipairs(env.WalkMapSettings.learnedPortals) do
+            names[#names + 1] = portal.kind .. ":" .. portal.map .. ":" .. portal.name .. "@" .. math.floor(portal.x)
+        end
+        local all = table.concat(names, " | ")
+        Mock.ok(all:find("transport:1436:To Duskwood@30", 1, true) or all:find("transport:1436:To Duskwood@29", 1, true), "boarded at the Westfall dock: " .. all)
+        Mock.ok(all:find("transport:1431:To Westfall@83", 1, true), "got off in Duskwood: " .. all)
+    end},
 }

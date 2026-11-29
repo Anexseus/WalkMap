@@ -2451,6 +2451,7 @@ local function clearMap()
     hidePartyMembers()
     if WalkMapFriends then pcall(WalkMapFriends.Hide) end
     if WalkMapAddonPins then pcall(WalkMapAddonPins.Hide) end
+    if WalkMapCrossings then pcall(WalkMapCrossings.Hide) end
 
     clearExploration()
 
@@ -2495,6 +2496,7 @@ local function repositionCachedPins()
     WalkMapExtras.RepositionPins()
     if WalkMapFriends then pcall(WalkMapFriends.Reposition) end
     if WalkMapAddonPins then pcall(WalkMapAddonPins.Reposition) end
+    if WalkMapCrossings then pcall(WalkMapCrossings.Reposition) end
 end
 
 local combatLayoutPending
@@ -3551,6 +3553,8 @@ local function padWaypointAt(x, y)
     -- (the cross is declared further down; WalkMapCore.crosshair is it)
     local cross = WalkMapCore and WalkMapCore.crosshair
     local hover = cross and cross.walkmapHoverPin and cross.walkmapHoverPin()
+    -- A pin with an action of its own (a zone crossing opens that zone).
+    if hover and hover.walkmapActivate then hover.walkmapActivate() return end
     local quests = viewport.walkmapPinQuests(hover)
     if quests then
         if GameTooltip then GameTooltip:Hide() end
@@ -4269,6 +4273,13 @@ local function update()
         end
     end
 
+    if WalkMapCrossings and not resizing then
+        local crossOK, crossError = pcall(WalkMapCrossings.Refresh, mapID)
+        if not crossOK then
+            pcall(WalkMapCrossings.Hide)
+            WalkMapExtras.DebugEvent("Zone crossings: " .. tostring(crossError))
+        end
+    end
     if WalkMapAddonPins and not resizing then
         local pinsOK, pinsError = pcall(WalkMapAddonPins.Refresh, mapID)
         if not pinsOK then
@@ -4599,8 +4610,9 @@ visiblePins = function()
     local services, givers, resources, rares = WalkMapExtras.MiniMapPins()
     local social = WalkMapFriends and WalkMapFriends.Pins and WalkMapFriends.Pins() or {}
     local others = WalkMapAddonPins and WalkMapAddonPins.Pins and WalkMapAddonPins.Pins() or {}
+    local exits = WalkMapCrossings and WalkMapCrossings.Pins and WalkMapCrossings.Pins() or {}
     for _, pool in ipairs({{waypointPin}, objectivePins, questPins, services, givers, resources,
-        rares or {}, social, others}) do
+        rares or {}, social, others, exits}) do
         for _, pin in ipairs(pool) do
             if pin:IsShown() then
                 local x, y = pin:GetCenter()

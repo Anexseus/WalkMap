@@ -107,6 +107,18 @@ function learn.Merge()
             end
         end
     end
+    -- Dungeon entrances and boats/zeppelins found by going through them.
+    local portals = WalkMapSettings.learnedPortals
+    if type(portals) == "table" then
+        for _, portal in ipairs(portals) do
+            if type(portal) == "table" and portal.map and portal.x and portal.y and portal.name then
+                local list = WalkMapData.services[portal.map] or {}
+                WalkMapData.services[portal.map] = list
+                list[#list + 1] = {portal.x, portal.y, portal.name, "AH",
+                    portal.kind == "entrance" and "entrance" or "transport", "", "", true}
+            end
+        end
+    end
     -- Mailboxes used where QuestieDB has none near.
     local mail = WalkMapSettings.learnedMail
     if type(mail) == "table" then
@@ -244,6 +256,127 @@ function learn.Status()
         learn.SharingOn() and "on" or "off", learn.sent or 0, learn.heard or 0, learn.last or "nothing yet")
 end
 
+-- ---------------------------------------------------- entrances and transport
+-- A loading screen you did not cast your way through (no hearthstone, portal
+-- or summon in the last 20 s, not dead, not flying): into a dungeon or raid,
+-- where you stood is its entrance; to another continent, where you stood is
+-- a boat or zeppelin, and so is where you came out.
+local before, lastCast = nil, -1000
+local function continentOf(mapID)
+    local types = Enum and Enum.UIMapType or {}
+    for _ = 1, 6 do
+        local info = mapID and C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(mapID)
+        if not info then return nil end
+        if info.mapType == types.Continent then return mapID end
+        mapID = info.parentMapID
+    end
+end
+local function mapName(mapID)
+    local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(mapID)
+    return info and info.name or nil
+end
+function learn.Portal(kind, mapID, x, y, name, shared)
+    if type(WalkMapSettings) ~= "table" or not (mapID and x and y and type(name) == "string" and name ~= "") then
+        return false
+    end
+    WalkMapSettings.learnedPortals = type(WalkMapSettings.learnedPortals) == "table" and WalkMapSettings.learnedPortals or {}
+    local list = WalkMapSettings.learnedPortals
+    for _, portal in ipairs(list) do
+        if portal.kind == kind and portal.map == mapID and portal.name == name
+            and (portal.x - x) ^ 2 + (portal.y - y) ^ 2 < 9 then return false end
+    end
+    if #list >= 200 then return false end
+    list[#list + 1] = {kind = kind, map = mapID, x = x, y = y, name = name, shared = shared or nil}
+    learn.Merge()
+    if not shared and learn.Announce then learn.Announce("P", list[#list]) end
+    note(kind .. " " .. name .. " on map " .. mapID)
+    return true
+end
+-- On a boat or zeppelin you stand still while the world moves: speed 0 but
+-- a new position. The ride's first such moment is where you boarded, and
+-- where it stops (or you walk off) is where you arrived.
+local samples, arriving, sampleWait = {}, nil, 0
+local function riding(a, b)
+    return a and b and a.map == b.map and a.speed == 0 and b.speed == 0
+        and ((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2) > 0.0004
+end
+local function sample()
+    if IsInInstance and IsInInstance() then return end
+    local mapID, x, y = where()
+    if not mapID then return end
+    local speed = GetUnitSpeed and GetUnitSpeed("player") or 1
+    local now = {map = mapID, x = x, y = y, speed = speed, t = GetTime and GetTime() or 0}
+    samples[#samples + 1] = now
+    if #samples > 240 then table.remove(samples, 1) end
+    if arriving then
+        local last = samples[#samples - 1]
+        if riding(last, now) then arriving.still = 0
+        else arriving.still = (arriving.still or 0) + 1 end
+        if speed > 0 or arriving.still >= 6 or now.t - arriving.t > 300 then
+            learn.Portal("transport", mapID, x, y, arriving.name)
+            arriving = nil
+        end
+    end
+end
+function learn.Tick(elapsed)
+    sampleWait = sampleWait - (elapsed or 0)
+    if sampleWait > 0 then return end
+    sampleWait = 0.5
+    pcall(sample)
+end
+local function boarded()
+    local index = #samples
+    if index < 2 or not riding(samples[index - 1], samples[index]) then return samples[index] end
+    while index > 2 and riding(samples[index - 2], samples[index - 1]) do index = index - 1 end
+    return samples[index - 1]
+end
+
+function learn.LeavingWorld()
+    local inside = IsInInstance and IsInInstance()
+    local mapID, x, y = where()
+    before = (not inside and mapID) and {map = mapID, x = x, y = y, boarded = boarded()} or nil
+end
+function learn.EnteringWorld(isLogin, isReload)
+    local from = before
+    before = nil
+    if isLogin or isReload or not from or not GetTime then return end
+    if GetTime() - lastCast < 20 then return end
+    if (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) or (UnitOnTaxi and UnitOnTaxi("player")) then return end
+    local inside, kind = false, nil
+    if IsInInstance then inside, kind = IsInInstance() end
+    if inside then
+        if kind == "party" or kind == "raid" then
+            local name = GetInstanceInfo and GetInstanceInfo()
+            learn.Portal("entrance", from.map, from.x, from.y, name)
+        end
+        return
+    end
+    local mapID, x, y = where()
+    if not mapID then return end
+    local a, b = continentOf(from.map), continentOf(mapID)
+    if a and b and a ~= b then
+        local there, here = mapName(mapID), mapName(from.map)
+        local dock = from.boarded or from
+        if there and dock.map then learn.Portal("transport", dock.map, dock.x, dock.y, "To " .. there) end
+        -- Where you get off is learned when the ride stops.
+        if here then arriving = {name = "To " .. here, t = GetTime(), still = 0} end
+    end
+    samples = {}
+end
+-- Only long casts count (a hearthstone, a teleport or a portal takes 10 s),
+-- not a buff cast just before walking into a dungeon.
+local longCast
+function learn.CastStart(spellID)
+    longCast = nil
+    if not (UnitCastingInfo and spellID) then return end
+    local _, _, _, startMs, endMs = UnitCastingInfo("player")
+    if startMs and endMs and endMs - startMs >= 5000 then longCast = spellID end
+end
+function learn.Cast(spellID)
+    if spellID == nil or spellID == longCast then lastCast = GetTime and GetTime() or 0 end
+    longCast = nil
+end
+
 -- ------------------------------------------------------------------ sharing
 -- What one WalkMap user learns reaches guildmates and group members with
 -- WalkMap: hidden addon messages, prefix "WalkMapLearn", one place each,
@@ -302,6 +435,9 @@ function learn.Encode(kind, entry, id)
     if kind == "F" then
         return ("F1;%d;%s;%s"):format(entry.seconds or 0, clean(entry.from), clean(entry.to))
     end
+    if kind == "P" then
+        return ("P1;%s;%d;%.2f;%.2f;%s"):format(entry.kind, entry.map, entry.x, entry.y, clean(entry.name))
+    end
     if kind == "T" then
         return ("T1;%d;%d;%.2f;%.2f"):format(id, entry.map, entry.x, entry.y)
     end
@@ -347,6 +483,13 @@ function learn.Heard(text, channel, from)
             and WalkMapFlights and WalkMapFlights.Heard and WalkMapFlights.Heard(from, to, seconds) then
             learn.heard = learn.heard + 1
         end
+    elseif parts[1] == "P1" then
+        local kind, map, x, y, name = parts[2], tonumber(parts[3]), tonumber(parts[4]), tonumber(parts[5]), parts[6]
+        if (kind == "entrance" or kind == "transport") and validPlace(map, x, y)
+            and type(name) == "string" and name ~= "" and #name <= 60
+            and learn.Portal(kind, map, x, y, name, true) then
+            learn.heard = learn.heard + 1
+        end
     elseif parts[1] == "T1" then
         local id, map, x, y = tonumber(parts[2]), tonumber(parts[3]), tonumber(parts[4]), tonumber(parts[5])
         if id and validPlace(map, x, y) and learn.SpotSeen(id, map, x, y, true) then
@@ -378,6 +521,9 @@ function learn.ShareOwn()
     for _, box in ipairs(type(WalkMapSettings.learnedMail) == "table" and WalkMapSettings.learnedMail or {}) do
         if not box.shared and count < 20 then enqueue(learn.Encode("M", box)); count = count + 1 end
     end
+    for _, portal in ipairs(type(WalkMapSettings.learnedPortals) == "table" and WalkMapSettings.learnedPortals or {}) do
+        if not portal.shared and count < 30 then enqueue(learn.Encode("P", portal)); count = count + 1 end
+    end
     -- Your own flight times, up to 20 more.
     local flown = 0
     for key, seconds in pairs(WalkMapFlights and WalkMapFlights.Own and WalkMapFlights.Own() or {}) do
@@ -393,11 +539,16 @@ if CreateFrame then
     local watcher = CreateFrame("Frame")
     for event in pairs(EVENTS) do pcall(watcher.RegisterEvent, watcher, event) end
     pcall(watcher.RegisterEvent, watcher, "MAIL_SHOW")
+    for _, event in ipairs({"PLAYER_LEAVING_WORLD", "PLAYER_ENTERING_WORLD", "UNIT_SPELLCAST_START",
+        "UNIT_SPELLCAST_SUCCEEDED", "CONFIRM_SUMMON"}) do
+        pcall(watcher.RegisterEvent, watcher, event)
+    end
     for _, event in ipairs({"QUEST_PROGRESS", "QUEST_COMPLETE", "QUEST_DETAIL", "QUEST_GREETING"}) do
         pcall(watcher.RegisterEvent, watcher, event)
     end
     pcall(watcher.RegisterEvent, watcher, "CHAT_MSG_ADDON")
     pcall(watcher.RegisterEvent, watcher, "PLAYER_LOGIN")
+    watcher:SetScript("OnUpdate", function(_, elapsed) learn.Tick(elapsed) end)
     watcher:SetScript("OnEvent", function(_, event, prefix, text, channel, from)
         if event == "CHAT_MSG_ADDON" then
             if prefix == PREFIX then pcall(learn.Heard, text, channel, from) end
@@ -410,6 +561,17 @@ if CreateFrame then
             if C_Timer and C_Timer.After then C_Timer.After(120, function() pcall(learn.ShareOwn) end) end
             return
         end
+        if event == "PLAYER_LEAVING_WORLD" then pcall(learn.LeavingWorld) return end
+        if event == "PLAYER_ENTERING_WORLD" then pcall(learn.EnteringWorld, prefix, text) return end
+        if event == "UNIT_SPELLCAST_START" then
+            if prefix == "player" then pcall(learn.CastStart, channel) end
+            return
+        end
+        if event == "UNIT_SPELLCAST_SUCCEEDED" then
+            if prefix == "player" then learn.Cast(channel) end
+            return
+        end
+        if event == "CONFIRM_SUMMON" then learn.Cast() return end
         if event == "MAIL_SHOW" then pcall(learn.MailboxUsed) return end
         if event == "QUEST_PROGRESS" or event == "QUEST_COMPLETE" or event == "QUEST_DETAIL"
             or event == "QUEST_GREETING" or event == "GOSSIP_SHOW" then
