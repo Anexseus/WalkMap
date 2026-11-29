@@ -1173,6 +1173,7 @@ function extras.DebugReport()
     add("WalkMap minimap terrain", settings.miniTerrain)
     add("Minimap zoom", settings.miniZoom)
     add("Game minimap arrows", extras.GameArrowStatus and extras.GameArrowStatus() or "unknown")
+    add("Learned NPCs", WalkMapLearn and WalkMapLearn.Status and WalkMapLearn.Status() or "unknown")
     add("Game quest objectives (questPOI)", extras.QuestPOIStatus and extras.QuestPOIStatus() or "unknown")
     add("Game minimap icons", on(settings.nativeIcons))
     add("WalkMap mini icon scale / spacing", settings.miniIconScale

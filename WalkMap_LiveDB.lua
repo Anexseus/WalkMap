@@ -62,7 +62,8 @@ end
 local function rolesFor(title, flags)
     local roles = {}
     local lower = title:lower()
-    if lower:find("innkeeper", 1, true) or bit(flags, 128) then
+    -- (German and French titles too, for NPCs WalkMap learns in game.)
+    if includes(lower, {"innkeeper", "gastwirt", "aubergiste"}) or bit(flags, 128) then
         roles[#roles + 1] = {"inn", ""}
     elseif bit(flags, 16) then
         if lower:find("pet trainer", 1, true) then
@@ -91,7 +92,7 @@ local function rolesFor(title, flags)
     end
     -- Trade supplies: thread, cloth, dyes, flux and the like for professions.
     if #roles == 0 and bit(flags, 4)
-        and includes(lower, {"trade supplies", "trade goods", "trade supply"}) then
+        and includes(lower, {"trade supplies", "trade goods", "trade supply", "handwerkswaren", "fournitures d'artisan"}) then
         roles[#roles + 1] = {"trade", ""}
     end
     if #roles == 0 and bit(flags, 8) then roles[#roles + 1] = {"flight", ""} end
@@ -303,6 +304,17 @@ end
 -- For the Debug report: an NPC's spawns as QuestieDB has them, area by area
 -- ("1581: 41.3,77.4 42.0,77.1"), to see whether dungeon bosses carry
 -- coordinates that fit the dungeon maps.
+-- For WalkMap_Learn.lua: the same roles QuestieDB's NPCs get, from a title
+-- and NPC flags; and whether QuestieDB knows where an NPC stands.
+function live.RolesFor(title, flags)
+    return rolesFor(type(title) == "string" and title or "", flags or 0)
+end
+function live.KnowsNpc(npcID)
+    if not db or type(npcID) ~= "number" then return false end
+    local ok, spawns = pcall(db.Npc.GetByIndex, npcID, 7)
+    return ok and type(spawns) == "table" and next(spawns) ~= nil
+end
+
 function live.RawSpawns(npcID)
     if not (db and db.Npc) then return "QuestieDB not ready" end
     local ok, spawns = pcall(db.Npc.GetByIndex, npcID, 7)
@@ -784,6 +796,8 @@ local function start()
             WalkMapData.resources = result.resources
             WalkMapData.rares = result.rares
             WalkMapData.graves = result.graves
+            -- NPCs WalkMap learned in game that QuestieDB does not have.
+            if WalkMapLearn and WalkMapLearn.Merge then pcall(WalkMapLearn.Merge) end
             status = "Using QuestieDB locations (" .. tostring(#ids)
                 .. " NPCs, " .. tostring(#objectIds) .. " objects scanned)"
             phase, progress = "ready", 100

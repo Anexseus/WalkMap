@@ -1,0 +1,51 @@
+-- WalkMap_Learn.lua: NPCs QuestieDB lacks are learned in game and shown in Places.
+local function start(Mock, account)
+    local env = Mock.new({playerMap = 1436})
+    env.UnitGUID = function(unit) return unit == "npc" and env.__npcGUID or nil end
+    env.UnitName = function(unit) return unit == "npc" and env.__npcName or "Me" end
+    env.UnitFactionGroup = function(unit) return unit == "npc" and "Alliance" or "Alliance" end
+    env.loadAddon(account or {welcomeSeen = true, newsSeen = "1.14.22"}, {placeFilters = {inn = true, flight = true}})
+    env.fire("PLAYER_LOGIN")
+    env.fire("PLAYER_ENTERING_WORLD")
+    env.tick(1, 5)
+    env.WalkMapData.services = {}
+    return env
+end
+local function talkTo(env, id, name, titleText, event)
+    env.__npcGUID = "Creature-0-1-0-1-" .. id .. "-0000ABCD"
+    env.__npcName = name
+    env.WalkMapLearnTipTextLeft2 = nil
+    local create = env.CreateFrame
+    -- The scan tooltip's second line is the title.
+    env.WalkMapLearnTipTextLeft2 = {GetText = function() return titleText end}
+    env.fire(event)
+end
+local function serviceNames(env)
+    local names = {}
+    for _, entry in ipairs(env.WalkMapData.services[1436] or {}) do names[#names + 1] = entry[3] .. "=" .. entry[5] end
+    table.sort(names)
+    return table.concat(names, ", ")
+end
+return {
+    {"An innkeeper and a flight master QuestieDB lacks are learned and shown", function(Mock)
+        local env = start(Mock)
+        talkTo(env, 90001, "Innkeeper Mira", "Innkeeper", "GOSSIP_SHOW")
+        talkTo(env, 90002, "Kel Windrider", "Gryphon Master", "TAXIMAP_OPENED")
+        talkTo(env, 90003, "Old Bob", "Level 20", "GOSSIP_SHOW")
+        Mock.eq(serviceNames(env), "Innkeeper Mira=inn, Kel Windrider=flight", "learned services")
+        local saved = env.WalkMapSettings.learnedNpcs
+        Mock.ok(saved[90001] and saved[90001].map == 1436, "kept for the account, with its map")
+        Mock.eq(saved[90003], nil, "a plain gossip NPC is not kept")
+    end},
+    {"Once QuestieDB has the NPC, the learned copy is dropped and not shown", function(Mock)
+        local env = start(Mock, {welcomeSeen = true, newsSeen = "1.14.22", learnedNpcs = {
+            [90001] = {name = "Innkeeper Mira", title = "Innkeeper", flags = 0, map = 1436, x = 50, y = 50, faction = "A"},
+            [90002] = {name = "Kel Windrider", title = "", flags = 8, map = 1436, x = 60, y = 60, faction = "A"}}})
+        env.WalkMapLiveDB.KnowsNpc = function(id) return id == 90001 end
+        env.WalkMapLearn.Merge()
+        Mock.eq(serviceNames(env), "Kel Windrider=flight", "only the one QuestieDB lacks")
+        Mock.eq(env.WalkMapSettings.learnedNpcs[90001], nil, "dropped")
+        talkTo(env, 90001, "Innkeeper Mira", "Innkeeper", "GOSSIP_SHOW")
+        Mock.eq(env.WalkMapSettings.learnedNpcs[90001], nil, "not learned again")
+    end},
+}

@@ -9,6 +9,10 @@ New
 - Places > Herbs and Places > Mining: all nodes, or by skill range and
   single herbs or ores. More ore types are recognised.
 - Places > Other > Spirit Healers: graveyards on the map.
+- WalkMap learns NPCs that QuestieDB does not have yet (Forever's new
+  zones): open a vendor, trainer, innkeeper, bank, auction house, stable
+  or flight master once, and it joins Places for all your characters. As
+  soon as QuestieDB has the NPC, WalkMap uses QuestieDB's and forgets its own.
 - Places > Flight masters also shows flight paths the game knows but
   QuestieDB does not have yet, like the new one in the Riverglades.
 - Places > Other > Trade supplies: vendors of thread, cloth, dyes and other

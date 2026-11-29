@@ -18,6 +18,7 @@ WalkMap_BetaNotes.lua
 WalkMap_Data.lua
 WalkMap_Objectives.lua
 WalkMap_LiveDB.lua
+WalkMap_Learn.lua
 WalkMap_TurnIns.lua
 WalkMap_QuestBlacklist.lua
 WalkMap_QuestRules.lua
