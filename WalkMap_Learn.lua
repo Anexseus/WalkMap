@@ -194,6 +194,38 @@ function learn.Seen(flag)
     end
 end
 
+-- Quest NPCs you talk to: where they stand, by NPC ID
+-- (WalkMapSettings.learnedSpots). Used only where QuestieDB has no real place
+-- for a quest's finisher (none, or a stand-in on the giver's spot).
+function learn.Spot(id)
+    local spots = type(WalkMapSettings) == "table" and WalkMapSettings.learnedSpots
+    local spot = type(spots) == "table" and spots[id]
+    if type(spot) == "table" and spot.map and spot.x and spot.y then return spot end
+end
+function learn.SpotSeen(id, mapID, x, y, shared)
+    if type(WalkMapSettings) ~= "table" or not (id and mapID and x and y) then return false end
+    WalkMapSettings.learnedSpots = type(WalkMapSettings.learnedSpots) == "table" and WalkMapSettings.learnedSpots or {}
+    local spots = WalkMapSettings.learnedSpots
+    local old = spots[id]
+    if shared and old then return false end
+    if old and old.map == mapID and (old.x - x) ^ 2 + (old.y - y) ^ 2 < 1 then return false end
+    local count = 0
+    for _ in pairs(spots) do count = count + 1 end
+    if not old and count >= 400 then return false end
+    spots[id] = {map = mapID, x = x, y = y, shared = shared or nil}
+    if WalkMapLiveDB and WalkMapLiveDB.ForgetTurnIns then WalkMapLiveDB.ForgetTurnIns() end
+    return true
+end
+function learn.QuestNpc()
+    local id = npcID()
+    if not (id and WalkMapLiveDB and WalkMapLiveDB.NeedsSpot and WalkMapLiveDB.NeedsSpot(id)) then return end
+    local mapID, x, y = where()
+    if id and mapID and learn.SpotSeen(id, mapID, x, y) then
+        note(tostring(UnitName and UnitName("npc")) .. " (" .. id .. "): quest NPC spot " .. mapID .. " " .. x .. ", " .. y)
+        if learn.Announce then learn.Announce("T", {map = mapID, x = x, y = y}, id) end
+    end
+end
+
 function learn.Status()
     local saved, count, shared, known = store(), 0, 0, 0
     for id, npc in pairs(saved or {}) do
@@ -267,6 +299,9 @@ function learn.Encode(kind, entry, id)
         return ("N1;%d;%d;%.2f;%.2f;%d;%s;%s;%s"):format(id, entry.map, entry.x, entry.y,
             entry.flags or 0, entry.faction or "AH", clean(entry.name), clean(entry.title))
     end
+    if kind == "T" then
+        return ("T1;%d;%d;%.2f;%.2f"):format(id, entry.map, entry.x, entry.y)
+    end
     return ("M1;%d;%.2f;%.2f"):format(entry.map, entry.x, entry.y)
 end
 function learn.Announce(kind, entry, id)
@@ -302,6 +337,11 @@ function learn.Heard(text, channel, from)
             faction = faction, shared = true}
         learn.heard = learn.heard + 1
         learn.Merge()
+    elseif parts[1] == "T1" then
+        local id, map, x, y = tonumber(parts[2]), tonumber(parts[3]), tonumber(parts[4]), tonumber(parts[5])
+        if id and validPlace(map, x, y) and learn.SpotSeen(id, map, x, y, true) then
+            learn.heard = learn.heard + 1
+        end
     elseif parts[1] == "M1" then
         local map, x, y = tonumber(parts[2]), tonumber(parts[3]), tonumber(parts[4])
         if not validPlace(map, x, y) or learn.MailboxKnown(map, x, y) then return end
@@ -334,6 +374,9 @@ if CreateFrame then
     local watcher = CreateFrame("Frame")
     for event in pairs(EVENTS) do pcall(watcher.RegisterEvent, watcher, event) end
     pcall(watcher.RegisterEvent, watcher, "MAIL_SHOW")
+    for _, event in ipairs({"QUEST_PROGRESS", "QUEST_COMPLETE", "QUEST_DETAIL", "QUEST_GREETING"}) do
+        pcall(watcher.RegisterEvent, watcher, event)
+    end
     pcall(watcher.RegisterEvent, watcher, "CHAT_MSG_ADDON")
     pcall(watcher.RegisterEvent, watcher, "PLAYER_LOGIN")
     watcher:SetScript("OnEvent", function(_, event, prefix, text, channel, from)
@@ -349,6 +392,12 @@ if CreateFrame then
             return
         end
         if event == "MAIL_SHOW" then pcall(learn.MailboxUsed) return end
+        if event == "QUEST_PROGRESS" or event == "QUEST_COMPLETE" or event == "QUEST_DETAIL"
+            or event == "QUEST_GREETING" or event == "GOSSIP_SHOW" then
+            -- Only quest NPCs QuestieDB has no real place for.
+            pcall(learn.QuestNpc)
+            if event ~= "GOSSIP_SHOW" then return end
+        end
         pcall(learn.Seen, EVENTS[event] or 0)
     end)
 end

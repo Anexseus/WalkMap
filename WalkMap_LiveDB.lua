@@ -535,6 +535,23 @@ local function sameSpotAsGiver(questID, kind, id)
     return false
 end
 
+-- An NPC that ends quests but has no real place in QuestieDB (none on a map
+-- WalkMap can show, or the giver's spot as a stand-in): worth learning.
+function live.NeedsSpot(npcID)
+    if not db or not areaToMap or type(npcID) ~= "number" then return false end
+    local ends = db.Npc.GetByIndex(npcID, 11)
+    if type(ends) ~= "table" or #ends == 0 then return false end
+    local mapped = false
+    for areaID in pairs(type(db.Npc.GetByIndex(npcID, 7)) == "table" and db.Npc.GetByIndex(npcID, 7) or {}) do
+        if areaToMap[areaID] then mapped = true break end
+    end
+    if not mapped then return true end
+    for _, questID in ipairs(ends) do
+        if db.Quest.Exists(questID) and sameSpotAsGiver(questID, "Npc", npcID) then return true end
+    end
+    return false
+end
+
 -- Who or what the quest is handed in to, by name (the first one).
 function live.TurnInName(questID)
     if not db or type(questID) ~= "number" or not db.Quest.Exists(questID) then return nil end
@@ -558,8 +575,16 @@ local function buildTurnIn(questID)
         local ids = finishers[index]
         for _, id in ipairs(type(ids) == "table" and ids or {}) do
             local name = db[kind].GetByIndex(id, 1)
-            if sameSpotAsGiver(questID, kind, id) then name = nil end
-            for mapID, points in pairs(type(name) == "string" and spawnPoints(kind, id) or {}) do
+            local points = type(name) == "string" and spawnPoints(kind, id) or nil
+            if sameSpotAsGiver(questID, kind, id) then points = nil end
+            -- Where you met it yourself (or a guildmate did), when QuestieDB
+            -- has no real place for it: the Lost Horse by the river.
+            if kind == "Npc" and not points and type(name) == "string"
+                and WalkMapLearn and WalkMapLearn.Spot then
+                local spot = WalkMapLearn.Spot(id)
+                if spot then points = {[spot.map] = {{spot.x, spot.y}}} end
+            end
+            for mapID, points in pairs(points or {}) do
                 for _, point in ipairs(points) do
                     local cell = mapID .. ":" .. math.floor(point[1] / 2) .. ":" .. math.floor(point[2] / 2)
                     if not occupied[cell] and #(byMap[mapID] or {}) < 3 then
@@ -572,6 +597,9 @@ local function buildTurnIn(questID)
     end
     if next(byMap) then return byMap end
 end
+
+-- A spot learned in game: turn-in places are worked out again.
+function live.ForgetTurnIns() turnInCache = {} end
 
 function live.TurnIn(questID)
     if not db or not areaToMap or type(questID) ~= "number" then return end

@@ -210,4 +210,16 @@ return {
         Mock.eq(env.WalkMapLiveDB.TurnIn(94618), nil, "no place")
         Mock.eq(env.WalkMapLiveDB.TurnInName(94618), "Lost Horse", "the name")
     end},
+    {"A spot learned in game stands in for QuestieDB's stand-in", function(Mock)
+        local env = setup(Mock)
+        env.WalkMapSettings = env.WalkMapSettings or {}
+        env.load("WalkMap_Learn.lua")
+        Mock.eq(env.WalkMapLiveDB.NeedsSpot(259254), true, "the horse needs a spot")
+        Mock.eq(env.WalkMapLiveDB.NeedsSpot(258317), false, "the giver does not")
+        env.WalkMapLearn.SpotSeen(259254, 1436, 53.7, 66.4)
+        local places = env.WalkMapLiveDB.TurnIn(94618)
+        Mock.ok(places and places[1436], "a place now")
+        Mock.eq(places and places[1436][1][3], "Lost Horse", "the horse")
+        Mock.eq(places and places[1436][1][1], 53.7, "where it was met")
+    end},
 }
