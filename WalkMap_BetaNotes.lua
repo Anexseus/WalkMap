@@ -12,15 +12,15 @@
 -- the page shows again to testers who already saw it for this version.
 WalkMapBetaNotes = {
     version = "1.14.24",
-    round = 3,
+    round = 4,
     items = {
-        {"Game's quest arrow with WalkMap + quest log",
-         "With Settings > Controller & help > Map key and wheel open on WalkMap + quest log, the game's gold arrow and its blue areas on the minimap are hidden by themselves. Choose Hide the game's quest arrow yourself and your choice stays."},
-        {"Continent and world maps",
-         "Only where to hand quests in shows there now; quest locations and blue areas stay on the zone maps."},
-        {"Follow stays put while you look",
-         "Drag the map around with Follow on: it no longer jumps back to you while the pointer is on the map, only 15 s after you leave it."},
-        {"Smaller things",
-         "The Pad focus check box is gone from the title (Buttons > Pad focus brings it back). WalkMap has an icon in the addon list. The Debug report has a Taint check line - send it after any \"blocked\" error."},
+        {"Places > Other > Trade supplies",
+         "Vendors of thread, cloth, dyes and other profession goods, on the map and minimap like other places."},
+        {"Where an item comes from",
+         "Point at an item objective: the tooltip says Dropped by a mob, Found in an object (a chest, a crate) or Sold by a vendor. Vendors that sell quest items now show on the map too."},
+        {"Still to test from beta 3",
+         "WalkMap + quest log hides the game's quest arrow by itself; continent maps show only turn-ins; Follow waits while the pointer is on the map."},
+        {"Found a problem?",
+         "Send a Debug report (Settings, bottom left). Its Taint check line tells us if WalkMap left anything in the game's code."},
     },
 }
