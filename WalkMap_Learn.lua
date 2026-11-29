@@ -6,7 +6,8 @@
 -- and where you stand, for all your characters (WalkMapSettings.learnedNpcs,
 -- by NPC ID), and mailboxes you use where QuestieDB has none
 -- (WalkMapSettings.learnedMail). They join Places like QuestieDB's. An NPC QuestieDB knows
--- is never kept or shown: once QuestieDB has it, the learned copy is dropped.
+-- QuestieDB already shows in Places is never kept; once QuestieDB's data puts
+-- an NPC in Places, the learned copy is dropped.
 WalkMapLearn = WalkMapLearn or {}
 local learn = WalkMapLearn
 

@@ -186,4 +186,9 @@ return {
         Mock.eq(roles["Plain Seller"], "othervendor", "any other vendor")
         Mock.eq(roles["Mailbox"], "mail", "a mailbox")
     end},
+    {"KnowsNpc: only NPCs QuestieDB's data puts in Places", function(Mock)
+        local env = setup(Mock)
+        Mock.eq(env.WalkMapLiveDB.KnowsNpc(1307), true, "a trade supplies vendor")
+        Mock.eq(env.WalkMapLiveDB.KnowsNpc(519), false, "a mob with spawns but no place kind")
+    end},
 }

@@ -240,6 +240,7 @@ local function consumeNpc(id, result)
                     for _, role in ipairs(roles) do
                         addZonePoint(result.services, mapID,
                             {x, y, name, faction, role[1], role[2], title})
+                        result.serviceNpcs[id] = true
                     end
                     if #questIDs > 0 then
                         addZonePoint(result.givers, mapID, {x, y, name, faction, questIDs})
@@ -345,16 +346,13 @@ end
 function live.RolesFor(title, flags)
     return rolesFor(type(title) == "string" and title or "", flags or 0)
 end
--- Only spawns WalkMap can place count: a new zone's NPC QuestieDB lists in
--- an area with no map yet is not "known".
+-- "Known" means QuestieDB's data already puts this NPC in Places: on a map
+-- WalkMap can show, as an innkeeper, vendor, trainer... QuestieDB can list a
+-- new zone's NPC with no title, flags or faction (Barracks Master Harlan in
+-- the Riverglades); then what WalkMap learned is still used.
+local serviceNpcs = {}
 function live.KnowsNpc(npcID)
-    if not db or not areaToMap or type(npcID) ~= "number" then return false end
-    local ok, spawns = pcall(db.Npc.GetByIndex, npcID, 7)
-    if not ok or type(spawns) ~= "table" then return false end
-    for areaID, coords in pairs(spawns) do
-        if areaToMap[areaID] and type(coords) == "table" and #coords > 0 then return true end
-    end
-    return false
+    return type(npcID) == "number" and serviceNpcs[npcID] == true
 end
 
 function live.RawSpawns(npcID)
@@ -788,7 +786,7 @@ local function start()
     turnInCache = {}
     dropCache = {}
     status = "Reading QuestieDB locations..."
-    local result = {services = {}, givers = {}, quests = {}, prereqs = {}, resources = {}, rares = {}, graves = {}}
+    local result = {services = {}, givers = {}, quests = {}, prereqs = {}, resources = {}, rares = {}, graves = {}, serviceNpcs = {}}
     local position, objectPosition = 1, 1
     local seenResources, resourceCount = {}, {}
     local worker = CreateFrame("Frame")
@@ -838,6 +836,7 @@ local function start()
             WalkMapData.resources = result.resources
             WalkMapData.rares = result.rares
             WalkMapData.graves = result.graves
+            serviceNpcs = result.serviceNpcs
             -- NPCs WalkMap learned in game that QuestieDB does not have.
             if WalkMapLearn and WalkMapLearn.Merge then pcall(WalkMapLearn.Merge) end
             status = "Using QuestieDB locations (" .. tostring(#ids)
