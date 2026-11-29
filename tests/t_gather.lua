@@ -138,4 +138,17 @@ return {
         table.sort(names)
         Mock.eq(table.concat(names, ", "), "Brog, Plain Seller", "vendors only")
     end},
+    {"The game's flight paths are not drawn on continent and world maps", function(Mock)
+        local env = start(Mock, {flight = true})
+        env.WalkMapData.services = {}
+        env.C_TaxiMap = {GetTaxiNodesForMap = function()
+            return {{name = "Riverglades Landing", position = {GetXY = function() return 0.5, 0.5 end}, faction = 0}}
+        end}
+        env.WalkMapExtras.Invalidate()
+        env.WalkMapExtras.Refresh(1415)
+        local services = env.WalkMapExtras.MiniMapPins()
+        local shown = 0
+        for _, pin in ipairs(services) do if pin:IsShown() then shown = shown + 1 end end
+        Mock.eq(shown, 0, "none on Eastern Kingdoms")
+    end},
 }

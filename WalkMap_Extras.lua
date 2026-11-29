@@ -1515,7 +1515,9 @@ local function showServices(mapID)
     local count = 0
     local shown = {}
     local taxiNodes
-    if settings.placeFilters.flight and C_TaxiMap and C_TaxiMap.GetTaxiNodesForMap then
+    -- Not on continent and world maps: those show only where to hand in.
+    local broad = WalkMapMaps and WalkMapMaps.IsBroad and WalkMapMaps.IsBroad(mapID)
+    if settings.placeFilters.flight and not broad and C_TaxiMap and C_TaxiMap.GetTaxiNodesForMap then
         local ok, nodes = pcall(C_TaxiMap.GetTaxiNodesForMap, mapID)
         taxiNodes = ok and type(nodes) == "table" and nodes or nil
     end
