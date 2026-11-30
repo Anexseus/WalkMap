@@ -4962,6 +4962,8 @@ do
     catcher:EnableMouse(false)
     if catcher.EnableKeyboard then catcher:EnableKeyboard(false) end
     if catcher.EnableGamePadButton then catcher:EnableGamePadButton(false) end
+    -- Frames can take the sticks from the start in this client: off until map control.
+    if catcher.EnableGamePadStick then pcall(catcher.EnableGamePadStick, catcher, false) end
     local capturing, zoomDir, zoomWait = false, 0, 0
     local function now() return GetTime and GetTime() or 0 end
     catcher:SetScript("OnGamePadStick", function(_, stick, x, y)

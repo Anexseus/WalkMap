@@ -110,6 +110,8 @@ local function makePin(index, canvas)
     pin.arrow = pin:CreateTexture(nil, "ARTWORK")
     pin.arrow:SetAllPoints(pin)
     pin.arrow:SetTexture("Interface\\Minimap\\MiniMap-QuestArrow")
+    if pin.EnableGamePadStick then pcall(pin.EnableGamePadStick, pin, false) end
+    if pin.EnableGamePadButton then pcall(pin.EnableGamePadButton, pin, false) end
     pin:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     if pin.EnableMouseWheel then pin:EnableMouseWheel(true) end
     pin:SetScript("OnMouseWheel", function(self, delta) crossings.TurnArrow(self, delta > 0 and 1 or -1) end)

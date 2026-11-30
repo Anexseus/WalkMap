@@ -867,6 +867,9 @@ local function createFocusHint()
     -- Above the window's metal border (its level + 40, WalkMap_UI.lua).
     hint:SetFrameLevel(owner:GetFrameLevel() + 60)
     hint:EnableMouse(false)
+    -- A hint only: it must never take the controller's sticks or buttons.
+    if hint.EnableGamePadStick then pcall(hint.EnableGamePadStick, hint, false) end
+    if hint.EnableGamePadButton then pcall(hint.EnableGamePadButton, hint, false) end
     local look = WalkMapUI and WalkMapUI.Look and WalkMapUI.Look() or "classic"
     -- Classic: the game's own icon (your controller's focus button), as on
     -- the bags. The other looks, or if the game has no such icon: WalkMap's.
@@ -878,6 +881,8 @@ local function createFocusHint()
             gameIcon:ClearAllPoints()
             gameIcon:SetPoint("CENTER", hint, "CENTER", 0, 0)
             gameIcon:SetFrameLevel(hint:GetFrameLevel() + 1)
+            if gameIcon.EnableGamePadStick then pcall(gameIcon.EnableGamePadStick, gameIcon, false) end
+            if gameIcon.EnableGamePadButton then pcall(gameIcon.EnableGamePadButton, gameIcon, false) end
             gameIcon:Show()
         end
     end
