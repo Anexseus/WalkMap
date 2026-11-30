@@ -850,7 +850,8 @@ local function createFocusHint()
     if not owner or owner.ShowFocusJumpHint then return end
     local hint = CreateFrame("Frame", nil, owner)
     hint:SetSize(26, 26)
-    hint:SetPoint("CENTER", owner, "BOTTOM", 0, -1)
+    local classicLook = WalkMapUI and WalkMapUI.Look and WalkMapUI.Look() == "classic"
+    hint:SetPoint("CENTER", owner, "BOTTOM", 0, classicLook and 2 or -1)
     hint:SetFrameStrata(owner:GetFrameStrata() or "HIGH")
     -- Above the window's metal border (its level + 40, WalkMap_UI.lua).
     hint:SetFrameLevel(owner:GetFrameLevel() + 60)
