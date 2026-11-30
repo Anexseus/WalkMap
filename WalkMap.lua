@@ -4916,6 +4916,95 @@ do
     end
 end
 
+-- Sticks in map control: the left stick moves the cross (and scrolls the
+-- map), further for a bigger push; the right stick zooms in and out around
+-- the cross, a step at a time while it is held, quicker the further it is
+-- pushed. While map control is on, a small frame takes the sticks so the
+-- character and the camera stay still (not in combat: the game keeps the
+-- controller then). Without stick events the controller's state is read.
+do
+    local DEAD, PAN_SPEED = 0.2, 10          -- steps per second at full push
+    local ZOOM_FIRST, ZOOM_SLOW, ZOOM_FAST = 0.6, 0.55, 0.18
+    local sticks = {}                        -- name -> {x, y, at}
+    local catcher = CreateFrame("Frame", nil, frame)
+    catcher:SetAllPoints(viewport)
+    catcher:EnableMouse(false)
+    if catcher.EnableKeyboard then catcher:EnableKeyboard(false) end
+    if catcher.EnableGamePadButton then catcher:EnableGamePadButton(false) end
+    local capturing, zoomDir, zoomWait = false, 0, 0
+    local function now() return GetTime and GetTime() or 0 end
+    catcher:SetScript("OnGamePadStick", function(_, stick, x, y)
+        if type(stick) == "string" and type(x) == "number" and type(y) == "number" then
+            sticks[stick] = {x = x, y = y, at = now()}
+        end
+    end)
+    local function capture(on)
+        if capturing == on or not catcher.EnableGamePadStick then return end
+        if on and InCombatLockdown and InCombatLockdown() then return end
+        if pcall(catcher.EnableGamePadStick, catcher, on) then capturing = on end
+        if not on then sticks = {} end
+    end
+    local function read(names, index)
+        local best
+        for _, name in ipairs(names) do
+            local stick = sticks[name]
+            -- Events come when a stick moves, so a held stick keeps its last value.
+            if stick and (not best or stick.x * stick.x + stick.y * stick.y > best.x * best.x + best.y * best.y) then
+                best = stick
+            end
+        end
+        if best then return best.x, best.y end
+        -- No events: the controller's own state, when the client offers it.
+        local pad = C_GamePad
+        if pad and pad.GetActiveDeviceID and pad.GetDeviceMappedState then
+            local ok, id = pcall(pad.GetActiveDeviceID)
+            local ok2, state = false, nil
+            if ok and id ~= nil then ok2, state = pcall(pad.GetDeviceMappedState, id) end
+            local stick = ok2 and type(state) == "table" and type(state.sticks) == "table" and state.sticks[index]
+            if type(stick) == "table" and type(stick.x) == "number" and type(stick.y) == "number" then
+                return stick.x, stick.y
+            end
+        end
+        return 0, 0
+    end
+    local function active()
+        return frame:IsShown() and (crosshair:IsShown() or padPanning)
+            and not padPinMode and not (InCombatLockdown and InCombatLockdown())
+    end
+    catcher:SetScript("OnUpdate", function(_, elapsed)
+        elapsed = math.max(0, math.min(0.1, elapsed or 0))
+        if not active() then
+            capture(false)
+            zoomDir = 0
+            return
+        end
+        capture(true)
+        -- Left stick: move. A push past the dead zone, scaled so small pushes are fine.
+        local x, y = read({"Left", "Movement"}, 1)
+        local length = math.sqrt(x * x + y * y)
+        if length > DEAD then
+            local strength = math.min(1, (length - DEAD) / (1 - DEAD))
+            local speed = PAN_SPEED * strength * strength / length
+            padPan(-x * speed * elapsed, -y * speed * elapsed)
+        end
+        -- Right stick up/down: zoom around the cross.
+        local _, zy = read({"Right", "Camera"}, 2)
+        local dir = zy > 0.5 and 1 or zy < -0.5 and -1 or 0
+        if dir == 0 then zoomDir = 0 return end
+        if dir ~= zoomDir then
+            -- A fresh push: one step now, the next after a pause.
+            zoomDir, zoomWait = dir, ZOOM_FIRST
+        else
+            zoomWait = zoomWait - elapsed
+            if zoomWait > 0 then return end
+            local push = math.min(1, (math.abs(zy) - 0.5) / 0.5)
+            zoomWait = ZOOM_SLOW + (ZOOM_FAST - ZOOM_SLOW) * push
+        end
+        local viewW, viewH = viewport:GetWidth(), viewport:GetHeight()
+        zoomMap(dir, viewW / 2 + (crosshair.walkmapX or 0), viewH / 2 - (crosshair.walkmapY or 0))
+    end)
+end
+
 updatePadMode = function()
     -- The combat transition already released native and raw controller input.
     -- Keep protected input APIs out of the persistent frame's OnHide callbacks.
@@ -5114,7 +5203,7 @@ frame:SetScript("OnGamePadButtonDown", function(_, button)
     if button == "PAD3" and not menu then
         padPanning = not padPanning
         if padPanning then
-            WalkMapLocale.Static(padHint, "D-pad: pan    A: open/waypoint    B: back    Select: skills")
+            WalkMapLocale.Static(padHint, "Left stick: move    Right stick: zoom    A: open/waypoint    B: back    Select: skills")
             markFocus(viewport)
         else
             WalkMapLocale.Static(padHint, "D-pad: navigate   A: choose   X: pan   Y: pins   Select: skills")

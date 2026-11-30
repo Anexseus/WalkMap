@@ -180,7 +180,8 @@ WalkMap uses Forever's own controller navigation: D-pad moves between
 buttons, A chooses, B goes back or closes. Choose Controller or Both under
 How you play (or turn on Pad focus) if you want the D-pad on WalkMap
 straight away.
-- X: control the map itself. D-pad pans, LB/RB zooms, Y steps through
+- X: control the map itself. The left stick (or D-pad) moves, the right
+  stick (or LB/RB) zooms around the crosshair, Y steps through
   the markers around the crosshair (nearest first; move it to browse
   elsewhere), the crosshair shows the tooltip of what it is over. A on a
   quest marker focuses that quest (as a click does); anywhere else A sets a
@@ -188,8 +189,9 @@ straight away.
   clears it),
   X or B returns. Zoomed all the way out, LB once more opens the map one
   level up (the corner button then reads "LB: ...").
-  Tap the D-pad to nudge the crosshair a tiny bit; hold it to move
-  smoothly, slowly at first and then faster. Where the map cannot scroll -
+  The further you push the left stick, the faster it moves; hold the right
+  stick to keep zooming. Tap the D-pad to nudge the crosshair a tiny bit;
+  hold it to move smoothly, slowly at first and then faster. Where the map cannot scroll -
   zoomed all the way out, or at an edge - the crosshair moves across the
   map instead, so every spot can be reached at any zoom.
 - Y: open or close the quest log. In the quest log, D-pad Left and Right on

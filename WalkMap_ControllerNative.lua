@@ -395,7 +395,7 @@ function native.HasFocus()
 end
 
 -- Map control hint; nil restores the default text.
-local PAN_HINT = "D-pad: move   LB/RB: zoom   Y: markers   A: open/waypoint   X/B: back"
+local PAN_HINT = "Left stick: move   Right stick: zoom   Y: markers   A: open/waypoint   X/B: back"
 function native.SetPanHint(text)
     if panWindow and panWindow.hint then panWindow.hint:SetText(WalkMapL(text or PAN_HINT)) end
 end

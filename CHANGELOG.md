@@ -37,6 +37,9 @@ From 1.14.26-beta1 (test - does this give value?)
   map to it).
 
 Changed
+- Map control (X): the left stick moves the crosshair and the map, faster
+  the further you push it, and the right stick zooms around the crosshair.
+  The D-pad and LB/RB still work.
 - Right-click on a marker now does what it does on the map (a level up, or
   a waypoint on zone maps); Shift-click hides a marker.
 

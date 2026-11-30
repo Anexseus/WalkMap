@@ -386,4 +386,36 @@ return {
         boot(Mock, {}, all)
         Mock.eq(all.trackerScope, "all", "'all zones' is kept")
     end},
+    {"map control: left stick moves the cross, right stick zooms", function(Mock)
+        local env = boot(Mock)
+        local core = env.WalkMapCore
+        if not core.frame:IsShown() then env.WalkMap_Toggle() end
+        env.tick(1, 10)
+        local catcher, cross
+        for _, f in ipairs(env.__frames) do
+            if f.__scripts.OnGamePadStick then catcher = f end
+            if f.walkmapPlace then cross = f end
+        end
+        Mock.ok(catcher and cross, "stick frame and cross")
+        cross:Show()
+        cross.walkmapPlace(0, 0)
+        catcher.__scripts.OnGamePadStick(catcher, "Left", 1, 0)
+        env.tick(0.3, 3)
+        Mock.ok((cross.walkmapX or 0) > 5 or core.ZoomIndex() > 1, "moved right: " .. tostring(cross.walkmapX))
+        catcher.__scripts.OnGamePadStick(catcher, "Left", 0, 0)
+        local before = core.ZoomIndex()
+        catcher.__scripts.OnGamePadStick(catcher, "Right", 0, 1)
+        env.tick(0.1, 2)
+        Mock.eq(core.ZoomIndex(), before + 1, "one step in at once")
+        env.tick(0.3, 3)
+        Mock.eq(core.ZoomIndex(), before + 1, "then a pause")
+        catcher.__scripts.OnGamePadStick(catcher, "Right", 0, 1)
+        env.tick(0.5, 5)
+        Mock.ok(core.ZoomIndex() >= before + 2, "keeps zooming while held")
+        cross:Hide()
+        catcher.__scripts.OnGamePadStick(catcher, "Right", 0, -1)
+        local now = core.ZoomIndex()
+        env.tick(0.5, 5)
+        Mock.eq(core.ZoomIndex(), now, "nothing outside map control")
+    end},
 }

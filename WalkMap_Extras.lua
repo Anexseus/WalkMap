@@ -2421,7 +2421,7 @@ end
 
 function extras.Guide()
     for _, line in ipairs({
-        "|cff80ff80WalkMap guide:|r /walkmap opens or closes the map (/walkmap welcome shows the setup page); mouse wheel or LB/RB in map control zooms it; M+/M- zooms the minimap.",
+        "|cff80ff80WalkMap guide:|r /walkmap opens or closes the map (/walkmap welcome shows the setup page); mouse wheel, or the right stick or LB/RB in map control, zooms it; M+/M- zooms the minimap.",
         "Click the map title to browse zones by region. Your current zone is green; Player returns to it.",
         "Minimaps stay on your current zone while you browse another map.",
         "In combat the map, zone picker, Places, Follow and quest log work with the mouse; your WalkMap key or X closes it.",
@@ -2435,7 +2435,7 @@ function extras.Guide()
         "Shift-click a quest giver to hide it; /walkmap givers reset restores all.",
         "WalkMap mini can use zone artwork or live game terrain; choose under Settings > Minimap.",
         "Native controller: use the game's navigation and Change Focus Frame binding.",
-        "X takes control of the map: D-pad pans, LB/RB zooms, Y steps through the markers around the crosshair, A focuses the quest of a quest marker and otherwise sets a waypoint (on the selected marker or at the crosshair), X or B returns.",
+        "X takes control of the map: the left stick (or D-pad) moves, the right stick (or LB/RB) zooms, Y steps through the markers around the crosshair, A focuses the quest of a quest marker and otherwise sets a waypoint (on the selected marker or at the crosshair), X or B returns.",
         "Quests (footer) shows one quest's icons and areas, or All quests.",
         "Right-click, middle-click or Alt-click the map to set a waypoint; right-click the star to clear it. Click a quest's marker to focus that quest, and again to show all quests. Escape closes the map.",
         "Macros: /click WalkMapCloseMacro closes the map (also in combat); /click WalkMapKeyboardToggle toggles it.",
