@@ -36,6 +36,10 @@ From 1.14.26-beta1 (test - does this give value?)
 - EasyDungeon counts as a dungeon map addon (WalkMap hands the dungeon
   map to it).
 
+Changed
+- Right-click on a marker now does what it does on the map (a level up, or
+  a waypoint on zone maps); Shift-click hides a marker.
+
 ## 1.14.25
 
 New

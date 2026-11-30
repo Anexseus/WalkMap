@@ -6,7 +6,7 @@
 -- like, from guild and group members), so the arrows sit on the natural paths.
 -- Off unless turned on (Settings > Map > Learn zone crossings). Click it (or A
 -- on it in map control) to open that zone's map. Drag it with the mouse to move
--- it if it is a bit off; right-click hides it.
+-- it if it is a bit off; Shift-click hides it.
 WalkMapCrossings = WalkMapCrossings or {}
 local crossings = WalkMapCrossings
 
@@ -79,7 +79,7 @@ function crossings.MoveArrow(pin, x, y)
     if canvas then place(pin, canvas) end
 end
 
--- Right-click: this arrow is wrong, hide it for good (and do not learn it again).
+-- Shift-click: this arrow is wrong, hide it for good (and do not learn it again).
 function crossings.HideArrow(pin)
     if not pin.crossing then return end
     pin.crossing.hidden = true
@@ -100,8 +100,10 @@ local function makePin(index, canvas)
     pin.arrow:SetTexture("Interface\\Minimap\\MiniMap-QuestArrow")
     pin:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     pin:SetScript("OnClick", function(self, button)
-        if button == "RightButton" then crossings.HideArrow(self)
+        if button == "RightButton" then
+            if WalkMapExtras and WalkMapExtras.MapRightClick then WalkMapExtras.MapRightClick() end
         elseif self.dragged then self.dragged = nil
+        elseif IsShiftKeyDown and IsShiftKeyDown() then crossings.HideArrow(self)
         else choose(self) end
     end)
     -- Drag to move: our own drag, so it follows the cursor at once (the
@@ -135,7 +137,7 @@ local function makePin(index, canvas)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(WalkMapL(self.pinName or ""))
         GameTooltip:AddLine(WalkMapL("Click to open this zone's map."), 0.7, 0.8, 1, true)
-        GameTooltip:AddLine(WalkMapL("Drag to move the arrow. Right-click to hide it."), 0.6, 0.6, 0.6, true)
+        GameTooltip:AddLine(WalkMapL("Drag to move the arrow. Shift-click to hide it."), 0.6, 0.6, 0.6, true)
         GameTooltip:Show()
     end)
     pin:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)

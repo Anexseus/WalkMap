@@ -77,7 +77,7 @@ return {
         env.WalkMapCrossings.Refresh(1436)
         Mock.ok(not first:IsShown(), "hidden when off")
     end},
-    {"Dragging moves an arrow, walking again keeps one; right-click hides it", function(Mock)
+    {"Dragging moves an arrow, walking again keeps one; Shift-click hides it", function(Mock)
         local env = start(Mock)
         walk(env, 1436, 96, 50, 98, 50, 1431, 2, 40)
         env.WalkMapCrossings.Refresh(1436)
@@ -89,7 +89,15 @@ return {
         Mock.eq(#env.WalkMapCrossings.For(1436), 1, "still one arrow after walking it again")
         Mock.ok(env.WalkMapLearn.Encode("C", env.WalkMapSettings.learnedCrossings[1]):find("98.00;50.00", 1, true),
             "shares where it was learned")
+        -- Right-click is the map's (a level up); Shift-click hides.
+        local up = 0
+        env.WalkMapExtras.MapRightClick = function() up = up + 1 end
         pin:GetScript("OnClick")(pin, "RightButton")
+        Mock.eq(up, 1, "right-click goes to the map")
+        Mock.eq(#env.WalkMapCrossings.For(1436), 1, "not hidden by right-click")
+        env.IsShiftKeyDown = function() return true end
+        pin:GetScript("OnClick")(pin, "LeftButton")
+        env.IsShiftKeyDown = function() return false end
         Mock.eq(#env.WalkMapCrossings.For(1436), 0, "hidden")
         Mock.ok(not pin:IsShown(), "arrow gone")
         walk(env, 1436, 96, 50, 98, 50, 1431, 2, 40)

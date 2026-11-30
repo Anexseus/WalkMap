@@ -1409,6 +1409,12 @@ function extras.OpenPinTarget(pin)
     if extras.Follow and extras.Follow() and extras.StopFollow then extras.StopFollow() end
     return WalkMapMaps and WalkMapMaps.Choose and WalkMapMaps.Choose(pin.opensMap) or false
 end
+-- A right-click on a marker does what it does on the map around it.
+function extras.MapRightClick()
+    local viewport = WalkMapCore and WalkMapCore.viewport
+    local script = viewport and viewport:GetScript("OnMouseDown")
+    if script then pcall(script, viewport, "RightButton") end
+end
 local function setPinTarget(pin, target)
     if type(target) ~= "table" then return end
     local mapID, label
@@ -1445,9 +1451,9 @@ local function makePin(pool, index, icon, x, y, name, detail, size, markerKey, i
                     GameTooltip:AddLine(WalkMapL(self.opensLabel or "Click to open its map"), 0.6, 0.85, 1)
                 end
                 if self.giverKey then
-                    GameTooltip:AddLine(WalkMapL("Right-click or Shift-click to hide this giver"), 0.7, 0.8, 1)
+                    GameTooltip:AddLine(WalkMapL("Shift-click to hide this giver"), 0.7, 0.8, 1)
                 elseif self.hiddenKey then
-                    GameTooltip:AddLine(WalkMapL("Right-click or Shift-click to hide this marker"), 0.7, 0.8, 1)
+                    GameTooltip:AddLine(WalkMapL("Shift-click to hide this marker"), 0.7, 0.8, 1)
                 end
                 GameTooltip:Show()
             end
@@ -1456,7 +1462,10 @@ local function makePin(pool, index, icon, x, y, name, detail, size, markerKey, i
             if GameTooltip then GameTooltip:Hide() end
         end)
         pin:SetScript("OnMouseDown", function(self, button)
-            local hideClick = button == "RightButton"
+            -- Right-click is the map's own (a level up, or a waypoint): pass it on.
+            if button == "RightButton" then extras.MapRightClick() return end
+            -- Shift-click (or Y-hide in map control) hides the marker.
+            local hideClick = button == "WalkMapHide"
                 or (button == "LeftButton" and IsShiftKeyDown and IsShiftKeyDown())
             -- Middle-click or Alt-click: waypoint at this marker.
             if button == "MiddleButton" or (button == "LeftButton" and IsAltKeyDown and IsAltKeyDown()) then
@@ -2423,7 +2432,7 @@ function extras.Guide()
         "Settings > Quests on the map > Quest icons: all quests, only WalkMap's focused quest, or off.",
         "Settings > Quests on the map > Quest areas: all, focused quest, or off for the blue quest areas.",
         "Places > Other: Herbs and Mining show known QuestieDB node locations.",
-        "Right-click or Shift-click a quest giver to hide it; /walkmap givers reset restores all.",
+        "Shift-click a quest giver to hide it; /walkmap givers reset restores all.",
         "WalkMap mini can use zone artwork or live game terrain; choose under Settings > Minimap.",
         "Native controller: use the game's navigation and Change Focus Frame binding.",
         "X takes control of the map: D-pad pans, LB/RB zooms, Y steps through the markers around the crosshair, A focuses the quest of a quest marker and otherwise sets a waypoint (on the selected marker or at the crosshair), X or B returns.",
@@ -3533,7 +3542,7 @@ local settingsPages = {
         {"rightClickUp", nil, "Right-click goes a map level up", "Right-click a zone map to open the continent instead of setting a waypoint. Waypoints are then set with middle-click or Alt-click."},
         {"unexplored", nil, "Unexplored areas", "Show the parts of a zone you have not explored yet, dimmed in red."},
         {"flightTimes", nil, "Flight times", "On the flight master's map, each destination's tooltip says how long the flight takes, and a bar at the top of the screen shows the time left while you fly. Times as ForeverDB.net players measured them."},
-        {"zoneCrossings", nil, "Learn zone crossings", "WalkMap learns where you walk, ride or swim (not fly) into the next zone and puts an arrow there on the zone map, so the arrows sit on the natural paths. Hover it for the name, click it (A in map control) to open that zone's map. Drag it to move it, right-click hides it."},
+        {"zoneCrossings", nil, "Learn zone crossings", "WalkMap learns where you walk, ride or swim (not fly) into the next zone and puts an arrow there on the zone map, so the arrows sit on the natural paths. Hover it for the name, click it (A in map control) to open that zone's map. Drag it to move it, Shift-click hides it."},
         {"crossingShare", nil, "Share zone crossings", "Arrows you learn are sent to guild and group members who use WalkMap. Only the place is sent, not who found it.",
             when = function() return settings.zoneCrossings == true end},
         {"crossingReceive", nil, "Receive zone crossings", "Arrows guild and group members learn are added to your map.",

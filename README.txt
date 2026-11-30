@@ -45,7 +45,7 @@ THE MAP
   https://www.patreon.com/c/SantiagoReyesMaps - https://ko-fi.com/sr433_20
 - Learn zone crossings (Settings > Map, off by default): WalkMap puts an
   arrow where you walk into the next zone; hover it for the name, click it
-  to open that zone. Drag it to move it, right-click hides it. Sharing with
+  to open that zone. Drag it to move it, Shift-click hides it. Sharing with
   guild and group and taking in theirs can each be turned off.
 - Boats, zeppelins, portals, dungeon entrances, zone levels and flight
   times: Data from
@@ -109,8 +109,8 @@ THE MAP
 - Places (top row): trainers, inns, flight masters, vendors, banks, herbs,
   ore and more. Several can be shown at once. Flight masters whose flight
   path you have not discovered yet are greyed out with a red tint.
-- Waypoints anywhere: right-click, middle-click or Alt-click the map (middle-
-  click and Alt-click also work on a marker), or in map control
+- Waypoints anywhere: right-click, middle-click or Alt-click the map (all
+  three also work on a marker), or in map control
   press A - on a selected marker, or at the crosshair when none is selected.
   A badge shows direction and distance. Right-click the star to clear it.
 - Buttons (footer, next to Settings) chooses which map buttons are shown.
@@ -123,7 +123,7 @@ THE MAP
   go on top of it; opening the map again brings it back in front.
 - When you die, a skull marks your corpse on the map and minimaps, and the
   badge points to it until you are alive again.
-- Wrong quest giver or marker? Right-click (or Shift-click) the marker
+- Wrong quest giver or marker? Shift-click the marker
   itself to hide it.
   /walkmap givers reset and /walkmap markers reset bring them back.
 

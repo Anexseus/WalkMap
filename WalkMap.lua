@@ -1549,14 +1549,20 @@ local function refreshObjectivePins(mapID, mapQuests, activeQuestID)
                 end
                 GameTooltip:AddLine(WalkMapL(#entries == 1 and "Click to focus this quest"
                     or "Click to focus these quests in turn"), 0.7, 0.8, 1)
-                GameTooltip:AddLine(WalkMapL("Right-click or Shift-click to hide this location"), 0.7, 0.8, 1)
+                GameTooltip:AddLine(WalkMapL("Shift-click to hide this location"), 0.7, 0.8, 1)
                 GameTooltip:Show()
             end)
             pin:SetScript("OnLeave", function()
                 if GameTooltip then GameTooltip:Hide() end
             end)
             pin:SetScript("OnMouseDown", function(self, button)
-                local hideClick = button == "RightButton"
+                -- Right-click is the map's own (a level up, or a waypoint).
+                if button == "RightButton" then
+                    local script = viewport:GetScript("OnMouseDown")
+                    if script then script(viewport, "RightButton") end
+                    return
+                end
+                local hideClick = button == "WalkMapHide"
                     or (button == "LeftButton" and IsShiftKeyDown and IsShiftKeyDown())
                 if not hideClick then
                     local ids = {}
@@ -2856,8 +2862,8 @@ viewport:SetScript("OnMouseDown", function(_, button)
     if button == "RightButton" and currentMap and viewport.walkmapUp
         and (WalkMapMaps.IsBroad(currentMap) or WalkMapExtras.RightClickUp())
         and viewport.walkmapUp() then return end
-    -- Right-click on the map (not on a marker), middle-click or Alt-click:
-    -- waypoint at the cursor. Right-clicking a marker still hides that marker.
+    -- Right-click on the map (on a marker too), middle-click or Alt-click:
+    -- waypoint at the cursor. Shift-click hides a marker.
     if ((button == "LeftButton" and IsAltKeyDown and IsAltKeyDown()) or button == "RightButton"
         or button == "MiddleButton") and currentMap then
         local cx, cy = GetCursorPosition()
@@ -5087,7 +5093,7 @@ frame:SetScript("OnGamePadButtonDown", function(_, button)
         elseif button == "PAD3" then
             local hide = selectedPin and selectedPin:GetScript("OnMouseDown")
             if hide then
-                pcall(hide, selectedPin, "RightButton")
+                pcall(hide, selectedPin, "WalkMapHide")
                 selectedPin = nil
                 selectPadPin(1)
             end
@@ -5292,7 +5298,7 @@ WalkMapNativeController.Init(frame, {
     HidePin = function()
         local hide = selectedPin and selectedPin:GetScript("OnMouseDown")
         if hide then
-            pcall(hide, selectedPin, "RightButton")
+            pcall(hide, selectedPin, "WalkMapHide")
             selectedPin = nil
             selectPadPin(1)
         end
