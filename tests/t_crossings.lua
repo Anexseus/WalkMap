@@ -92,6 +92,42 @@ return {
         walk(env, 1436, 96, 50, 98, 50, 1431, 2, 40)
         Mock.eq(#env.WalkMapCrossings.For(1436), 0, "stays hidden")
     end},
+    {"Boat: no position at sea still learns both docks", function(Mock)
+        local env = start(Mock)
+        env.infosExtra = true
+        local infos = {
+            [1415] = {mapID = 1415, name = "Eastern Kingdoms", mapType = 2, parentMapID = 947},
+            [1414] = {mapID = 1414, name = "Kalimdor", mapType = 2, parentMapID = 947},
+            [1453] = {mapID = 1453, name = "Stormwind City", mapType = 3, parentMapID = 1415},
+            [1439] = {mapID = 1439, name = "Darkshore", mapType = 3, parentMapID = 1414},
+        }
+        env.C_Map.GetMapInfo = function(id) return infos[id] end
+        local pos = {1453, 0.2, 0.6}
+        env.GetUnitSpeed = function() return pos.speed or 0 end
+        env.C_Map.GetBestMapForUnit = function() return pos[1] end
+        env.C_Map.GetPlayerMapPosition = function()
+            if not pos[2] then return nil end
+            return {x = pos[2], y = pos[3], GetXY = function(self) return self.x, self.y end}
+        end
+        local function at(map, x, y, speed) pos[1], pos[2], pos[3], pos.speed = map, x, y, speed
+            env.__time = (env.__time or 0) + 0.5; env.WalkMapLearn.SampleNow() end
+        at(1453, 0.20, 0.60, 7)      -- walking on the pier
+        at(1453, 0.21, 0.60, 0)      -- standing on the boat
+        at(1453, 0.22, 0.61, 0)      -- it sails
+        at(1453, 0.25, 0.63, 0)
+        pos[1], pos[2] = 1415, nil   -- at sea: no zone position
+        env.WalkMapLearn.LeavingWorld()
+        pos[1] = 1414
+        env.__time = env.__time + 30
+        env.WalkMapLearn.EnteringWorld(false, false)
+        at(1439, 0.30, 0.40, 0)      -- docking in Auberdine
+        at(1439, 0.31, 0.41, 0)
+        at(1439, 0.31, 0.41, 7)      -- walking off
+        local names = {}
+        for _, p in ipairs(env.WalkMapSettings.learnedPortals or {}) do names[#names + 1] = p.map .. ":" .. p.name end
+        table.sort(names)
+        Mock.eq(table.concat(names, ", "), "1439:To Stormwind City, 1453:To Darkshore", "both docks")
+    end},
     {"A crossing heard from the guild is kept and marked shared", function(Mock)
         local env = start(Mock)
         local ok = env.WalkMapLearn.Heard and env.WalkMapLearn.Heard("C1;1436;98.00;50.00;1431;0.00", "GUILD", "Someone-Realm")

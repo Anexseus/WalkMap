@@ -251,9 +251,12 @@ function learn.Status()
         boxes = boxes + 1
         if box.shared then sharedBoxes = sharedBoxes + 1 end
     end
-    return ("%d NPC(s) (%d from others), %d mailbox(es) (%d from others)%s; sharing %s, sent %d, heard %d; last: %s"):format(
-        count, shared, boxes, sharedBoxes, known > 0 and (", " .. known .. " now in QuestieDB") or "",
-        learn.SharingOn() and "on" or "off", learn.sent or 0, learn.heard or 0, learn.last or "nothing yet")
+    local portals = type(WalkMapSettings) == "table" and type(WalkMapSettings.learnedPortals) == "table"
+        and #WalkMapSettings.learnedPortals or 0
+    return ("%d NPC(s) (%d from others), %d mailbox(es) (%d from others)%s, %d boat/entrance spot(s); sharing %s, sent %d, heard %d; last: %s; last loading screen: %s"):format(
+        count, shared, boxes, sharedBoxes, known > 0 and (", " .. known .. " now in QuestieDB") or "", portals,
+        learn.SharingOn() and "on" or "off", learn.sent or 0, learn.heard or 0, learn.last or "nothing yet",
+        learn.loading or "none")
 end
 
 -- ---------------------------------------------------- entrances and transport
@@ -320,6 +323,8 @@ local function sample()
         else arriving.still = (arriving.still or 0) + 1 end
         if speed > 0 or arriving.still >= 6 or now.t - arriving.t > 300 then
             learn.Portal("transport", mapID, x, y, arriving.name)
+            local dock = arriving.dock
+            if dock and dock.map then learn.Portal("transport", dock.map, dock.x, dock.y, "To " .. (mapName(mapID) or "?")) end
             arriving = nil
         end
     end
@@ -381,16 +386,27 @@ local function boarded()
     return samples[index - 1]
 end
 
+-- At sea the boat is often off every zone map (no position), so the last
+-- place you had one stands in: the ride's start if you were riding.
 function learn.LeavingWorld()
     local inside = IsInInstance and IsInInstance()
+    if inside then before = nil return end
     local mapID, x, y = where()
-    before = (not inside and mapID) and {map = mapID, x = x, y = y, boarded = boarded()} or nil
+    local dock = boarded()
+    if mapID then before = {map = mapID, x = x, y = y, boarded = dock}
+    elseif dock then before = {map = dock.map, x = dock.x, y = dock.y, boarded = dock}
+    else before = nil end
+    learn.loading = before and ("left map " .. before.map) or "left with no position"
+end
+local function currentContinent()
+    local mapID = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+    return mapID and continentOf(mapID), mapID
 end
 function learn.EnteringWorld(isLogin, isReload)
     local from = before
     before = nil
     if isLogin or isReload or not from or not GetTime then return end
-    if GetTime() - lastCast < 20 then return end
+    if GetTime() - lastCast < 20 then learn.loading = "after a cast (hearthstone/portal)" return end
     if (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) or (UnitOnTaxi and UnitOnTaxi("player")) then return end
     local inside, kind = false, nil
     if IsInInstance then inside, kind = IsInInstance() end
@@ -401,15 +417,18 @@ function learn.EnteringWorld(isLogin, isReload)
         end
         return
     end
-    local mapID, x, y = where()
-    if not mapID then return end
-    local a, b = continentOf(from.map), continentOf(mapID)
+    local a, b = continentOf(from.map), currentContinent()
+    learn.loading = ("from map %s (continent %s) to continent %s"):format(tostring(from.map), tostring(a), tostring(b))
     if a and b and a ~= b then
-        local there, here = mapName(mapID), mapName(from.map)
         local dock = from.boarded or from
-        if there and dock.map then learn.Portal("transport", dock.map, dock.x, dock.y, "To " .. there) end
-        -- Where you get off is learned when the ride stops.
-        if here then arriving = {name = "To " .. here, t = GetTime(), still = 0} end
+        local mapID = where()
+        if mapID and dock.map then
+            learn.Portal("transport", dock.map, dock.x, dock.y, "To " .. (mapName(mapID) or "?"))
+            dock = nil
+        end
+        -- Where you get off is learned when the ride stops (and, if you were
+        -- still at sea, where you got on is named after it then).
+        arriving = {name = "To " .. (mapName(from.map) or "?"), t = GetTime(), still = 0, dock = dock}
     end
     samples = {}
 end
