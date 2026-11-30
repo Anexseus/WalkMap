@@ -189,14 +189,6 @@ function learn.NearStaticEntrance(mapID, x, y)
     end
     return false
 end
--- A crossing ForeverDB.net already has (same zones, within about 6% of the map).
-function learn.NearStaticCrossing(fromMap, x, y, toMap)
-    local all = type(WalkMapForeverDB) == "table" and type(WalkMapForeverDB.crossings) == "table" and WalkMapForeverDB.crossings
-    for _, crossing in ipairs(all and all[fromMap] or {}) do
-        if crossing[3] == toMap and (crossing[1] - x) ^ 2 + (crossing[2] - y) ^ 2 < 36 then return true end
-    end
-    return false
-end
 
 -- A mailbox QuestieDB (not WalkMap) has within about 1.5% of the map.
 function learn.MailboxKnown(mapID, x, y)
@@ -412,7 +404,6 @@ local function zoneOf(mapID)
 end
 function learn.Crossing(fromMap, x, y, toMap, angle, shared)
     if type(WalkMapSettings) ~= "table" or not (fromMap and x and y and toMap and angle) then return false end
-    if learn.NearStaticCrossing(fromMap, x, y, toMap) then return false end
     WalkMapSettings.learnedCrossings = type(WalkMapSettings.learnedCrossings) == "table"
         and WalkMapSettings.learnedCrossings or {}
     local list = WalkMapSettings.learnedCrossings
@@ -431,6 +422,7 @@ function learn.Crossing(fromMap, x, y, toMap, angle, shared)
     return true
 end
 function learn.Crossed(before2, before, now)
+    if not learn.CrossingsOn() then return end
     local a, b = zoneOf(before.map), zoneOf(now.map)
     if not (a and b) or a.parentMapID ~= b.parentMapID then return end
     -- The way you went, on the map you left (map y grows downwards).
@@ -527,6 +519,21 @@ learn.sent, learn.heard = 0, 0
 function learn.SharingOn()
     return not (type(WalkMapCharacterSettings) == "table" and WalkMapCharacterSettings.shareLearned == false)
 end
+-- Zone crossings have their own switches (Settings > Map): learning is off
+-- unless turned on; sharing and receiving them are on once it is.
+local function charSetting(key, default)
+    local value = type(WalkMapCharacterSettings) == "table" and WalkMapCharacterSettings[key]
+    if value == nil then return default end
+    return value == true
+end
+function learn.CrossingsOn() return charSetting("zoneCrossings", false) end
+function learn.CrossingsShareOn() return learn.CrossingsOn() and charSetting("crossingShare", true) end
+function learn.CrossingsReceiveOn() return learn.CrossingsOn() and charSetting("crossingReceive", true) end
+-- May this message go out? Zone crossings ("C1") follow their own switch.
+function learn.MaySend(text)
+    if type(text) == "string" and text:sub(1, 3) == "C1;" then return learn.CrossingsShareOn() end
+    return learn.SharingOn()
+end
 local function secret(value) return issecretvalue and issecretvalue(value) or false end
 local function clean(text) return (tostring(text or ""):gsub("[|;]", ""):sub(1, 60)) end
 
@@ -546,7 +553,7 @@ local function pump(_, elapsed)
     local text = table.remove(queue, 1)
     if not text then sender:SetScript("OnUpdate", nil) return end
     wait = GAP
-    if not learn.SharingOn() then return end
+    if not learn.MaySend(text) then return end
     for _, channel in ipairs(channels()) do
         if C_ChatInfo and C_ChatInfo.SendAddonMessage then
             pcall(C_ChatInfo.SendAddonMessage, PREFIX, text, channel)
@@ -555,7 +562,7 @@ local function pump(_, elapsed)
     end
 end
 local function enqueue(text)
-    if not learn.SharingOn() or #queue >= 60 then return end
+    if not learn.MaySend(text) or #queue >= 60 then return end
     for _, waiting in ipairs(queue) do if waiting == text then return end end
     queue[#queue + 1] = text
     if sender then sender:SetScript("OnUpdate", pump) end
@@ -593,7 +600,10 @@ local function validPlace(map, x, y)
     return info ~= nil
 end
 function learn.Heard(text, channel, from)
-    if not learn.SharingOn() or secret(text) or secret(from) or type(text) ~= "string" then return end
+    if secret(text) or secret(from) or type(text) ~= "string" then return end
+    if text:sub(1, 3) == "C1;" then
+        if not learn.CrossingsReceiveOn() then return end
+    elseif not learn.SharingOn() then return end
     if channel ~= "GUILD" and channel ~= "PARTY" and channel ~= "RAID" then return end
     local me = UnitName and UnitName("player")
     if type(from) ~= "string" or (me and (from == me or from:match("^([^%-]+)") == me)) then return end
@@ -656,7 +666,6 @@ end
 -- After logging in, what you found yourself (not what others shared) goes
 -- out once more, slowly, for guildmates who were offline when you found it.
 function learn.ShareOwn()
-    if not learn.SharingOn() then return end
     local count = 0
     for id, npc in pairs(store() or {}) do
         if type(npc) == "table" and not npc.shared and npc.map and count < 20 then

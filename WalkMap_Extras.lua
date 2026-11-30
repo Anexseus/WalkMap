@@ -169,7 +169,12 @@ if settings.flightTimes == nil then settings.flightTimes = true end
 -- unless turned off.
 if settings.addonPins == nil then settings.addonPins = true end
 if settings.shareLearned == nil then settings.shareLearned = true end
-if settings.zoneCrossings == nil then settings.zoneCrossings = true end
+-- Zone crossings: learned arrows, off unless turned on; sharing and
+-- receiving them on once learning is (WalkMap_Learn.lua).
+-- 1.14.26-beta1 turned it on for everyone: start over, off.
+if settings.zoneCrossingsAsked ~= true then settings.zoneCrossings = false; settings.zoneCrossingsAsked = true end
+if settings.crossingShare == nil then settings.crossingShare = true end
+if settings.crossingReceive == nil then settings.crossingReceive = true end
 settings.rightClickUp = settings.rightClickUp == true
 -- Controller button hints at the top of the map; on unless turned off.
 if settings.controllerHints == nil then settings.controllerHints = true end
@@ -2079,7 +2084,9 @@ local function setOption(field, value)
     if field == "closeInCombat" and WalkMapCombat and WalkMapCombat.SettingChanged then
         WalkMapCombat.SettingChanged()
     end
-    if field == "zoneCrossings" and WalkMapCrossings then WalkMapCrossings.SettingChanged() end
+    if (field == "zoneCrossings" or field == "crossingReceive") and WalkMapCrossings then
+        WalkMapCrossings.SettingChanged()
+    end
     if field == "addonPins" and WalkMapAddonPins and WalkMapCore and WalkMapCore.CurrentMap then
         pcall(WalkMapAddonPins.Refresh, WalkMapCore.CurrentMap(), true)
     end
@@ -3494,7 +3501,11 @@ local settingsPages = {
         {"rightClickUp", nil, "Right-click goes a map level up", "Right-click a zone map to open the continent instead of setting a waypoint. Waypoints are then set with middle-click or Alt-click."},
         {"unexplored", nil, "Unexplored areas", "Show the parts of a zone you have not explored yet, dimmed in red."},
         {"flightTimes", nil, "Flight times", "On the flight master's map, each destination's tooltip says how long the flight takes, and a bar at the top of the screen shows the time left while you fly. Learned from your own flights and shared by all your characters, so a route shows its time after you have flown it once."},
-        {"zoneCrossings", nil, "Zone crossings", "An arrow on a zone map where a path leads into the next zone (hover it for the name) - from ForeverDB.net's paths, plus ones you, your guild or your group walk that it lacks. Click it (A in map control) to open that zone's map."},
+        {"zoneCrossings", nil, "Learn zone crossings", "WalkMap learns where you walk, ride or swim (not fly) into the next zone and puts an arrow there on the zone map, so the arrows sit on the natural paths. Hover it for the name, click it (A in map control) to open that zone's map. Drag it to move it, right-click hides it."},
+        {"crossingShare", nil, "Share zone crossings", "Arrows you learn are sent to guild and group members who use WalkMap. Only the place is sent, not who found it.",
+            when = function() return settings.zoneCrossings == true end},
+        {"crossingReceive", nil, "Receive zone crossings", "Arrows guild and group members learn are added to your map.",
+            when = function() return settings.zoneCrossings == true end},
         {"shareLearned", nil, "Share places you learn", "Innkeepers, vendors, trainers, flight masters and mailboxes WalkMap learns where QuestieDB has none are shared with guild and group members who use WalkMap, and theirs with you, and so are flight times. Only the place or time is sent, not who found it."},
         {"addonPins", nil, "Other addons' markers", "Markers other addons put on the game's world map, such as TomTom waypoints, also show on WalkMap's map. Point at one for that addon's tooltip. Questie's icons are left out, since WalkMap shows quests itself."},
         {"friendsOnMap", nil, "Friends on the map", "Online friends (and Battle.net friends in this game) by zone. The button left of the quest log button shows who is in the zone you are looking at; on the continent and world maps each zone gets a badge."},
