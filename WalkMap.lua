@@ -321,6 +321,43 @@ status:SetPoint(
     8
 )
 
+-- Player coordinates "x, y" are split around the middle of the footer: x to
+-- the left, y to the right, a gap between them (where the controller's focus
+-- hint sits), so they stay put whether or not the hint shows. Any other
+-- status text shows whole, as before.
+do
+    local left = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local right = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    left:SetPoint("BOTTOMRIGHT", frame, "BOTTOM", -20, 8)
+    right:SetPoint("BOTTOMLEFT", frame, "BOTTOM", 20, 8)
+    left:SetJustifyH("RIGHT")
+    right:SetJustifyH("LEFT")
+    left:Hide()
+    right:Hide()
+    local split = false
+    local function sync()
+        local shown = status:IsShown() and split
+        left:SetShown(shown)
+        right:SetShown(shown)
+        local alpha = status.walkmapRealAlpha or 1
+        left:SetAlpha(alpha)
+        right:SetAlpha(alpha)
+    end
+    hooksecurefunc(status, "SetText", function(_, text)
+        local x, y
+        if type(text) == "string" then x, y = text:match("^%s*(%-?[%d%.]+)%s*,%s*(%-?[%d%.]+)%s*$") end
+        split = x ~= nil
+        if split then left:SetText(x) right:SetText(y) end
+        -- The whole text stays (for tests and tooltips) but is not drawn.
+        status:SetTextColor(1, 1, 1, split and 0 or 1)
+        sync()
+    end)
+    hooksecurefunc(status, "SetAlpha", function(_, alpha) status.walkmapRealAlpha = alpha sync() end)
+    hooksecurefunc(status, "Show", sync)
+    hooksecurefunc(status, "Hide", sync)
+    status.walkmapCoordinates = {left, right}
+end
+
 
 -- =========================================================
 -- Resize grip

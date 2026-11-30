@@ -229,7 +229,17 @@ function Mock.new(options)
     env.IsShiftKeyDown = function() return false end
     env.IsControlKeyDown = function() return false end
     env.IsMouseButtonDown = function() return false end
-    env.hooksecurefunc = function() end
+    -- Hooks on an object's method run after it; global-name hooks are ignored.
+    env.hooksecurefunc = function(target, name, fn)
+        if type(target) ~= "table" or type(name) ~= "string" or type(fn) ~= "function" then return end
+        local original = target[name]
+        if type(original) ~= "function" then return end
+        target[name] = function(...)
+            local results = {original(...)}
+            fn(...)
+            return unpack(results)
+        end
+    end
     env.GetQuestDifficultyColor = function() return {r = 1, g = 0.82, b = 0} end
     env.SlashCmdList = {}
     env.tinsert, env.tremove, env.wipe = table.insert, table.remove, function(t)

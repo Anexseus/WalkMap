@@ -845,7 +845,7 @@ end
 -- game asks that window to show a hint (the bags show the game's button
 -- icon). The map shows its own round icon, drawn for each of WalkMap's four
 -- looks (Media/Icon/focus_<look>.tga): on the middle of the window's outer
--- bottom edge, half past it, above the frame. The coordinates move just left.
+-- bottom edge, half past it, above the frame, between the two coordinates.
 local function createFocusHint()
     if not owner or owner.ShowFocusJumpHint then return end
     local hint = CreateFrame("Frame", nil, owner)
@@ -860,16 +860,9 @@ local function createFocusHint()
     local look = WalkMapUI and WalkMapUI.Look and WalkMapUI.Look() or "classic"
     icon:SetTexture("Interface\\AddOns\\WalkMap\\Media\\Icon\\focus_" .. look)
     hint:Hide()
-    local status = callbacks and callbacks.Status
-    local function moveStatus(aside)
-        if not status then return end
-        status:ClearAllPoints()
-        if aside then status:SetPoint("BOTTOMRIGHT", owner, "BOTTOM", -20, 8)
-        else status:SetPoint("BOTTOM", owner, "BOTTOM", 0, 8) end
-    end
     owner.walkmapFocusHint = hint
-    owner.ShowFocusJumpHint = function() hint:Show() moveStatus(true) end
-    owner.HideFocusJumpHint = function() hint:Hide() moveStatus(false) end
+    owner.ShowFocusJumpHint = function() hint:Show() end
+    owner.HideFocusJumpHint = function() hint:Hide() end
 end
 
 function native.Init(frame, handlers, ignore, firstButton, controlsButton)

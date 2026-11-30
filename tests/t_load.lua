@@ -428,4 +428,14 @@ return {
         core.frame:HideFocusJumpHint()
         Mock.ok(not hint:IsShown(), "hidden")
     end},
+    {"the player's coordinates are split around the middle; other status text is whole", function(Mock)
+        local env = boot(Mock)
+        local status = env.WalkMapCore.status
+        local left, right = status.walkmapCoordinates[1], status.walkmapCoordinates[2]
+        status:SetText("27.6, 77.7")
+        Mock.eq(left:GetText() .. "|" .. right:GetText(), "27.6|77.7", "split")
+        Mock.ok(left:IsShown() and right:IsShown(), "both shown")
+        status:SetText("Position unavailable.")
+        Mock.ok(not left:IsShown() and not right:IsShown(), "whole text instead")
+    end},
 }
