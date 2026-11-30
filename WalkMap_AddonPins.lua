@@ -134,7 +134,7 @@ end
 local function makePin(index, canvas)
     local pin = pool[index]
     if pin then return pin end
-    pin = CreateFrame("Frame", nil, canvas)
+    pin = WalkMapProfile.CreateFrame("Frame", nil, canvas)
     pin:SetFrameLevel((canvas:GetFrameLevel() or 1) + 2)
     pin:EnableMouse(true)
     if pin.EnableGamePadButton then pin:EnableGamePadButton(false) end

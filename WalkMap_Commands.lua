@@ -26,7 +26,7 @@ local previous = {}
 
 
 local keyButton =
-    CreateFrame(
+    WalkMapProfile.CreateFrame(
         "Button",
         "WalkMapKeyboardToggle",
         UIParent,
@@ -64,7 +64,7 @@ local clickAction =
 -- =========================================================
 
 local capture =
-    CreateFrame(
+    WalkMapProfile.CreateFrame(
         "Frame",
         nil,
         UIParent
@@ -488,6 +488,11 @@ SlashCmdList.WALKMAP =
             else
                 WalkMapExtras.ShowNews()
             end
+
+        elseif command == "cpu" then
+
+            -- /walkmap cpu [seconds]: what in WalkMap uses the CPU.
+            WalkMapProfile.Run(tonumber(key) or 15, function(text) say(text) end)
 
         elseif command == "debug" then
 

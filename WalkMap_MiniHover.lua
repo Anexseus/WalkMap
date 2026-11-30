@@ -188,7 +188,7 @@ local function check()
     if found ~= shown and now - movedAt > 3 then hide() return end
     show(found, x, y)
 end
-local driver = CreateFrame("Frame", nil, UIParent)
+local driver = WalkMapProfile.CreateFrame("Frame", nil, UIParent)
 driver:SetScript("OnUpdate", function(_, delta)
     elapsed = elapsed + (delta or 0)
     if elapsed < 0.08 then return end

@@ -20,7 +20,7 @@ local saveLayout
 -- =========================================================
 
 -- Protected only while the game's gamepad UI is on (WalkMap_Combat.lua).
-local frame = CreateFrame(
+local frame = WalkMapProfile.CreateFrame(
     "Frame",
     "WalkMapOverlay",
     UIParent,
@@ -99,7 +99,7 @@ title:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -125, -7)
 title:SetHeight(14)
 title:SetJustifyH("CENTER")
 title:SetWordWrap(false)
-local mapPickerButton = CreateFrame("Button", nil, frame)
+local mapPickerButton = WalkMapProfile.CreateFrame("Button", nil, frame)
 mapPickerButton:SetPoint("TOPLEFT", frame, "TOPLEFT", 110, -4)
 mapPickerButton:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -125, -4)
 mapPickerButton:SetHeight(20)
@@ -150,7 +150,7 @@ mapPickerButton:SetScript("OnLeave", function() if GameTooltip then GameTooltip:
 -- =========================================================
 
 local titleBar =
-    CreateFrame(
+    WalkMapProfile.CreateFrame(
         "Frame",
         nil,
         frame
@@ -178,7 +178,7 @@ mapPickerButton:SetFrameLevel(titleBar:GetFrameLevel() + 2)
 
 -- WalkMap's pin icon in the top-left corner, in the colours of the look.
 do
-    local badge = CreateFrame("Frame", nil, frame)
+    local badge = WalkMapProfile.CreateFrame("Frame", nil, frame)
     local look = WalkMapUI and WalkMapUI.Look and WalkMapUI.Look() or "classic"
     badge:SetSize(18, 18)
     -- The game's own frame (Classic) has a wider border than WalkMap's skins.
@@ -234,7 +234,7 @@ WalkMapUI.DragEdges(frameSkin[1], startMove, stopMove)
 -- =========================================================
 
 local closeButton =
-    CreateFrame(
+    WalkMapProfile.CreateFrame(
         "Button",
         nil,
         frame,
@@ -274,7 +274,7 @@ closeButton:HookScript(
 -- Canvas
 -- =========================================================
 
-local viewport = CreateFrame("Frame", nil, frame)
+local viewport = WalkMapProfile.CreateFrame("Frame", nil, frame)
 viewport:SetPoint("TOP", frame, "TOP", 0, -UI_LAYOUT.mapTop)
 viewport:SetSize(DEFAULT_WIDTH - HORIZONTAL_PADDING,
     DEFAULT_HEIGHT - VERTICAL_PADDING)
@@ -282,7 +282,7 @@ if viewport.SetClipsChildren then viewport:SetClipsChildren(true) end
 viewport:EnableMouse(true)
 
 local canvas =
-    CreateFrame(
+    WalkMapProfile.CreateFrame(
         "Frame",
         nil,
         viewport
@@ -328,7 +328,7 @@ status:SetPoint(
 -- =========================================================
 
 local resizeGrip =
-    CreateFrame(
+    WalkMapProfile.CreateFrame(
         "Button",
         nil,
         frame
@@ -363,7 +363,7 @@ resizeGrip:GetPushedTexture():SetVertexColor(0.9, 0.72, 0.42)
 -- =========================================================
 
 local playerLayer =
-    CreateFrame(
+    WalkMapProfile.CreateFrame(
         "Frame",
         nil,
         canvas
@@ -452,7 +452,7 @@ end
 -- =========================================================
 
 local partyLayer =
-    CreateFrame(
+    WalkMapProfile.CreateFrame(
         "Frame",
         nil,
         canvas
@@ -757,7 +757,7 @@ local function refreshQuestAreas(
                 for index, id in ipairs(ids) do
                     local blob = questAreas[index]
                     if not blob then
-                        blob = CreateFrame("QuestPOIFrame", nil, canvas)
+                        blob = WalkMapProfile.CreateFrame("QuestPOIFrame", nil, canvas)
                         blob:SetPoint("TOPLEFT", canvas, "TOPLEFT", 0, 0)
                         blob:SetSize(canvas:GetWidth(), canvas:GetHeight())
                         blob:SetFrameLevel(canvas:GetFrameLevel() + 1)
@@ -1223,7 +1223,7 @@ end
 -- Patrol routes (QuestieDB NPC waypoints) for the focused quest's NPCs.
 local hidePatrols, drawPatrols
 do
-local patrolLayer = CreateFrame("Frame", nil, canvas)
+local patrolLayer = WalkMapProfile.CreateFrame("Frame", nil, canvas)
 patrolLayer:SetAllPoints(canvas)
 patrolLayer:SetFrameLevel(canvas:GetFrameLevel() + 3)
 patrolLayer:EnableMouse(false)
@@ -1514,7 +1514,7 @@ local function refreshObjectivePins(mapID, mapQuests, activeQuestID)
     for index, group in ipairs(groups) do
         local pin = objectivePins[index]
         if not pin then
-            pin = CreateFrame("Frame", nil, canvas)
+            pin = WalkMapProfile.CreateFrame("Frame", nil, canvas)
             pin:SetFrameLevel(canvas:GetFrameLevel() + 4)
             pin:EnableMouse(true)
             pin.icon = pin:CreateTexture(nil, "ARTWORK")
@@ -1742,7 +1742,7 @@ local function refreshQuests(
             if not pin then
 
                 pin =
-                    CreateFrame(
+                    WalkMapProfile.CreateFrame(
                         "Frame",
                         nil,
                         canvas
@@ -2268,7 +2268,7 @@ local function createPartyPin(
 )
 
     local pin =
-        CreateFrame(
+        WalkMapProfile.CreateFrame(
             "Frame",
             nil,
             partyLayer
@@ -2809,7 +2809,7 @@ viewport:SetScript("OnMouseWheel", function(_, delta)
 end)
 
 -- Small, always visible status for the separate QuestieDB addon.
-local dbBadge = CreateFrame("Button", nil, frame)
+local dbBadge = WalkMapProfile.CreateFrame("Button", nil, frame)
 dbBadge:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -36, -2)
 dbBadge:SetSize(79, 18)
 dbBadge:SetFrameLevel(titleBar:GetFrameLevel() + 3)
@@ -2944,7 +2944,7 @@ viewport:SetScript("OnUpdate", function()
 end)
 
 local function makeZoomButton(label, right, tooltip, detail, tint)
-    local button = CreateFrame("Button", nil, frame)
+    local button = WalkMapProfile.CreateFrame("Button", nil, frame)
     button:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", right, UI_LAYOUT.footerButtonBottom)
     button:SetSize(25, 20)
     button:EnableMouse(true)
@@ -3031,7 +3031,7 @@ miniZoomInButton:SetScript("OnClick", function() clickMiniZoom(1) end)
 miniZoomOutButton:SetScript("OnClick", function() clickMiniZoom(-1) end)
 updateZoomLabels()
 
-centerButton = CreateFrame("Button", nil, frame)
+centerButton = WalkMapProfile.CreateFrame("Button", nil, frame)
 centerButton:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -37, UI_LAYOUT.footerButtonBottom)
 centerButton:SetSize(53, 20)
 centerButton:EnableMouse(true)
@@ -3490,7 +3490,7 @@ local function readPlayerPosition(mapID)
     return mapX, mapY
 end
 
-local nearestBadge = CreateFrame("Frame", nil, frame)
+local nearestBadge = WalkMapProfile.CreateFrame("Frame", nil, frame)
 nearestBadge:SetSize(325, 23)
 nearestBadge:SetPoint("BOTTOMLEFT", viewport, "BOTTOMLEFT", 7, 7)
 nearestBadge:EnableMouse(false)
@@ -3509,7 +3509,7 @@ local nextNearestAt, nearestQuest, nearestZone = 0, nil, nil
 -- in map control (A) or Alt-click on the map; right-click the star to clear.
 -- =========================================================
 local WAYPOINT_ART = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1"
-local waypointPin = CreateFrame("Frame", nil, canvas)
+local waypointPin = WalkMapProfile.CreateFrame("Frame", nil, canvas)
 local miniWaypoints
 waypointPin:SetSize(22, 22)
 waypointPin:SetFrameLevel(canvas:GetFrameLevel() + 5)
@@ -3729,7 +3729,7 @@ end
 
 -- Corpse pin on the big map (all maps the game can place it on).
 do
-local corpsePin = CreateFrame("Frame", nil, canvas)
+local corpsePin = WalkMapProfile.CreateFrame("Frame", nil, canvas)
 corpsePin:SetSize(22, 22)
 corpsePin:SetFrameLevel(canvas:GetFrameLevel() + 6)
 corpsePin:EnableMouse(true)
@@ -3828,7 +3828,7 @@ WalkMapPinHighlight = {}
 local highlight = WalkMapPinHighlight
 local highlightID, phase = nil, 0
 local RING = "Interface\\CHARACTERFRAME\\TempPortraitAlphaMask"
-local driver = CreateFrame("Frame", nil, frame)
+local driver = WalkMapProfile.CreateFrame("Frame", nil, frame)
 driver:Hide()
 local function relevant(pin)
     if pin.questID == highlightID then return true end
@@ -3888,14 +3888,14 @@ end
 -- Map control crosshair with the coordinates under it.
 local crosshair
 do
-crosshair = CreateFrame("Frame", nil, viewport)
+crosshair = WalkMapProfile.CreateFrame("Frame", nil, viewport)
 crosshair:SetAllPoints(viewport)
 crosshair:SetFrameLevel(viewport:GetFrameLevel() + 30)
 crosshair:EnableMouse(false)
 -- The cross itself sits on a 1 px mark that can leave the middle of the
 -- view: when the map cannot scroll any further (zoomed all the way out, or
 -- at an edge), the D-pad moves the cross instead of the map.
-local mark = CreateFrame("Frame", nil, crosshair)
+local mark = WalkMapProfile.CreateFrame("Frame", nil, crosshair)
 mark:SetSize(1, 1)
 mark:SetPoint("CENTER", crosshair, "CENTER", 0, 0)
 crosshair.walkmapX, crosshair.walkmapY = 0, 0
@@ -4364,15 +4364,15 @@ local function liveMiniScene()
     local id = WalkMapMaps.CurrentZone()
     if not WalkMapMaps.Selected() or id == currentMap then return end
     if not liveMini then
-        local hidden = CreateFrame("Frame", nil, UIParent)
+        local hidden = WalkMapProfile.CreateFrame("Frame", nil, UIParent)
         hidden:EnableMouse(false)
         hidden:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 0, 0)
         hidden:Hide()
         liveMini = {canvas = hidden, tiles = {}, explored = {}, quests = {}, objectives = {},
             miniObjectives = {}, areas = {}, party = {}, empty = {}, nextAt = 0}
-        liveMini.partyLayer = CreateFrame("Frame", nil, hidden)
+        liveMini.partyLayer = WalkMapProfile.CreateFrame("Frame", nil, hidden)
         liveMini.partyLayer:SetAllPoints(hidden)
-        liveMini.dot = CreateFrame("Frame", nil, hidden)
+        liveMini.dot = WalkMapProfile.CreateFrame("Frame", nil, hidden)
     end
     local scene, now = liveMini, GetTime()
     if scene.map ~= id or not scene.files then
@@ -4507,7 +4507,7 @@ WalkMapLocale.Static(padHint, "D-pad: navigate   A: choose   X: pan   Y: pins   
 padHint:SetTextColor(1, 0.82, 0.35)
 padHint:Hide()
 
-resumeButton = CreateFrame("Button", nil, frame)
+resumeButton = WalkMapProfile.CreateFrame("Button", nil, frame)
 resumeButton:SetPoint("BOTTOM", frame, "BOTTOM", 0, UI_LAYOUT.footerButtonBottom)
 resumeButton:SetSize(175, 19)
 resumeButton:EnableMouse(true)
@@ -4584,7 +4584,7 @@ end
 -- Browse visible map markers with Y, without creating focus textures for
 -- every pin. The one outline follows the currently selected marker.
 local padPinMode, padPinIndex, selectedPin = false, 0, nil
-local pinOutline = CreateFrame("Frame", nil, canvas)
+local pinOutline = WalkMapProfile.CreateFrame("Frame", nil, canvas)
 pinOutline:SetFrameLevel(canvas:GetFrameLevel() + 6)
 pinOutline:EnableMouse(false)
 for _, side in ipairs({"TOP", "BOTTOM", "LEFT", "RIGHT"}) do
@@ -4674,7 +4674,7 @@ end
 -- crosshair in map control) shows which quests it belongs to. Markers come
 -- first: nothing is shown while the pointer or the cross is on a marker.
 do
-    local tip = CreateFrame("Frame", nil, canvas)
+    local tip = WalkMapProfile.CreateFrame("Frame", nil, canvas)
     tip:SetSize(1, 1)
     local shownKey, wait = nil, 0
     local function hideTip()
@@ -4957,7 +4957,7 @@ do
     local DEAD, PAN_SPEED = 0.2, 10          -- steps per second at full push
     local ZOOM_FIRST, ZOOM_SLOW, ZOOM_FAST = 0.6, 0.55, 0.18
     local sticks = {}                        -- name -> {x, y, at}
-    local catcher = CreateFrame("Frame", nil, frame)
+    local catcher = WalkMapProfile.CreateFrame("Frame", nil, frame)
     catcher:SetAllPoints(viewport)
     catcher:EnableMouse(false)
     if catcher.EnableKeyboard then catcher:EnableKeyboard(false) end
@@ -5125,7 +5125,7 @@ resumeButton:SetScript("OnClick", function()
     updatePadMode()
 end)
 -- Keep the persistent controller choice visible without opening View options.
-padToggle = CreateFrame("CheckButton", nil, frame)
+padToggle = WalkMapProfile.CreateFrame("CheckButton", nil, frame)
 -- Right of WalkMap's icon (further in on the Classic frame, as the icon).
 padToggle:SetPoint("TOPLEFT", frame, "TOPLEFT",
     (WalkMapUI and WalkMapUI.Look and WalkMapUI.Look() == "classic") and 33 or 27, -5)

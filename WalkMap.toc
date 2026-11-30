@@ -11,6 +11,7 @@
 ## LoadSavedVariablesFirst: 1
 ## SavedVariables: WalkMapSettings
 ## SavedVariablesPerCharacter: WalkMapCharacterSettings
+WalkMap_Profile.lua
 WalkMap_Locale.lua
 WalkMap_Locale_deDE.lua
 WalkMap_Locale_frFR.lua

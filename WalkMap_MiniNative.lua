@@ -5,7 +5,7 @@
 local source = WalkMapMiniSource
 if not source or not WalkMapExtras then return end
 
-local layer = CreateFrame("Frame", "WalkMapNativeMarkers", UIParent)
+local layer = WalkMapProfile.CreateFrame("Frame", "WalkMapNativeMarkers", UIParent)
 layer:EnableMouse(false)
 layer:EnableKeyboard(false)
 layer:SetFrameStrata("HIGH")
@@ -34,7 +34,7 @@ local liveShape
 -- all-or-nothing alpha for its own minimap areas, so in Focused mode WalkMap
 -- hides those and draws the focused quest with the game's QuestPOIFrame,
 -- clipped to the square. A round minimap cannot be clipped round.
-local areaClip = CreateFrame("Frame", nil, UIParent)
+local areaClip = WalkMapProfile.CreateFrame("Frame", nil, UIParent)
 areaClip:SetFrameStrata("HIGH")
 areaClip:SetFrameLevel(2)
 areaClip:EnableMouse(false)
@@ -211,7 +211,7 @@ end
 -- Some clients expose SetMaskTexture but no getter. Observe later game/addon
 -- changes and use the game's portrait circle for the otherwise unknown case.
 if _G.Minimap then watchMask(_G.Minimap) end
-local liveBorder = CreateFrame("Frame", nil, layer)
+local liveBorder = WalkMapProfile.CreateFrame("Frame", nil, layer)
 liveBorder:SetAllPoints(layer)
 liveBorder:EnableMouse(false)
 for _, side in ipairs({"TOP", "BOTTOM", "LEFT", "RIGHT"}) do
@@ -236,7 +236,7 @@ liveBorder:Hide()
 -- The metal frame (newer looks); kept in step with liveBorder below.
 local liveFrame
 if WalkMapUI and WalkMapUI.Look() ~= "classic" and _G.Minimap then
-    local holder = CreateFrame("Frame", nil, UIParent)
+    local holder = WalkMapProfile.CreateFrame("Frame", nil, UIParent)
     liveFrame = holder
     source.walkmapLiveFrame = holder
     holder:SetAllPoints(liveBorder)
@@ -1046,7 +1046,7 @@ local function refreshMarkers(original)
             local mapH = math.abs(mapYWorldX * factorY)
             if mapW < 1 or mapH < 1 or mapW > 40000 or mapH > 40000 then hideFocusArea() return end
             if not focusBlob then
-                focusBlob = CreateFrame("QuestPOIFrame", nil, areaClip)
+                focusBlob = WalkMapProfile.CreateFrame("QuestPOIFrame", nil, areaClip)
                 focusBlob:EnableMouse(false)
                 if focusBlob.EnableGamePadButton then focusBlob:EnableGamePadButton(false) end
                 focusBlob:SetFillTexture("Interface\\WorldMap\\UI-QuestBlob-Inside")
@@ -1115,7 +1115,7 @@ local function refreshMarkers(original)
     end
 end
 
-local driver = CreateFrame("Frame", nil, UIParent)
+local driver = WalkMapProfile.CreateFrame("Frame", nil, UIParent)
 local elapsed, layoutElapsed = 0, 0
 driver:SetScript("OnUpdate", function(_, delta)
     layoutTick = layoutTick + 1

@@ -42,7 +42,7 @@ local scanTip
 local function title()
     if not CreateFrame then return "" end
     if not scanTip then
-        scanTip = CreateFrame("GameTooltip", "WalkMapLearnTip", nil, "GameTooltipTemplate")
+        scanTip = WalkMapProfile.CreateFrame("GameTooltip", "WalkMapLearnTip", nil, "GameTooltipTemplate")
     end
     scanTip:SetOwner(WorldFrame or UIParent, "ANCHOR_NONE")
     scanTip:ClearLines()
@@ -549,7 +549,7 @@ local function channels()
 end
 
 local queue, wait = {}, 0
-local sender = CreateFrame and CreateFrame("Frame") or nil
+local sender = CreateFrame and WalkMapProfile.CreateFrame("Frame") or nil
 local function pump(_, elapsed)
     wait = wait - (elapsed or 0)
     if wait > 0 then return end
@@ -699,7 +699,7 @@ function learn.ShareOwn()
 end
 
 if CreateFrame then
-    local watcher = CreateFrame("Frame")
+    local watcher = WalkMapProfile.CreateFrame("Frame")
     for event in pairs(EVENTS) do pcall(watcher.RegisterEvent, watcher, event) end
     pcall(watcher.RegisterEvent, watcher, "MAIL_SHOW")
     for _, event in ipairs({"PLAYER_LEAVING_WORLD", "PLAYER_ENTERING_WORLD", "UNIT_SPELLCAST_START",

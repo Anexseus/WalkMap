@@ -162,7 +162,7 @@ local function entryEnabled(entry)
 end
 
 local function buildArt()
-    art = CreateFrame("Frame", nil, wheel)
+    art = WalkMapProfile.CreateFrame("Frame", nil, wheel)
     art:SetSize(400, 590)
     art:SetPoint("CENTER", UIParent, "CENTER", 312, 0)
     art:SetFrameStrata("DIALOG")
@@ -367,21 +367,21 @@ local TOGGLE_SNIPPET = [[
 
 local function build()
     assert(RegisterStateDriver and SecureHandlerWrapScript, "secure APIs unavailable")
-    wheel = CreateFrame("Frame", "WalkMapCombatWheel", UIParent, "SecureHandlerStateTemplate")
+    wheel = WalkMapProfile.CreateFrame("Frame", "WalkMapCombatWheel", UIParent, "SecureHandlerStateTemplate")
     wheel:SetSize(400, 590)
     wheel:SetPoint("CENTER", UIParent, "CENTER", 312, 0)
     wheel:SetFrameStrata("DIALOG")
     wheel:EnableMouse(false)
     wheel:Hide()
 
-    pick = CreateFrame("Button", "WalkMapCombatWheelPick", UIParent, "SecureActionButtonTemplate")
+    pick = WalkMapProfile.CreateFrame("Button", "WalkMapCombatWheelPick", UIParent, "SecureActionButtonTemplate")
     pick:RegisterForClicks("AnyUp", "AnyDown")
     pick:SetAttribute("*type*", "macro")
     pick:SetAttribute("useOnKeyDown", false)
     pick:Hide()
     SecureHandlerWrapScript(pick, "OnClick", wheel, PICK_SNIPPET)
 
-    close = CreateFrame("Button", "WalkMapCombatWheelClose", UIParent, "SecureHandlerClickTemplate")
+    close = WalkMapProfile.CreateFrame("Button", "WalkMapCombatWheelClose", UIParent, "SecureHandlerClickTemplate")
     close:RegisterForClicks("AnyDown")
     close:SetFrameRef("wheel", wheel)
     close:SetAttribute("_onclick", [[
@@ -391,7 +391,7 @@ local function build()
     ]])
     close:Hide()
 
-    toggle = CreateFrame("Button", "WalkMapCombatWheelToggle", UIParent, "SecureHandlerClickTemplate")
+    toggle = WalkMapProfile.CreateFrame("Button", "WalkMapCombatWheelToggle", UIParent, "SecureHandlerClickTemplate")
     toggle:RegisterForClicks("AnyDown")
     toggle:SetFrameRef("wheel", wheel)
     toggle:SetFrameRef("pick", pick)
@@ -399,7 +399,7 @@ local function build()
     toggle:SetAttribute("_onclick", TOGGLE_SNIPPET)
     toggle:Hide()
 
-    header = CreateFrame("Frame", "WalkMapCombatWheelBindings", UIParent, "SecureHandlerStateTemplate")
+    header = WalkMapProfile.CreateFrame("Frame", "WalkMapCombatWheelBindings", UIParent, "SecureHandlerStateTemplate")
     header:SetFrameRef("wheel", wheel)
     header:SetFrameRef("toggle", toggle)
     header:SetAttribute("_onstate-combat", [[
@@ -430,7 +430,7 @@ function cw.Status()
         .. "; stick " .. stickIndex .. "; opened " .. opened .. " time(s)"
 end
 
-local driver = CreateFrame("Frame")
+local driver = WalkMapProfile.CreateFrame("Frame")
 for _, event in ipairs({"PLAYER_LOGIN", "UPDATE_BINDINGS", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD",
     "ZONE_CHANGED_NEW_AREA"}) do driver:RegisterEvent(event) end
 driver:SetScript("OnEvent", function(_, event)

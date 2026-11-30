@@ -69,7 +69,7 @@ local stepLabel, titleText, bodyText, backButton, nextButton, skipButton, noteTe
 local function L(text) return WalkMapL(text) end
 
 local function makeButton(parent, width, height)
-    local button = CreateFrame("Button", nil, parent)
+    local button = WalkMapProfile.CreateFrame("Button", nil, parent)
     button:SetSize(width, height)
     button:EnableMouse(true)
     extras.StyleButton(button)
@@ -121,7 +121,7 @@ local function card(index)
     -- are made for short buttons and stretch badly on a tall card). The
     -- edge lights up under the mouse or the controller, and stays bright
     -- with a warm tint on the chosen card.
-    local c = CreateFrame("Button", nil, panel)
+    local c = WalkMapProfile.CreateFrame("Button", nil, panel)
     framed(c)
     c.image = c:CreateTexture(nil, "ARTWORK")
     c.image:SetPoint("TOP", c, "TOP", 0, -8)
@@ -141,7 +141,7 @@ end
 
 local function line(index)
     if lines[index] then return lines[index] end
-    local l = CreateFrame("Button", nil, panel)
+    local l = WalkMapProfile.CreateFrame("Button", nil, panel)
     l:SetSize(600, 40)
     framed(l)
     l.label = l:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -180,7 +180,7 @@ end
 local function create()
     if panel then return panel end
     local owner = WalkMapCore and WalkMapCore.frame or UIParent
-    panel = CreateFrame("Frame", "WalkMapSetupFrame", owner)
+    panel = WalkMapProfile.CreateFrame("Frame", "WalkMapSetupFrame", owner)
     panel:SetSize(700, 500)
     panel:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
     panel:SetFrameStrata("TOOLTIP")

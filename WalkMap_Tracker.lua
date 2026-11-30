@@ -17,7 +17,7 @@ if not WalkMapExtras then return end
 local opts = WalkMapExtras.TrackerOptions and WalkMapExtras.TrackerOptions()
     or {font = 1, background = true, backgroundAlpha = 0.3, max = 12, width = 250, objectives = true, scope = "zone"}
 local WIDTH = opts.width
-local frame = CreateFrame("Frame", "WalkMapZoneTracker", UIParent)
+local frame = WalkMapProfile.CreateFrame("Frame", "WalkMapZoneTracker", UIParent)
 frame:SetSize(WIDTH, 40)
 frame:SetFrameStrata("LOW")
 frame:SetClampedToScreen(true)
@@ -128,7 +128,7 @@ end
 paintBacking()
 
 -- Moving: Alt + left-drag on the header area; Alt + right-click resets.
-local grip = CreateFrame("Button", nil, frame)
+local grip = WalkMapProfile.CreateFrame("Button", nil, frame)
 grip:SetPoint("TOPLEFT", frame, "TOPLEFT", -6, 4)
 grip:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 6, 4)
 grip:SetHeight(22)
@@ -205,7 +205,7 @@ tracker.RoomLimit = roomLimit
 -- WalkMap only listens for EventRegistry's "EditMode.Enter"/"EditMode.Exit"
 -- (the game runs those callbacks through secureexecuterange); it never
 -- touches the Edit Mode frames themselves.
-local editBox = CreateFrame("Button", nil, frame)
+local editBox = WalkMapProfile.CreateFrame("Button", nil, frame)
 editBox:SetPoint("TOPLEFT", frame, "TOPLEFT", -6, 6)
 editBox:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 6, -6)
 editBox:SetFrameLevel((frame:GetFrameLevel() or 1) + 30)
@@ -231,7 +231,7 @@ do
     tag:SetPoint("BOTTOMLEFT", editBox, "TOPLEFT", 2, 2)
     WalkMapLocale.Static(tag, "WalkMap quest tracker")
 end
-local corner = CreateFrame("Button", nil, editBox)
+local corner = WalkMapProfile.CreateFrame("Button", nil, editBox)
 corner:SetSize(18, 18)
 corner:SetPoint("BOTTOMRIGHT", editBox, "BOTTOMRIGHT", -2, 2)
 corner:SetFrameLevel((editBox:GetFrameLevel() or 1) + 2)
@@ -336,7 +336,7 @@ local blocks = {}
 local function blockFor(i)
     local block = blocks[i]
     if block then return block end
-    block = CreateFrame("Button", nil, frame)
+    block = WalkMapProfile.CreateFrame("Button", nil, frame)
     block:SetWidth(WIDTH)
     block:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     block.title = block:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -774,7 +774,7 @@ local QUEST_EVENTS = {QUEST_ACCEPTED = true, QUEST_REMOVED = true, QUEST_TURNED_
     QUEST_LOG_UPDATE = true, UNIT_QUEST_LOG_CHANGED = true, QUEST_WATCH_LIST_CHANGED = true,
     QUEST_COMPLETE = true, QUEST_FINISHED = true}
 function tracker.Refresh() dirty = true end
-local events = CreateFrame("Frame")
+local events = WalkMapProfile.CreateFrame("Frame")
 for _, event in ipairs({"PLAYER_ENTERING_WORLD", "QUEST_LOG_UPDATE", "QUEST_WATCH_LIST_CHANGED",
     "ZONE_CHANGED", "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED_INDOORS", "UNIT_QUEST_LOG_CHANGED",
     "PLAYER_LEVEL_UP", "PLAYER_REGEN_ENABLED", "QUEST_ACCEPTED",

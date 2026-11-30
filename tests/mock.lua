@@ -229,6 +229,11 @@ function Mock.new(options)
     env.IsShiftKeyDown = function() return false end
     env.IsControlKeyDown = function() return false end
     env.IsMouseButtonDown = function() return false end
+    -- The game's debugstack(start, top, bottom): the call stack from `start`.
+    env.debugstack = function(start)
+        local text = debug.traceback("", (start or 1) + 1)
+        return (text:gsub("^%s*stack traceback:%s*", ""))
+    end
     -- Hooks on an object's method run after it; global-name hooks are ignored.
     env.hooksecurefunc = function(target, name, fn)
         if type(target) ~= "table" or type(name) ~= "string" or type(fn) ~= "function" then return end
@@ -346,7 +351,11 @@ function Mock.new(options)
     -- Run one addon file (path relative to the addon folder) inside env.
     function env.load(file)
         -- Every module shows text through WalkMapL (WalkMap_Locale.lua).
-        if not rawget(env, "WalkMapL") and not file:find("^WalkMap_Locale") then
+        if not rawget(env, "WalkMapProfile") and not env.__profileLoaded and file ~= "WalkMap_Profile.lua" then
+            env.__profileLoaded = true
+            env.load("WalkMap_Profile.lua")
+        end
+        if not rawget(env, "WalkMapL") and not file:find("^WalkMap_Locale") and file ~= "WalkMap_Profile.lua" then
             env.load("WalkMap_Locale.lua")
             env.load("WalkMap_Locale_deDE.lua")
             env.load("WalkMap_Locale_frFR.lua")

@@ -182,7 +182,7 @@ end
 -- Sending: one message every SEND_GAP; a newer one per target replaces it
 -- =========================================================
 local outbox, order = {}, {}
-local sender = CreateFrame("Frame")
+local sender = WalkMapProfile.CreateFrame("Frame")
 sender:Hide()
 local wait = 0
 sender:SetScript("OnUpdate", function(self, elapsed)
@@ -477,7 +477,7 @@ local function pin(pool, index, size)
     local canvas = WalkMapCore and WalkMapCore.canvas
     local p = pool[index]
     if not p then
-        p = CreateFrame("Frame", nil, canvas)
+        p = WalkMapProfile.CreateFrame("Frame", nil, canvas)
         p:SetFrameLevel((canvas:GetFrameLevel() or 1) + 4)
         p:EnableMouse(true)
         if p.EnableGamePadButton then p:EnableGamePadButton(false) end
@@ -734,7 +734,7 @@ end
 function friendsMod.Tab()
     if tab or not (WalkMapCore and WalkMapCore.frame) then return tab end
     local owner = WalkMapCore.frame
-    tab = CreateFrame("Button", "WalkMapFriendsTab", owner)
+    tab = WalkMapProfile.CreateFrame("Button", "WalkMapFriendsTab", owner)
     tab:SetFrameLevel(owner:GetFrameLevel() + 4)
     tab:EnableMouse(true)
     WalkMapExtras.StyleButton(tab)
@@ -851,7 +851,7 @@ friendsMod.Live, friendsMod.Roster, friendsMod.Known = live, roster, known
 -- =========================================================
 -- Events
 -- =========================================================
-local events = CreateFrame("Frame")
+local events = WalkMapProfile.CreateFrame("Frame")
 for _, event in ipairs({"PLAYER_LOGIN", "GUILD_ROSTER_UPDATE", "FRIENDLIST_UPDATE",
     "BN_FRIEND_INFO_CHANGED", "BN_FRIEND_ACCOUNT_ONLINE", "BN_FRIEND_ACCOUNT_OFFLINE",
     "CHAT_MSG_ADDON", "BN_CHAT_MSG_ADDON", "PLAYER_ENTERING_WORLD",

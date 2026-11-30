@@ -47,7 +47,7 @@ function corpse.Active()
     return isDead()
 end
 
-local events = CreateFrame("Frame")
+local events = WalkMapProfile.CreateFrame("Frame")
 for _, event in ipairs({"PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", "PLAYER_ENTERING_WORLD"}) do
     pcall(events.RegisterEvent, events, event)
 end

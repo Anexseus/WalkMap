@@ -7,7 +7,7 @@ if not source or not WalkMapExtras then return end
 local borderPadding = 32
 local zoomScales = {1.6, 2.2, 2.8, 3.6, 4.5, 5.5}
 
-local mini = CreateFrame("Frame", "WalkMapMiniPreview", UIParent)
+local mini = WalkMapProfile.CreateFrame("Frame", "WalkMapMiniPreview", UIParent)
 mini:EnableMouse(false)
 mini:EnableKeyboard(false)
 mini:SetClampedToScreen(true)
@@ -31,7 +31,7 @@ if WalkMapUI and WalkMapUI.FrameBorder(mini, 4, 12) then
     edge:Hide()
     WalkMapUI.ApplyMaterial(background, 1, 0.5)
 end
-local clip = CreateFrame("Frame", nil, mini)
+local clip = WalkMapProfile.CreateFrame("Frame", nil, mini)
 clip:SetPoint("TOPLEFT", mini, "TOPLEFT", 2, -2)
 clip:SetPoint("BOTTOMRIGHT", mini, "BOTTOMRIGHT", -2, 22)
 clip:EnableMouse(false)
@@ -40,7 +40,7 @@ if not clip.SetClipsChildren then
     return
 end
 clip:SetClipsChildren(true)
-local coordinates = CreateFrame("Frame", nil, mini)
+local coordinates = WalkMapProfile.CreateFrame("Frame", nil, mini)
 coordinates:SetPoint("BOTTOMLEFT", mini, "BOTTOMLEFT", 2, 2)
 coordinates:SetPoint("BOTTOMRIGHT", mini, "BOTTOMRIGHT", -2, 2)
 coordinates:SetHeight(18)
@@ -53,9 +53,9 @@ local coordinatesText = coordinates:CreateFontString(nil, "OVERLAY", "GameFontHi
 coordinatesText:SetPoint("CENTER", coordinates, "CENTER", 0, 0)
 coordinatesText:SetTextColor(1, 0.87, 0.58)
 WalkMapLocale.Static(coordinatesText, "--.-, --.-")
-local canvas = CreateFrame("Frame", nil, clip)
+local canvas = WalkMapProfile.CreateFrame("Frame", nil, clip)
 canvas:EnableMouse(false)
-local markerLayer = CreateFrame("Frame", nil, canvas)
+local markerLayer = WalkMapProfile.CreateFrame("Frame", nil, canvas)
 markerLayer:SetAllPoints(canvas)
 markerLayer:SetFrameLevel(canvas:GetFrameLevel() + 3)
 markerLayer:EnableMouse(false)
@@ -342,7 +342,7 @@ local function copyAreas(mapID, originals, areaMode, focusID)
     for index, id in ipairs(ids) do
         local area = areaCopies[index]
         if not area then
-            area = CreateFrame("QuestPOIFrame", nil, canvas)
+            area = WalkMapProfile.CreateFrame("QuestPOIFrame", nil, canvas)
             area:SetAllPoints(canvas)
             area:SetFrameLevel(canvas:GetFrameLevel() + 1)
             area:EnableMouse(false)
@@ -486,7 +486,7 @@ local function refresh()
     mini:Show()
 end
 
-local driver = CreateFrame("Frame", nil, UIParent)
+local driver = WalkMapProfile.CreateFrame("Frame", nil, UIParent)
 local elapsed = 0
 driver:SetScript("OnUpdate", function(_, delta)
     if mini:IsShown() and (not WalkMapExtras.MiniMap()

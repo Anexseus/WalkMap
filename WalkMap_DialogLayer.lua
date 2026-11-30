@@ -105,7 +105,7 @@ end
 
 -- A cheap check four times a second; NPC windows open and close on their
 -- own schedule, so polling is simpler and safer than hooking each one.
-local driver = CreateFrame("Frame")
+local driver = WalkMapProfile.CreateFrame("Frame")
 local elapsedSince = 0
 driver:SetScript("OnUpdate", function(_, elapsed)
     elapsedSince = elapsedSince + elapsed

@@ -435,4 +435,14 @@ return {
         core.frame:HideFocusJumpHint()
         Mock.ok(not hint:IsShown(), "hidden")
     end},
+    {"/walkmap cpu measures WalkMap's own scripts and lists the busiest", function(Mock)
+        local env = boot(Mock)
+        env.WalkMap_Toggle()
+        local lines = {}
+        env.WalkMapProfile.Run(2, function(text) lines[#lines + 1] = text end)
+        env.tick(3, 30)
+        local all = table.concat(lines, "\n")
+        Mock.ok(all:find("CPU: ", 1, true), all)
+        Mock.ok(all:find("%.lua:%d+ On"), "a place in WalkMap: " .. all)
+    end},
 }

@@ -208,7 +208,7 @@ end
 -- =========================================================
 -- Events
 -- =========================================================
-local events = CreateFrame("Frame")
+local events = WalkMapProfile.CreateFrame("Frame")
 for _, event in ipairs({"PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "GROUP_ROSTER_UPDATE", "QUEST_LOG_UPDATE",
     "UNIT_QUEST_LOG_CHANGED", "QUEST_REMOVED", "QUEST_ACCEPTED", "QUEST_TURNED_IN", "CHAT_MSG_ADDON"}) do
     pcall(events.RegisterEvent, events, event)

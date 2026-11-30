@@ -869,7 +869,7 @@ local function start()
     local result = {services = {}, givers = {}, quests = {}, prereqs = {}, resources = {}, rares = {}, graves = {}, serviceNpcs = {}}
     local position, objectPosition = 1, 1
     local seenResources, resourceCount = {}, {}
-    local worker = CreateFrame("Frame")
+    local worker = WalkMapProfile.CreateFrame("Frame")
     worker:SetScript("OnUpdate", function(self)
         local okBatch, failure = pcall(function()
             for _ = 1, 20 do
@@ -928,7 +928,7 @@ local function start()
     end)
 end
 
-local listener = CreateFrame("Frame")
+local listener = WalkMapProfile.CreateFrame("Frame")
 listener:RegisterEvent("PLAYER_LOGIN")
 listener:RegisterEvent("ADDON_LOADED")
 listener:SetScript("OnEvent", function(_, event, name)

@@ -17,7 +17,7 @@ local updateZoomLabels, updatePadMode = core.UpdateZoomLabels, core.UpdatePadMod
 -- =========================================================
 
 do
-    local layoutButton = CreateFrame("Button", nil, frame)
+    local layoutButton = WalkMapProfile.CreateFrame("Button", nil, frame)
     local top, view, _, _, _, questButton = WalkMapExtras.ControllerControls()
     layoutButton:SetFrameLevel(frame:GetFrameLevel() + 4)
     layoutButton:SetSize(64, 19)
@@ -205,7 +205,7 @@ do
     layoutButton:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     -- The quest log's book button exists once its file has loaded.
     frame:HookScript("OnShow", function() if next(hiddenSet()) then apply() end end)
-    local login = CreateFrame("Frame")
+    local login = WalkMapProfile.CreateFrame("Frame")
     login:RegisterEvent("PLAYER_LOGIN")
     login:SetScript("OnEvent", function() if next(hiddenSet()) then apply() end end)
     WalkMapSimpleButton = layoutButton

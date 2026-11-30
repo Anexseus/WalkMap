@@ -1115,7 +1115,7 @@ function extras.DebugEvent(message)
 end
 
 local debugAction
-local blockedActions = CreateFrame("Frame")
+local blockedActions = WalkMapProfile.CreateFrame("Frame")
 blockedActions:RegisterEvent("ADDON_ACTION_BLOCKED")
 blockedActions:RegisterEvent("ADDON_ACTION_FORBIDDEN")
 blockedActions:SetScript("OnEvent", function(_, event, addon, action)
@@ -1360,7 +1360,7 @@ local debugPanel
 local function createDebugPanel()
     if not debugPanel then
         debugAction = "create copy window"
-        local panel = CreateFrame("Frame", nil, UIParent)
+        local panel = WalkMapProfile.CreateFrame("Frame", nil, UIParent)
         panel:Hide()
         panel:SetSize(570, 440)
         panel:SetPoint("CENTER")
@@ -1379,11 +1379,11 @@ local function createDebugPanel()
         local hint = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         hint:SetPoint("TOPLEFT", panel, "TOPLEFT", 15, -43)
         WalkMapLocale.Static(hint, "Click the report, then press Ctrl+C. Alternative: /walkmap debug chat")
-        local scroll = CreateFrame("ScrollFrame", nil, panel)
+        local scroll = WalkMapProfile.CreateFrame("ScrollFrame", nil, panel)
         scroll:SetPoint("TOPLEFT", panel, "TOPLEFT", 15, -69)
         scroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -15, 43)
         scroll:EnableMouseWheel(true)
-        local box = CreateFrame("EditBox", nil, scroll)
+        local box = WalkMapProfile.CreateFrame("EditBox", nil, scroll)
         box:SetMultiLine(true)
         box:SetAutoFocus(false)
         box:EnableMouse(true)
@@ -1401,7 +1401,7 @@ local function createDebugPanel()
         end)
         panel.box = box
         panel.scroll = scroll
-        local close = CreateFrame("Button", nil, panel)
+        local close = WalkMapProfile.CreateFrame("Button", nil, panel)
         close:SetSize(70, 23)
         close:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -12, 10)
         extras.StyleButton(close)
@@ -1475,7 +1475,7 @@ end
 local function makePin(pool, index, icon, x, y, name, detail, size, markerKey, iconCoords)
     local pin = pool[index]
     if not pin then
-        pin = CreateFrame("Frame", nil, canvas)
+        pin = WalkMapProfile.CreateFrame("Frame", nil, canvas)
         -- Quest givers sit above places; objectives are drawn above both.
         pin:SetFrameLevel(canvas:GetFrameLevel() + (pool == giverPins and 3 or 2))
         pin:EnableMouse(true)
@@ -2123,7 +2123,7 @@ end
 -- Again a little later and on zone changes: the game or another addon may
 -- set its own arrow after logging in.
 do
-    local arrows = CreateFrame("Frame")
+    local arrows = WalkMapProfile.CreateFrame("Frame")
     arrows:RegisterEvent("PLAYER_ENTERING_WORLD")
     arrows:RegisterEvent("ZONE_CHANGED_NEW_AREA")
     arrows:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -2748,7 +2748,7 @@ local function togglePlace(value)
 end
 
 local function createMenuRow(panel, i)
-    local row = CreateFrame("CheckButton", nil, panel)
+    local row = WalkMapProfile.CreateFrame("CheckButton", nil, panel)
     row:SetHeight(21)
     row:SetPoint("TOPLEFT", panel, "TOPLEFT", 4, -4 - (i - 1) * 21)
     row:SetPoint("RIGHT", panel, "RIGHT", -4, 0)
@@ -3113,7 +3113,7 @@ openMenu = function(button, options, field)
 end
 
 -- Keep the footer label right when the focused quest leaves the log.
-local questFocusWatcher = CreateFrame("Frame")
+local questFocusWatcher = WalkMapProfile.CreateFrame("Frame")
 questFocusWatcher:RegisterEvent("QUEST_LOG_UPDATE")
 pcall(questFocusWatcher.RegisterEvent, questFocusWatcher, "QUEST_REMOVED")
 questFocusWatcher:SetScript("OnEvent", function(_, event)
@@ -3436,7 +3436,7 @@ end
 
 -- First login with WalkMap (account-wide, once): show the welcome page.
 do
-    local welcome = CreateFrame("Frame")
+    local welcome = WalkMapProfile.CreateFrame("Frame")
     welcome:RegisterEvent("PLAYER_ENTERING_WORLD")
     welcome:SetScript("OnEvent", function(self)
         if type(WalkMapSettings) ~= "table" then WalkMapSettings = {} end
@@ -3913,7 +3913,7 @@ refreshSettingsRows = function()
         local isButton = field == "__applyLook" or field == "__trySelect"
             or field == "__setupGuide"
         if isButton and not row.walkmapActionButton then
-            local button = CreateFrame("Button", nil, row)
+            local button = WalkMapProfile.CreateFrame("Button", nil, row)
             button:SetSize(92, 24)
             button:SetPoint("RIGHT", row, "RIGHT", -8, 0)
             extras.StyleButton(button)
@@ -3956,7 +3956,7 @@ refreshSettingsRows = function()
         -- the box selects it all, ready for Ctrl+C; typing cannot change it.
         local isLink = field == "__discord"
         if isLink and not row.walkmapLinkBox then
-            local box = CreateFrame("EditBox", nil, row)
+            local box = WalkMapProfile.CreateFrame("EditBox", nil, row)
             -- Under the description, in the settings' own font: a dark field
             -- with a thin gold edge (the edge sits behind the field).
             box:SetSize(250, 22)
@@ -4332,7 +4332,7 @@ refreshSettingsRows = function()
 end
 
 local function createSettingsPanel()
-    settingsPanel = CreateFrame("Frame", nil, owner)
+    settingsPanel = WalkMapProfile.CreateFrame("Frame", nil, owner)
     -- Tall enough for eight option rows (44 px each from y -110).
     settingsPanel:SetSize(660, 530)
     -- Where the player last dragged it (account-wide), else the middle.
@@ -4360,7 +4360,7 @@ local function createSettingsPanel()
     WalkMapLocale.Static(title, "WalkMap settings")
     -- Drag the top of the window to move it; right-click there puts it back
     -- in the middle. The close X keeps its own clicks.
-    local dragBar = CreateFrame("Frame", nil, settingsPanel)
+    local dragBar = WalkMapProfile.CreateFrame("Frame", nil, settingsPanel)
     dragBar:SetPoint("TOPLEFT", settingsPanel, "TOPLEFT", 4, -2)
     dragBar:SetPoint("TOPRIGHT", settingsPanel, "TOPRIGHT", -40, -2)
     dragBar:SetHeight(32)
@@ -4407,7 +4407,7 @@ local function createSettingsPanel()
     settingsPanel.summary:SetPoint("TOPLEFT", settingsPanel, "TOPLEFT", 188, -75)
     settingsPanel.summary:SetPoint("RIGHT", settingsPanel, "RIGHT", -22, 0)
     settingsPanel.summary:SetJustifyH("LEFT")
-    local close = CreateFrame("Button", nil, settingsPanel)
+    local close = WalkMapProfile.CreateFrame("Button", nil, settingsPanel)
     close:SetSize(66, 22)
     close:SetPoint("BOTTOMRIGHT", settingsPanel, "BOTTOMRIGHT", -16, 12)
     extras.StyleButton(close)
@@ -4416,7 +4416,7 @@ local function createSettingsPanel()
     WalkMapLocale.Static(closeText, "Done")
     close:SetScript("OnClick", function() setControllerPanelVisible(settingsPanel, false) end)
     settingsPanel.doneButton = close
-    local cornerClose = CreateFrame("Button", nil, settingsPanel)
+    local cornerClose = WalkMapProfile.CreateFrame("Button", nil, settingsPanel)
     -- Same lift as the map window: keep the visible X inside the title band.
     cornerClose:SetSize(24, 24)
     cornerClose:SetPoint("TOPRIGHT", settingsPanel, "TOPRIGHT", -4, 2)
@@ -4433,7 +4433,7 @@ local function createSettingsPanel()
     authors:SetTextColor(0.75, 0.75, 0.75)
     -- Debug report, always in reach: bottom left, above the controller help
     -- line (also under Controller & help, where controller focus reaches it).
-    local debugButton = CreateFrame("Button", nil, settingsPanel)
+    local debugButton = WalkMapProfile.CreateFrame("Button", nil, settingsPanel)
     debugButton:SetSize(112, 20)
     debugButton:SetPoint("BOTTOMLEFT", settingsPanel, "BOTTOMLEFT", 14, 32)
     debugButton:EnableMouse(true)
@@ -4455,7 +4455,7 @@ local function createSettingsPanel()
     settingsPanel.debugButton = debugButton
     for i, page in ipairs(settingsPages) do
         if page.hidden then break end
-        local row = CreateFrame("Button", nil, settingsPanel)
+        local row = WalkMapProfile.CreateFrame("Button", nil, settingsPanel)
         -- 35 px steps leave room for eleven categories above the footer.
         row:SetSize(145, 31)
         row:SetPoint("TOPLEFT", settingsPanel, "TOPLEFT", 17, -78 - (i - 1) * 35)
@@ -4474,7 +4474,7 @@ local function createSettingsPanel()
         settingsPanel.categories[i] = row
     end
     for i = 1, 8 do
-        local row = CreateFrame("CheckButton", nil, settingsPanel)
+        local row = WalkMapProfile.CreateFrame("CheckButton", nil, settingsPanel)
         row:SetHeight(43)
         row:SetPoint("TOPLEFT", settingsPanel, "TOPLEFT", 186, -110 - (i - 1) * 44)
         row:SetPoint("RIGHT", settingsPanel, "RIGHT", -28, 0)
@@ -4491,18 +4491,18 @@ local function createSettingsPanel()
     -- Scroll bar (refreshSettingsRows shows it on pages that scroll): a
     -- track right of the options with arrows; wheel, the arrows or clicking
     -- the track scroll, and the controller scrolls at the first/last row.
-    local bar = CreateFrame("Frame", nil, settingsPanel)
+    local bar = WalkMapProfile.CreateFrame("Frame", nil, settingsPanel)
     bar:SetWidth(12)
     bar:SetPoint("TOPRIGHT", settingsPanel, "TOPRIGHT", -12, -124)
     bar:SetPoint("BOTTOMRIGHT", settingsPanel, "TOPRIGHT", -12, -110 - 8 * 44 + 15)
     bar.walkmapTrack = 8 * 44 - 13 - 16
     bar:EnableMouse(true)
     -- The thumb is a frame so the look can draw it in pieces (WalkMapUI.ScrollBar).
-    bar.thumb = CreateFrame("Frame", nil, bar)
+    bar.thumb = WalkMapProfile.CreateFrame("Frame", nil, bar)
     bar.thumb:SetWidth(12)
     bar.thumb:EnableMouse(false)
     local function arrow(direction)
-        local button = CreateFrame("Button", nil, bar)
+        local button = WalkMapProfile.CreateFrame("Button", nil, bar)
         button:SetSize(14, 14)
         if direction < 0 then
             button:SetPoint("BOTTOM", bar, "TOP", 0, 1)
@@ -4575,7 +4575,7 @@ end
 function extras.Init(window, mapCanvas, onChanged)
     owner, canvas, changed = window, mapCanvas, onChanged
     buttons = {}
-    menu = CreateFrame("Frame", nil, owner)
+    menu = WalkMapProfile.CreateFrame("Frame", nil, owner)
     menu:SetFrameStrata("TOOLTIP")
     -- Keep this layer when the map itself changes layer (NPC and game
     -- windows): a parent's SetFrameStrata otherwise drags children along.
@@ -4607,7 +4607,7 @@ function extras.Init(window, mapCanvas, onChanged)
         end
     end)
     setControllerPanelVisible(menu, false)
-    submenu = CreateFrame("Frame", nil, menu)
+    submenu = WalkMapProfile.CreateFrame("Frame", nil, menu)
     submenu:SetFrameStrata("TOOLTIP")
     if submenu.SetFixedFrameStrata then submenu:SetFixedFrameStrata(true) end
     submenu:SetFrameLevel(menu:GetFrameLevel() + 2)
@@ -4622,7 +4622,7 @@ function extras.Init(window, mapCanvas, onChanged)
     -- Menus may open with the mouse during combat (see native.SetVisible).
     menu.walkmapCombatPanel, submenu.walkmapCombatPanel = true, true
     for i = 1, 4 do
-        local button = CreateFrame("Button", nil, owner)
+        local button = WalkMapProfile.CreateFrame("Button", nil, owner)
         button:SetFrameLevel(owner:GetFrameLevel() + 4)
         button:EnableMouse(true)
         button.label = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -4632,7 +4632,7 @@ function extras.Init(window, mapCanvas, onChanged)
         extras.StyleButton(button)
         buttons[i] = button
     end
-    viewButton = CreateFrame("Button", nil, owner)
+    viewButton = WalkMapProfile.CreateFrame("Button", nil, owner)
     viewButton:SetFrameLevel(owner:GetFrameLevel() + 4)
     viewButton:SetPoint("BOTTOMLEFT", owner, "BOTTOMLEFT", 10,
         WalkMapUI.MapLayout.footerButtonBottom)
@@ -4642,7 +4642,7 @@ function extras.Init(window, mapCanvas, onChanged)
     viewButton.label = viewButton:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     viewButton.label:SetPoint("CENTER")
     -- Footer quest focus: pick one quest to declutter, or All quests.
-    questButton = CreateFrame("Button", nil, owner)
+    questButton = WalkMapProfile.CreateFrame("Button", nil, owner)
     questButton:SetFrameLevel(owner:GetFrameLevel() + 4)
     questButton:SetPoint("BOTTOMLEFT", viewButton, "BOTTOMRIGHT", 4, 0)
     questButton:SetSize(112, 19)

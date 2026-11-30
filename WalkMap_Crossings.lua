@@ -104,7 +104,7 @@ end
 local function makePin(index, canvas)
     local pin = pool[index]
     if pin then return pin end
-    pin = CreateFrame("Button", nil, canvas)
+    pin = WalkMapProfile.CreateFrame("Button", nil, canvas)
     pin:SetSize(22, 22)
     pin:SetFrameLevel((canvas:GetFrameLevel() or 1) + 3)
     pin.arrow = pin:CreateTexture(nil, "ARTWORK")

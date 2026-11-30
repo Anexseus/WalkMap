@@ -79,7 +79,7 @@ end
 -- around the window's content (buttons near the edges stay fully visible).
 local function skinnedWindow(parent, header, frameSize, outset)
     outset = outset or 5
-    local skin = CreateFrame("Frame", nil, parent)
+    local skin = WalkMapProfile.CreateFrame("Frame", nil, parent)
     skin:SetPoint("TOPLEFT", parent, "TOPLEFT", -outset, outset)
     skin:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", outset, -outset)
     tiled(skin, outset, 1)
@@ -92,7 +92,7 @@ local function skinnedWindow(parent, header, frameSize, outset)
     end
     -- The metal border is its own frame above the window's content, so
     -- buttons, text and the map tuck in under it instead of covering it.
-    local border = CreateFrame("Frame", nil, skin)
+    local border = WalkMapProfile.CreateFrame("Frame", nil, skin)
     border:SetAllPoints(skin)
     nineSlice(border, skinFile("frame.tga"), 0.25, frameSize or 12, "ARTWORK")
     skin.walkmapBorder = border
@@ -127,7 +127,7 @@ end
 
 local function backdrop(parent, background, border, edgeSize)
     local ok, skin = pcall(CreateFrame, "Frame", nil, parent, "BackdropTemplate")
-    if not ok then skin = CreateFrame("Frame", nil, parent) end
+    if not ok then skin = WalkMapProfile.CreateFrame("Frame", nil, parent) end
     skin:SetAllPoints(parent)
     if skin.SetBackdrop then
         skin:SetBackdrop({bgFile = background, edgeFile = border,
@@ -221,7 +221,7 @@ function ui.Inset(parent, left, top, right, bottom)
     local ok, inset
     if activeLook ~= "classic" then
         ok, inset = pcall(function()
-            local frame = CreateFrame("Frame", nil, parent)
+            local frame = WalkMapProfile.CreateFrame("Frame", nil, parent)
             local shade = frame:CreateTexture(nil, "BACKGROUND")
             shade:SetAllPoints(frame)
             shade:SetColorTexture(0, 0, 0, 0.35)
@@ -279,7 +279,7 @@ function ui.DragEdges(skin, onDown, onUp)
         {"TOPRIGHT", "BOTTOMRIGHT", thickness, nil},
     }
     for _, side in ipairs(sides) do
-        local edge = CreateFrame("Frame", nil, border)
+        local edge = WalkMapProfile.CreateFrame("Frame", nil, border)
         edge:SetPoint(side[1], border, side[1])
         edge:SetPoint(side[2], border, side[2])
         if side[3] then edge:SetWidth(side[3]) else edge:SetHeight(side[4]) end
@@ -344,7 +344,7 @@ end
 function ui.FrameBorder(frame, outset, size, levels)
     if activeLook == "classic" then return nil end
     outset = outset or 4
-    local border = CreateFrame("Frame", nil, frame)
+    local border = WalkMapProfile.CreateFrame("Frame", nil, frame)
     border:SetPoint("TOPLEFT", frame, "TOPLEFT", -outset, outset)
     border:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", outset, -outset)
     border:EnableMouse(false)

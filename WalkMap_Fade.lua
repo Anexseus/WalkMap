@@ -9,7 +9,7 @@ if not core then return end
 local frame, playerLayer = core.frame, core.playerLayer
 
 local FADE_SPEED = 3
-local fadeDriver = CreateFrame("Frame", nil, UIParent)
+local fadeDriver = WalkMapProfile.CreateFrame("Frame", nil, UIParent)
 local fadeAlpha, fadeElapsed = 1, 0
 local function fadeTarget()
     if not WalkMapExtras.FadeWhileMoving() or not frame:IsShown() then return 1 end

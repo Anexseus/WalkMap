@@ -654,7 +654,7 @@ local function watch(frame, popup, returnFrame, returnButton)
 end
 
 local function createControls()
-    controls = CreateFrame("Frame", nil, owner)
+    controls = WalkMapProfile.CreateFrame("Frame", nil, owner)
     controls:SetSize(302, 276)
     controls:SetPoint("CENTER", owner, "CENTER", 0, 0)
     controls:SetFrameStrata("TOOLTIP")
@@ -666,7 +666,7 @@ local function createControls()
     title:SetPoint("TOP", controls, "TOP", 0, -10)
     WalkMapLocale.Static(title, "WalkMap controls")
     local function button(text, x, y, width, action)
-        local b = CreateFrame("Button", nil, controls)
+        local b = WalkMapProfile.CreateFrame("Button", nil, controls)
         b:SetSize(width, 26)
         b:SetPoint("TOPLEFT", controls, "TOPLEFT", x, y)
         b:EnableMouse(true)
@@ -706,11 +706,11 @@ local function createPanWindow()
     if not callbacks.Viewport or not WalkMapNavigation
         or not SmartNavigation_AddJumpNavigationOverride
         or not SmartNavigation_RegisterOutgoingDirNavCallback then return end
-    panWindow = CreateFrame("Frame", nil, owner)
+    panWindow = WalkMapProfile.CreateFrame("Frame", nil, owner)
     panWindow:SetAllPoints(callbacks.Viewport)
     panWindow:SetFrameLevel(owner:GetFrameLevel() + 20)
     panWindow:EnableMouse(false)
-    panButton = CreateFrame("Button", nil, panWindow)
+    panButton = WalkMapProfile.CreateFrame("Button", nil, panWindow)
     panButton:SetAllPoints(panWindow)
     panButton:EnableMouse(false)
     panButton.OnSmartNavClick = callbacks.PanActivate or callbacks.Center
@@ -760,7 +760,7 @@ local HINTS = {
 }
 local function createHintBar()
     if not callbacks.Viewport then return end
-    hintBar = CreateFrame("Frame", nil, owner)
+    hintBar = WalkMapProfile.CreateFrame("Frame", nil, owner)
     hintBar:SetPoint("TOPLEFT", callbacks.Viewport, "TOPLEFT", 0, 0)
     hintBar:SetPoint("TOPRIGHT", callbacks.Viewport, "TOPRIGHT", 0, 0)
     hintBar:SetHeight(20)
@@ -859,7 +859,7 @@ end
 -- bottom edge, half past it, above the frame, right under the coordinates.
 local function createFocusHint()
     if not owner or owner.ShowFocusJumpHint then return end
-    local hint = CreateFrame("Frame", nil, owner)
+    local hint = WalkMapProfile.CreateFrame("Frame", nil, owner)
     hint:SetSize(26, 26)
     local classicLook = WalkMapUI and WalkMapUI.Look and WalkMapUI.Look() == "classic"
     hint:SetPoint("CENTER", owner, "BOTTOM", 0, classicLook and 2 or -1)
@@ -948,7 +948,7 @@ function native.Init(frame, handlers, ignore, firstButton, controlsButton)
             end
         end
     end
-    local driver = CreateFrame("Frame")
+    local driver = WalkMapProfile.CreateFrame("Frame")
     for _, event in ipairs({"PLAYER_LOGIN", "ADDON_LOADED", "PLAYER_REGEN_ENABLED",
         "PLAYER_REGEN_DISABLED", "GAME_PAD_ACTIVE_CHANGED", "ADDON_ACTION_BLOCKED",
         "ADDON_ACTION_FORBIDDEN"}) do driver:RegisterEvent(event) end

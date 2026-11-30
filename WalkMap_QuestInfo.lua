@@ -192,7 +192,7 @@ local function check()
 end
 
 local pending, waited, loadWait = false, 0, 0
-local events = CreateFrame("Frame")
+local events = WalkMapProfile.CreateFrame("Frame")
 for _, event in ipairs({"PLAYER_ENTERING_WORLD", "QUEST_LOG_UPDATE", "UNIT_QUEST_LOG_CHANGED",
     "QUEST_DATA_LOAD_RESULT"}) do
     pcall(events.RegisterEvent, events, event)

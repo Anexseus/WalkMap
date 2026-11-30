@@ -57,7 +57,7 @@ function guard.Status()
         .. "; paused " .. pauses .. " time(s)"
 end
 
-local events = CreateFrame("Frame")
+local events = WalkMapProfile.CreateFrame("Frame")
 for _, event in ipairs({"PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "ADDON_LOADED"}) do
     events:RegisterEvent(event)
 end

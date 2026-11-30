@@ -52,7 +52,7 @@ local function controllerHide(frame)
 end
 
 local function build()
-    popup = CreateFrame("Frame", "WalkMapStyleReloadFrame", UIParent)
+    popup = WalkMapProfile.CreateFrame("Frame", "WalkMapStyleReloadFrame", UIParent)
     popup:SetSize(380, 132)
     popup:SetPoint("TOP", UIParent, "TOP", 0, -180)
     popup:SetFrameStrata("DIALOG")
@@ -66,7 +66,7 @@ local function build()
     popup.text:SetPoint("TOPRIGHT", popup, "TOPRIGHT", -18, -36)
     popup.text:SetJustifyH("LEFT")
     local function button(label, x, onClick)
-        local b = CreateFrame("Button", nil, popup)
+        local b = WalkMapProfile.CreateFrame("Button", nil, popup)
         b:SetSize(110, 24)
         b:SetPoint("BOTTOM", popup, "BOTTOM", x, 14)
         if WalkMapExtras and WalkMapExtras.StyleButton then WalkMapExtras.StyleButton(b) end
@@ -80,7 +80,7 @@ local function build()
     -- slash command reloads, so no addon code calls the protected Reload().
     -- (Called from WalkMap's click handler it was blocked:
     -- ADDON_ACTION_BLOCKED Reload(), setup guide, 2026-11-28.)
-    local secure = CreateFrame("Button", "WalkMapReloadNowButton", popup, "SecureActionButtonTemplate")
+    local secure = WalkMapProfile.CreateFrame("Button", "WalkMapReloadNowButton", popup, "SecureActionButtonTemplate")
     secure:SetSize(110, 24)
     secure:SetPoint("BOTTOM", popup, "BOTTOM", -60, 14)
     secure:RegisterForClicks("AnyUp", "AnyDown")
@@ -165,7 +165,7 @@ local function checkAtLogin()
 end
 reload.CheckAtLogin = checkAtLogin
 
-local events = CreateFrame("Frame")
+local events = WalkMapProfile.CreateFrame("Frame")
 events:RegisterEvent("INPUT_DEVICE_INTERFACE_TRANSITION")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")

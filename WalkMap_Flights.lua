@@ -145,7 +145,7 @@ end
 
 local function makeBar()
     if bar or not CreateFrame then return end
-    bar = CreateFrame("Frame", "WalkMapFlightBar", UIParent)
+    bar = WalkMapProfile.CreateFrame("Frame", "WalkMapFlightBar", UIParent)
     bar:SetSize(260, 22)
     bar:SetPoint("TOP", UIParent, "TOP", 0, -110)
     bar:SetFrameStrata("MEDIUM")
@@ -170,7 +170,7 @@ local function finish(landed)
     if bar then bar:Hide() end
 end
 
-local watcher = CreateFrame and CreateFrame("Frame") or nil
+local watcher = CreateFrame and WalkMapProfile.CreateFrame("Frame") or nil
 local nextCheck = 0
 local function poll()
     local now = GetTime()

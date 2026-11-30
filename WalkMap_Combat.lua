@@ -149,7 +149,7 @@ function combat.Init(frame, closeButton, toggleButton, viewport)
     viewportFrame = viewport
     local ok, message = pcall(function()
         assert(RegisterStateDriver and GetBindingKey, "secure combat APIs unavailable")
-        header = CreateFrame("Frame", "WalkMapCombatBindings", UIParent, "SecureHandlerStateTemplate")
+        header = WalkMapProfile.CreateFrame("Frame", "WalkMapCombatBindings", UIParent, "SecureHandlerStateTemplate")
         -- Secure snippets may only show and hide a protected map; a free map
         -- gets no reference, so those snippets leave it alone.
         if not free then header:SetFrameRef("map", frame) end
@@ -184,7 +184,7 @@ function combat.Init(frame, closeButton, toggleButton, viewport)
         end
         -- Macro target: /click WalkMapCloseMacro closes the map, also in
         -- combat (the secure snippet runs there; out of combat the hook does).
-        local macroClose = CreateFrame("Button", "WalkMapCloseMacro", UIParent, "SecureHandlerClickTemplate")
+        local macroClose = WalkMapProfile.CreateFrame("Button", "WalkMapCloseMacro", UIParent, "SecureHandlerClickTemplate")
         macroClose:RegisterForClicks("AnyUp", "AnyDown")
         if not free then macroClose:SetFrameRef("map", frame) end
         macroClose:SetFrameRef("combat-controls", header)
@@ -198,14 +198,14 @@ function combat.Init(frame, closeButton, toggleButton, viewport)
         -- Escape closes an open map (out of combat). Bound only while the map
         -- is shown, on its own binding owner; a secure state driver drops it
         -- as combat starts, so Escape works normally in a fight.
-        local escape = CreateFrame("Frame", "WalkMapEscapeBindings", UIParent, "SecureHandlerStateTemplate")
+        local escape = WalkMapProfile.CreateFrame("Frame", "WalkMapEscapeBindings", UIParent, "SecureHandlerStateTemplate")
         escape:SetAttribute("_onstate-combat", [[
             if newstate == "combat" then self:ClearBindings() end
         ]])
         RegisterStateDriver(escape, "combat", "[combat] combat; safe")
         -- Escape steps back like the game's windows: an open menu first,
         -- then Settings, then the map itself.
-        local escapeButton = CreateFrame("Button", "WalkMapEscapeClose", UIParent)
+        local escapeButton = WalkMapProfile.CreateFrame("Button", "WalkMapEscapeClose", UIParent)
         escapeButton:RegisterForClicks("AnyUp")
         escapeButton:SetScript("OnClick", function()
             if combat.Locked() then return end
@@ -235,13 +235,13 @@ function combat.Init(frame, closeButton, toggleButton, viewport)
         ]])
         -- Holder frame (no mouse) with four mouse-blocking pieces around
         -- the map area; see layoutShield.
-        shield = CreateFrame("Frame", nil, frame)
+        shield = WalkMapProfile.CreateFrame("Frame", nil, frame)
         shield:SetAllPoints(frame)
         shield:SetFrameLevel(frame:GetFrameLevel() + 100)
         shield:EnableMouse(false)
         shield.pieces = {}
         for i = 1, 4 do
-            local piece = CreateFrame("Frame", nil, shield)
+            local piece = WalkMapProfile.CreateFrame("Frame", nil, shield)
             piece:SetFrameLevel(shield:GetFrameLevel())
             piece:EnableMouse(true)
             if piece.EnableGamePadButton then piece:EnableGamePadButton(false) end
@@ -296,7 +296,7 @@ function combat.Init(frame, closeButton, toggleButton, viewport)
         RegisterStateDriver(header, "combat", "[combat] combat; safe")
     end)
     if not ok then ready, lastError = false, tostring(message) end
-    local driver = CreateFrame("Frame")
+    local driver = WalkMapProfile.CreateFrame("Frame")
     for _, event in ipairs({"PLAYER_LOGIN", "UPDATE_BINDINGS", "PLAYER_REGEN_ENABLED"}) do driver:RegisterEvent(event) end
     driver:SetScript("OnEvent", function(_, event)
         if combat.Locked() then return end

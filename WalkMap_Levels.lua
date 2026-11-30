@@ -86,7 +86,7 @@ end
 -- Corner button: a gold arrow (the same art as the menus' submenu arrows,
 -- mirrored to point back) and the name of the map above. Hidden at the top
 -- level, and when turned off in the map's Buttons menu.
-local upButton = CreateFrame("Button", nil, viewport)
+local upButton = WalkMapProfile.CreateFrame("Button", nil, viewport)
 upButton:SetFrameLevel(viewport:GetFrameLevel() + 32)
 upButton:SetSize(120, 19)
 upButton:SetPoint("TOPLEFT", viewport, "TOPLEFT", 6, -26)
@@ -152,7 +152,7 @@ end
 -- Outline of what a click opens: the game's own highlight art for the
 -- continent or zone under the point, drawn on the map itself so it pans and
 -- zooms with it. Clients without the highlight data simply show none.
-local outlineLayer = CreateFrame("Frame", nil, canvas)
+local outlineLayer = WalkMapProfile.CreateFrame("Frame", nil, canvas)
 outlineLayer:SetAllPoints(canvas)
 outlineLayer:SetFrameLevel(canvas:GetFrameLevel() + 1)
 outlineLayer:EnableMouse(false)
@@ -194,7 +194,7 @@ end
 -- resting somewhere, so the label and outline then only follow the mouse
 -- for a few seconds after it actually moved. In map control the outline
 -- follows the crosshair (which shows the name itself).
-local hover = CreateFrame("Frame", nil, viewport)
+local hover = WalkMapProfile.CreateFrame("Frame", nil, viewport)
 hover:SetAllPoints(viewport)
 hover:SetFrameLevel(viewport:GetFrameLevel() + 31)
 hover:EnableMouse(false)

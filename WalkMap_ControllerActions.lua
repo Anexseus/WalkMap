@@ -70,7 +70,7 @@ function actions.Init(handlers)
         errorText = "shortcut APIs unavailable";return
     end
     local ok, message = pcall(function()
-        bindingOwner = CreateFrame("Frame", "WalkMapNativeShortcutBindings", UIParent, "SecureHandlerStateTemplate")
+        bindingOwner = WalkMapProfile.CreateFrame("Frame", "WalkMapNativeShortcutBindings", UIParent, "SecureHandlerStateTemplate")
         bindingOwner:EnableMouse(false)
         bindingOwner:EnableKeyboard(false)
         bindingOwner:SetAttribute("_onstate-combat", [[
@@ -81,7 +81,7 @@ function actions.Init(handlers)
         end)
         RegisterStateDriver(bindingOwner, "combat", "[combat] combat; safe")
         local function button(name, action, panOnly, notPan)
-            local control = CreateFrame("Button", name, bindingOwner)
+            local control = WalkMapProfile.CreateFrame("Button", name, bindingOwner)
             control:SetSize(1, 1)
             control:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", -100, -100)
             control:EnableMouse(false)

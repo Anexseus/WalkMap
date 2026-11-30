@@ -288,7 +288,7 @@ local function setShown(shown)
 end
 
 local function makeButton(parent, width, height, text)
-    local button = CreateFrame("Button", nil, parent)
+    local button = WalkMapProfile.CreateFrame("Button", nil, parent)
     button:SetSize(width, height)
     button:EnableMouse(true)
     WalkMapExtras.StyleButton(button)
@@ -356,7 +356,7 @@ local function updateFullButton()
 end
 
 local function buildPanel()
-    panel = CreateFrame("Frame", "WalkMapQuestLogPanel", owner)
+    panel = WalkMapProfile.CreateFrame("Frame", "WalkMapQuestLogPanel", owner)
     panel:SetWidth(PANEL_WIDTH)
     panel:SetFrameLevel(owner:GetFrameLevel() + 6)
     panel:EnableMouse(true)
@@ -374,7 +374,7 @@ local function buildPanel()
     -- No close button: B (from the list), Y, L or the book button close it.
 
     -- Drag the bottom-right grip to set the quest log's length.
-    local grip = CreateFrame("Button", nil, panel)
+    local grip = WalkMapProfile.CreateFrame("Button", nil, panel)
     grip:SetSize(16, 16)
     grip:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -3, 3)
     grip:SetFrameLevel(panel:GetFrameLevel() + 10)
@@ -454,7 +454,7 @@ local function buildPanel()
     panel.paperEdge:SetPoint("BOTTOMLEFT", panel.paper, "TOPLEFT", 0, 0)
     panel.paperEdge:SetPoint("BOTTOMRIGHT", panel.paper, "TOPRIGHT", 0, 0)
 
-    local scroll = CreateFrame("ScrollFrame", nil, panel)
+    local scroll = WalkMapProfile.CreateFrame("ScrollFrame", nil, panel)
     scroll:SetPoint("TOPLEFT", panel.paper, "TOPLEFT", 12, -10)
     scroll:SetPoint("BOTTOMRIGHT", panel.paper, "BOTTOMRIGHT", -ACTION_COLUMN, 8)
     scroll:EnableMouseWheel(true)
@@ -462,7 +462,7 @@ local function buildPanel()
         setScroll((scroll:GetVerticalScroll() or 0) - delta * 40)
         updateFullButton()
     end)
-    local content = CreateFrame("Frame", nil, scroll)
+    local content = WalkMapProfile.CreateFrame("Frame", nil, scroll)
     content:SetSize(PANEL_WIDTH - 16 - 12 - ACTION_COLUMN, 400)
     scroll:SetScrollChild(content)
     detail.scroll, detail.content = scroll, content
@@ -497,7 +497,7 @@ local function buildPanel()
     ink(detail.rewardLine, INK_SOFT)
     detail.items = {}
     for i = 1, 8 do
-        local item = CreateFrame("Button", nil, content)
+        local item = WalkMapProfile.CreateFrame("Button", nil, content)
         item:SetSize(22, 22)
         item.icon = item:CreateTexture(nil, "ARTWORK")
         item.icon:SetAllPoints(item)
@@ -624,13 +624,13 @@ local function buildPanel()
     tooltip(actions.abandon, "Abandon", "Press twice within 4 seconds to abandon this quest.")
 
     rows, headers = {}, {}
-    pager = CreateFrame("Frame", nil, panel)
+    pager = WalkMapProfile.CreateFrame("Frame", nil, panel)
     pager:SetSize(150, 18)
     pager.label = pager:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     pager.label:SetPoint("CENTER")
     pager.label:SetTextColor(0.85, 0.78, 0.6)
     local function arrow(direction)
-        local button = CreateFrame("Button", nil, pager)
+        local button = WalkMapProfile.CreateFrame("Button", nil, pager)
         button:SetSize(16, 16)
         button.icon = arrowTexture(button, 16)
         button.icon:SetAllPoints(button)
@@ -693,7 +693,7 @@ local function buildPanel()
     end)
 
     -- Toolbar button (placed by WalkMapExtras.Resize at the toolbar's end).
-    tab = CreateFrame("Button", "WalkMapQuestLogTab", owner)
+    tab = WalkMapProfile.CreateFrame("Button", "WalkMapQuestLogTab", owner)
     tab:SetFrameLevel(owner:GetFrameLevel() + 4)
     tab:EnableMouse(true)
     WalkMapExtras.StyleButton(tab)
@@ -766,7 +766,7 @@ local function rowFor(i)
         panel:HookScript("OnUpdate", trackMouse)
         panel:HookScript("OnShow", function() mouseX, mouseY, mouseMovedAt = nil, nil, -100 end)
     end
-    row = CreateFrame("Button", nil, panel)
+    row = WalkMapProfile.CreateFrame("Button", nil, panel)
     row:SetHeight(ROW_HEIGHT)
     row:EnableMouse(true)
     row.bar = fill(row, "BACKGROUND", 1, 0.76, 0.28, 0.16)
@@ -843,7 +843,7 @@ end
 local function headerFor(i)
     local header = headers[i]
     if header then return header end
-    header = CreateFrame("Button", nil, panel)
+    header = WalkMapProfile.CreateFrame("Button", nil, panel)
     header:SetHeight(ROW_HEIGHT)
     header:EnableMouse(true)
     header.bar = fill(header, "BACKGROUND", 1, 0.76, 0.28, 0.12)
@@ -1208,11 +1208,11 @@ end)
 -- Opt-in: the game's world map and quest log keys open WalkMap.
 -- Private override bindings only; the player's key bindings are untouched.
 -- ---------------------------------------------------------
-local keyOwner = CreateFrame("Frame", "WalkMapGameKeyOverrides", UIParent)
+local keyOwner = WalkMapProfile.CreateFrame("Frame", "WalkMapGameKeyOverrides", UIParent)
 local keyStatus, appliedKeys = "off", nil
 
 -- Secure like WalkMapKeyboardToggle: in combat it toggles the map.
-local questKey = CreateFrame("Button", "WalkMapQuestLogKey", UIParent, "SecureHandlerClickTemplate")
+local questKey = WalkMapProfile.CreateFrame("Button", "WalkMapQuestLogKey", UIParent, "SecureHandlerClickTemplate")
 questKey:RegisterForClicks("AnyUp")
 questKey:Hide()
 local function prepareQuestKey()
@@ -1362,7 +1362,7 @@ function log.InterceptStatus()
         .. ", blocked while closing " .. interceptBlocks .. " time(s)"
 end
 
-local events = CreateFrame("Frame", "WalkMapQuestLogEvents")
+local events = WalkMapProfile.CreateFrame("Frame", "WalkMapQuestLogEvents")
 for _, event in ipairs({"PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "UPDATE_BINDINGS",
     "PLAYER_REGEN_ENABLED", "QUEST_LOG_UPDATE", "QUEST_WATCH_LIST_CHANGED", "GROUP_ROSTER_UPDATE",
     "ADDON_LOADED"}) do

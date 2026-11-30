@@ -5,7 +5,7 @@
 WalkMapBags = {}
 local bags = WalkMapBags
 local settings = WalkMapCharacterSettings
-local driver = CreateFrame("Frame")
+local driver = WalkMapProfile.CreateFrame("Frame")
 local merchantOpen, queue, nextItem, elapsed = false, nil, 1, 0
 local attempted, announced, conflictAnnounced = 0, false, false
 local lastResult = "idle"
