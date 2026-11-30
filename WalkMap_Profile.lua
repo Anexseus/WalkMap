@@ -25,6 +25,16 @@ local function wrap(label, fn)
     end
 end
 
+-- Time one part of a script under its own name (only while a check runs).
+function profile.Measure(label, fn, ...)
+    if not measuring then return fn(...) end
+    local start = now()
+    local a, b, c, d = fn(...)
+    totals[label] = (totals[label] or 0) + (now() - start)
+    calls[label] = (calls[label] or 0) + 1
+    return a, b, c, d
+end
+
 local WRAPPED = {OnUpdate = true, OnEvent = true}
 
 -- Where in WalkMap the frame was made ("WalkMap_Learn.lua:412").
@@ -72,7 +82,7 @@ function profile.Run(seconds, print)
         end
         table.sort(list, function(a, b) return a[2] > b[2] end)
         print(("CPU: %.0f ms in %d s (%.1f ms a second), busiest first:"):format(sum, seconds, sum / seconds))
-        for i = 1, math.min(8, #list) do
+        for i = 1, math.min(10, #list) do
             local label, ms = list[i][1], list[i][2]
             print(("  %.0f ms  %s  (%d calls)"):format(ms, label, calls[label] or 0))
         end

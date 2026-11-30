@@ -1118,7 +1118,7 @@ end
 local driver = WalkMapProfile.CreateFrame("Frame", nil, UIParent)
 local elapsed, layoutElapsed, stateElapsed = 0, 0, 1
 -- Markers are placed again only when something moved: the player, the
--- minimap's zoom or the data (refreshed 5 times a second), at most 30 times a
+-- minimap's zoom or the data (refreshed 3 times a second), at most 20 times a
 -- second, and at least 4 times a second for settings. Standing still costs
 -- next to nothing; placing every marker every frame was WalkMap's biggest
 -- CPU cost.
@@ -1184,20 +1184,23 @@ driver:SetScript("OnUpdate", function(_, delta)
     if layer.level ~= level then layer:SetFrameLevel(level); layer.level = level end
     if not layer:IsShown() then layer:Show() end
     elapsed = elapsed + delta
-    if elapsed >= 0.2 then
+    if elapsed >= 0.35 then
         elapsed = 0
-        if not source.IsFullMapShown() then source.Refresh() dataChanged = true end
+        if not source.IsFullMapShown() then
+            WalkMapProfile.Measure("  minimap: data", source.Refresh)
+            dataChanged = true
+        end
     end
     local now = GetTime and GetTime() or 0
     local x, y = UnitPosition and UnitPosition("player")
     local radius = C_Minimap and C_Minimap.GetViewRadius and C_Minimap.GetViewRadius()
     local moved = x ~= lastX or y ~= lastY or radius ~= lastRadius
     local since = now - lastPlaced
-    if not (dataChanged or moved or since >= 0.25) or (since < 1 / 30 and not dataChanged) then return end
+    if not (dataChanged or moved or since >= 0.25) or (since < 1 / 20 and not dataChanged) then return end
     lastX, lastY, lastRadius, lastPlaced, dataChanged = x, y, radius, now, false
     -- Read-only world coordinates let markers follow Blizzard's own camera.
     -- API availability varies in the Forever beta; native icons always remain.
-    local ok, message = pcall(refreshMarkers, original)
+    local ok, message = pcall(WalkMapProfile.Measure, "  minimap: placing markers", refreshMarkers, original)
     if not ok then
         hideMarkers()
         WalkMapExtras.DebugEvent("Game mini refresh: " .. tostring(message))
