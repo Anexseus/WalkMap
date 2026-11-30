@@ -786,6 +786,8 @@ local function refreshQuestAreas(
                     blob:SetFillAlpha(focused and 115 or 60)
                     blob:SetBorderAlpha(focused and 215 or 110)
                     blob:DrawBlob(id, true)
+                    -- Hidden until the next frame's drawing when the size changed.
+                    blob:SetAlpha(resized and 0 or 1)
                     blob.walkmapQuestID = id
                     blob.walkmapFocused = focused
                     blob.baseWidth, blob.baseHeight =
@@ -805,6 +807,7 @@ local function refreshQuestAreas(
                                 pcall(blob.DrawNone, blob)
                                 pcall(blob.DrawBlob, blob, id, true)
                             end
+                            if blob then blob:SetAlpha(1) end
                         end
                     end)
                 end
@@ -2764,6 +2767,9 @@ local function zoomMap(direction, cursorX, cursorY)
     cursorY = cursorY or viewH / 2
     local factor = newZoom / oldZoom
     local originalX, originalY = zoomOffsetX, zoomOffsetY
+    -- Quest areas cannot be scaled reliably (the client draws a scaled one in
+    -- the wrong place for a moment): hidden until drawn again at the new size.
+    for _, blob in ipairs(questAreas) do blob:SetAlpha(0) end
     layoutMap(viewW, false, true)
     zoomOffsetX = math.max(viewW - canvas:GetWidth(),
         math.min(0, cursorX - (cursorX - originalX) * factor))
