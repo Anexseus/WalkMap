@@ -95,22 +95,32 @@ local function makePin(index, canvas)
     pin.arrow:SetTexture("Interface\\Minimap\\MiniMap-QuestArrow")
     pin:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     pin:SetScript("OnClick", function(self, button)
-        if button == "RightButton" then crossings.HideArrow(self) else choose(self) end
+        if button == "RightButton" then crossings.HideArrow(self)
+        elseif self.dragged then self.dragged = nil
+        else choose(self) end
     end)
-    -- Drag to move: follows the cursor, saved where you let go.
-    if pin.RegisterForDrag then pin:RegisterForDrag("LeftButton") end
-    pin:SetScript("OnDragStart", function(self)
-        if not self.crossing then return end
-        self.dragging = true
+    -- Drag to move: our own drag, so it follows the cursor at once (the
+    -- game's drag waits a moment). Saved where you let go; a drag is no click.
+    pin:SetScript("OnMouseDown", function(self, button)
+        if button ~= "LeftButton" or not self.crossing or not GetCursorPosition then return end
+        local startX, startY = GetCursorPosition()
+        self.dragging, self.dragged = true, nil
         self:SetScript("OnUpdate", function(me)
+            if not me.dragged then
+                local cx, cy = GetCursorPosition()
+                if (cx - startX) ^ 2 + (cy - startY) ^ 2 < 9 then return end
+                me.dragged = true
+                if GameTooltip then GameTooltip:Hide() end
+            end
             local x, y = crossings.CursorOnCanvas()
             if x then me.mapPercentX, me.mapPercentY = x, y; place(me, canvas) end
         end)
     end)
-    pin:SetScript("OnDragStop", function(self)
+    pin:SetScript("OnMouseUp", function(self, button)
+        if button ~= "LeftButton" or not self.dragging then return end
         self:SetScript("OnUpdate", nil)
-        if not self.dragging then return end
         self.dragging = nil
+        if not self.dragged then return end
         local x, y = crossings.CursorOnCanvas()
         if x then crossings.MoveArrow(self, x, y) end
     end)
