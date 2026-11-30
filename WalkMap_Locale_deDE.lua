@@ -165,6 +165,7 @@ WalkMapLocale.Add("deDE", {
     ["Down"] = "Runter",
     ["Drag its top to move it; it opens there again. Right-click the top to put it back in the middle."] = "Ziehe oben daran, um es zu verschieben; es öffnet sich wieder dort. Ein Rechtsklick oben setzt es zurück in die Mitte.",
     ["Drag the top of the settings window to move it. It opens there again next time, on all your characters. Right-click the top to put it back in the middle."] = "Ziehe oben am Einstellungsfenster, um es zu verschieben. Es öffnet sich beim nächsten Mal wieder dort, bei allen deinen Charakteren. Ein Rechtsklick oben setzt es zurück in die Mitte.",
+    ["Drag to move the arrow. Right-click to hide it."] = "Ziehen, um den Pfeil zu verschieben. Rechtsklick blendet ihn aus.",
     ["Drag to move. Drag the corner to set width and height: the tracker lists the quests that fit."] = "Ziehen zum Verschieben. Zieh die Ecke für Breite und Höhe: die Verfolgung zeigt die Quests, die hineinpassen.",
     ["Drag to set the quest log's length"] = "Ziehen, um die Länge des Questlogs einzustellen",
     ["Dropped by "] = "Fallen gelassen von ",
