@@ -98,6 +98,12 @@ return {
         env.IsShiftKeyDown = function() return true end
         pin:GetScript("OnClick")(pin, "LeftButton")
         env.IsShiftKeyDown = function() return false end
+        -- With a controller: X on the selected marker.
+        walk(env, 1436, 96, 30, 98, 30, 1431, 2, 20)
+        env.WalkMapCrossings.Refresh(1436)
+        local other = env.WalkMapCrossings.Pins()[1]
+        other:GetScript("OnMouseDown")(other, "WalkMapHide")
+        Mock.eq(#env.WalkMapCrossings.For(1436), 0, "hidden with X")
         Mock.eq(#env.WalkMapCrossings.For(1436), 0, "hidden")
         Mock.ok(not pin:IsShown(), "arrow gone")
         walk(env, 1436, 96, 50, 98, 50, 1431, 2, 40)

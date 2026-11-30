@@ -109,6 +109,8 @@ local function makePin(index, canvas)
     -- Drag to move: our own drag, so it follows the cursor at once (the
     -- game's drag waits a moment). Saved where you let go; a drag is no click.
     pin:SetScript("OnMouseDown", function(self, button)
+        -- X on a selected marker in map control (Y, then the D-pad) hides it.
+        if button == "WalkMapHide" then crossings.HideArrow(self) return end
         if button ~= "LeftButton" or not self.crossing or not GetCursorPosition then return end
         local startX, startY = GetCursorPosition()
         self.dragging, self.dragged = true, nil
