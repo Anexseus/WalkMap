@@ -169,10 +169,11 @@ if settings.flightTimes == nil then settings.flightTimes = true end
 -- unless turned off.
 if settings.addonPins == nil then settings.addonPins = true end
 if settings.shareLearned == nil then settings.shareLearned = true end
--- Zone crossings: learned arrows, off unless turned on; sharing and
--- receiving them on once learning is (WalkMap_Learn.lua).
--- 1.14.26-beta1 turned it on for everyone: start over, off.
-if settings.zoneCrossingsAsked ~= true then settings.zoneCrossings = false; settings.zoneCrossingsAsked = true end
+-- Zone crossings: learned arrows, on unless turned off; sharing and
+-- receiving them on too (WalkMap_Learn.lua).
+-- A test build turned it off for everyone (marked zoneCrossingsAsked): back on once.
+if settings.zoneCrossingsAsked then settings.zoneCrossings, settings.zoneCrossingsAsked = true, nil end
+if settings.zoneCrossings == nil then settings.zoneCrossings = true end
 if settings.crossingShare == nil then settings.crossingShare = true end
 if settings.crossingReceive == nil then settings.crossingReceive = true end
 settings.rightClickUp = settings.rightClickUp == true

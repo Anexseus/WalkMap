@@ -1,7 +1,7 @@
 -- WalkMap_Crossings.lua + WalkMap_Learn.lua: arrows only where someone walked across.
 local function start(Mock)
     local env = Mock.new({playerMap = 1436})
-    env.loadAddon({welcomeSeen = true, newsSeen = "1.14.25"}, {zoneCrossingsAsked = true, zoneCrossings = true})
+    env.loadAddon({welcomeSeen = true, newsSeen = "1.14.25"}, {})
     env.fire("PLAYER_LOGIN")
     env.fire("PLAYER_ENTERING_WORLD")
     local infos = {
@@ -145,11 +145,12 @@ return {
         table.sort(names)
         Mock.eq(table.concat(names, ", "), "", "docks come from ForeverDB.net")
     end},
-    {"Off by default: nothing learned or shown; beta1's 'on' is turned off once", function(Mock)
+    {"On by default; turned off: nothing learned or shown", function(Mock)
         local env = Mock.new({playerMap = 1436})
-        env.loadAddon({welcomeSeen = true, newsSeen = "1.14.25"}, {zoneCrossings = true})
+        env.loadAddon({welcomeSeen = true, newsSeen = "1.14.25"}, {})
         env.fire("PLAYER_LOGIN")
-        Mock.eq(env.WalkMapCharacterSettings.zoneCrossings, false, "off")
+        Mock.eq(env.WalkMapCharacterSettings.zoneCrossings, true, "on")
+        env.WalkMapCharacterSettings.zoneCrossings = false
         env.WalkMapLearn.Crossed({map = 1436, x = 96, y = 50}, {map = 1436, x = 98, y = 50}, {map = 1431, x = 2, y = 40})
         Mock.eq(#(env.WalkMapSettings.learnedCrossings or {}), 0, "nothing learned")
     end},

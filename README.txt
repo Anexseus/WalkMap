@@ -43,7 +43,7 @@ THE MAP
   Site: Wetlands, City of Dalaran) show the painted maps by Santiago Reyes,
   used with his permission. Support his maps:
   https://www.patreon.com/c/SantiagoReyesMaps - https://ko-fi.com/sr433_20
-- Learn zone crossings (Settings > Map, off by default): WalkMap puts an
+- Learn zone crossings (Settings > Map, on by default): WalkMap puts an
   arrow where you walk into the next zone; hover it for the name, click it
   to open that zone. Drag it to move it, Shift-click hides it. Sharing with
   guild and group and taking in theirs can each be turned off.

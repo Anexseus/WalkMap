@@ -522,14 +522,14 @@ learn.sent, learn.heard = 0, 0
 function learn.SharingOn()
     return not (type(WalkMapCharacterSettings) == "table" and WalkMapCharacterSettings.shareLearned == false)
 end
--- Zone crossings have their own switches (Settings > Map): learning is off
--- unless turned on; sharing and receiving them are on once it is.
+-- Zone crossings have their own switches (Settings > Map), all on unless
+-- turned off; sharing and receiving only while learning is on.
 local function charSetting(key, default)
     local value = type(WalkMapCharacterSettings) == "table" and WalkMapCharacterSettings[key]
     if value == nil then return default end
     return value == true
 end
-function learn.CrossingsOn() return charSetting("zoneCrossings", false) end
+function learn.CrossingsOn() return charSetting("zoneCrossings", true) end
 function learn.CrossingsShareOn() return learn.CrossingsOn() and charSetting("crossingShare", true) end
 function learn.CrossingsReceiveOn() return learn.CrossingsOn() and charSetting("crossingReceive", true) end
 -- May this message go out? Zone crossings ("C1") follow their own switch.

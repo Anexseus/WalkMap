@@ -16,9 +16,9 @@ New
   - Flight times as ForeverDB.net players measured them (a flight path's
     speed is fixed). WalkMap no longer times, keeps or shares your own.
   Dungeon entrances it lacks are still learned and shared as below.
-- Zone crossings are now a choice, off by default (Settings > Map > Learn
-  zone crossings), with their own switches for sharing them with guild and
-  group and for taking in theirs.
+- Zone crossings have their own switches (Settings > Map): learning them,
+  sharing them with guild and group, and taking in theirs - all on unless
+  turned off.
 
 From 1.14.26-beta1 (test - does this give value?)
 - Zone crossings: an arrow on a zone map where a path leads into the next

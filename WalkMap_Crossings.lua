@@ -4,7 +4,7 @@
 -- neighbouring zone (its name when you hover it) - only where someone has
 -- walked across (WalkMap_Learn.lua learns it from your own steps and, if you
 -- like, from guild and group members), so the arrows sit on the natural paths.
--- Off unless turned on (Settings > Map > Learn zone crossings). Click it (or A
+-- On unless turned off (Settings > Map > Learn zone crossings). Click it (or A
 -- on it in map control) to open that zone's map. Drag it with the mouse to move
 -- it if it is a bit off; Shift-click hides it.
 WalkMapCrossings = WalkMapCrossings or {}
