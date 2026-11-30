@@ -845,13 +845,15 @@ end
 -- icon (the Select/View glyph of your controller) at the bottom of that
 -- window, as on the bags. The game asks the window itself to show it, so the
 -- map answers with the game's own template - the same icon in every look.
--- It sits on the map's bottom edge, above the footer.
+-- It sits on the window's bottom edge, under the footer's coordinates.
 local function createFocusHint()
     if not owner or owner.ShowFocusJumpHint then return end
     local ok, hint = pcall(CreateFrame, "Frame", nil, owner, "FrameFocusJumpHintTemplate")
     if not ok or not hint then return end
     hint:ClearAllPoints()
-    hint:SetPoint("CENTER", callbacks.Viewport or owner, "BOTTOM", 0, 0)
+    -- On the window's bottom edge like on the bags, below the footer's
+    -- coordinates so it covers nothing.
+    hint:SetPoint("CENTER", owner, "BOTTOM", 0, -8)
     hint:SetFrameLevel(owner:GetFrameLevel() + 30)
     hint:EnableMouse(false)
     hint:Hide()
