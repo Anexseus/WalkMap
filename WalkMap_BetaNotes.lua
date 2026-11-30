@@ -11,16 +11,16 @@
 -- round: raise it (2, 3, ...) when a beta adds something new to test, so
 -- the page shows again to testers who already saw it for this version.
 WalkMapBetaNotes = {
-    version = "1.14.24",
-    round = 5,
+    version = "1.14.26",
+    round = 1,
     items = {
-        {"WalkMap learns places QuestieDB lacks",
-         "In new zones like the Riverglades: talk to an innkeeper, vendor, trainer, banker or flight master, or open a mailbox, and it joins Places for all your characters. Flight paths the game knows show by themselves."},
-        {"Shared with your guild and group",
-         "What you learn reaches guildmates and group members with this beta, slowly (one place per 30 s), and theirs reach you. Settings > Map > Share places you learn turns it off."},
-        {"Places > Vendors and Mailboxes",
-         "Vendors all at once or by kind (food, armor, reagents, bags and more), and Places > Other > Mailboxes."},
+        {"A test: is this worth it?",
+         "The game has no data for paths between zones, boat docks or many dungeon entrances, and QuestieDB lacks them for Forever. The only way to get them is for WalkMap to learn them as you play and share them with your guild and group. Tell us if it is useful."},
+        {"Zone crossings",
+         "Walk (not fly) into the next zone: an arrow appears on the map where the path is. Hover it for the name, click it to open that zone. Drag it to move it, right-click hides it."},
+        {"Boats, zeppelins and dungeon entrances",
+         "Turn on Places > Other > Boats and zeppelins and Dungeon entrances. Take a boat or zeppelin, or walk into a dungeon, and the spot is learned."},
         {"Found a problem?",
-         "Send a Debug report (Settings, bottom left). It shows learned and shared places, and a Taint check."},
+         "Send a Debug report (Settings, bottom left). The Learned NPCs line shows boats and entrances learned and the last loading screen."},
     },
 }

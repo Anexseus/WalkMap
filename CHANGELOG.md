@@ -1,5 +1,23 @@
 # WalkMap changelog
 
+## 1.14.26
+
+New (test - does this give value?)
+- Zone crossings: an arrow on a zone map where a path leads into the next
+  zone (the name when you hover it; click to open that zone). Learned only
+  where you, your guild or your group actually walked across - not when
+  flying - so the arrows sit on the natural paths. Drag an arrow to move
+  it; right-click hides it. Settings > Map > Zone crossings.
+- Places > Other > Boats and zeppelins: docks from QuestieDB, plus the ones
+  WalkMap learns when you take a boat or zeppelin to another continent.
+- Places > Other > Dungeon entrances: the game's own, plus the ones
+  WalkMap learns when you walk into a dungeon.
+- The game has no data for paths, docks or many entrances, and QuestieDB
+  lacks them for Forever, so this self-learning workaround (shared with
+  guild and group) is the only way to get them on the map.
+- EasyDungeon counts as a dungeon map addon (WalkMap hands the dungeon
+  map to it).
+
 ## 1.14.25
 
 New
