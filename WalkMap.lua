@@ -5308,6 +5308,7 @@ end)
 WalkMapNativeController.Init(frame, {
     NavigationRows = navigationRows,
     Viewport = viewport,
+    Status = status,
     Changed = function() if updatePadMode then updatePadMode() end end,
     -- Map control's LB/RB. LB when already zoomed all the way out goes one
     -- map level up (WalkMap_Levels.lua).

@@ -841,21 +841,47 @@ function native.WatchPanel(panel, returnButton)
 end
 
 -- The game's "focus this window" hint: while you control your character and
--- the map is the window Select would focus, the game shows its own button
--- icon (the Select/View glyph of your controller) at the bottom of that
--- window, as on the bags. The game asks the window itself to show it, so the
--- map answers with the game's own template - the same icon in every look.
--- It sits on the window's bottom edge, under the footer's coordinates.
+-- the map is the window the focus button (Select) would give focus to, the
+-- game asks that window to show a hint (the bags show the game's button icon).
+-- The map shows its own: a small button in WalkMap's look (button art and
+-- accent colour of each of the four looks) with two overlapping windows,
+-- just left of the coordinates in the footer.
 local function createFocusHint()
     if not owner or owner.ShowFocusJumpHint then return end
-    local ok, hint = pcall(CreateFrame, "Frame", nil, owner, "FrameFocusJumpHintTemplate")
-    if not ok or not hint then return end
-    hint:ClearAllPoints()
-    -- On the window's bottom edge like on the bags, below the footer's
-    -- coordinates so it covers nothing.
-    hint:SetPoint("CENTER", owner, "BOTTOM", 0, -8)
+    local hint = CreateFrame("Frame", nil, owner)
+    hint:SetSize(24, 20)
+    local status = callbacks and callbacks.Status
+    if status then
+        hint:SetPoint("RIGHT", status, "LEFT", -6, 0)
+    else
+        hint:SetPoint("BOTTOM", owner, "BOTTOM", 0, 6)
+    end
     hint:SetFrameLevel(owner:GetFrameLevel() + 30)
     hint:EnableMouse(false)
+    if WalkMapExtras and WalkMapExtras.StyleButton then pcall(WalkMapExtras.StyleButton, hint) end
+    -- The glyph: a window behind (top left) and one in front (bottom right).
+    local r, g, b = 0.95, 0.82, 0.45
+    if WalkMapUI and WalkMapUI.Accent then r, g, b = WalkMapUI.Accent() end
+    local function box(left, top, width, height, filled)
+        local function line(x, y, w, h)
+            local t = hint:CreateTexture(nil, "OVERLAY")
+            t:SetColorTexture(r, g, b, 1)
+            t:SetPoint("TOPLEFT", hint, "TOPLEFT", x, -y)
+            t:SetSize(w, h)
+        end
+        if filled then
+            local fill = hint:CreateTexture(nil, "ARTWORK")
+            fill:SetColorTexture(0, 0, 0, 0.65)
+            fill:SetPoint("TOPLEFT", hint, "TOPLEFT", left, -top)
+            fill:SetSize(width, height)
+        end
+        line(left, top, width, 1.5)
+        line(left, top + height - 1.5, width, 1.5)
+        line(left, top, 1.5, height)
+        line(left + width - 1.5, top, 1.5, height)
+    end
+    box(6, 4, 8, 7, false)
+    box(10, 8, 8, 8, true)
     hint:Hide()
     owner.walkmapFocusHint = hint
     owner.ShowFocusJumpHint = function() hint:Show() end
