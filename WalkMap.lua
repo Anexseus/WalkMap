@@ -321,12 +321,11 @@ status:SetPoint(
     8
 )
 
--- The status line (the player's coordinates) is small and sits just above
+-- The status line (the player's coordinates) sits just above
 -- the middle of the window's bottom edge, so the controller's focus hint can
 -- sit right under it without anything moving.
-if GameFontHighlightExtraSmall then status:SetFontObject(GameFontHighlightExtraSmall) end
 status:ClearAllPoints()
-status:SetPoint("BOTTOM", frame, "BOTTOM", 0, 16)
+status:SetPoint("BOTTOM", frame, "BOTTOM", 0, 14)
 
 
 -- =========================================================
