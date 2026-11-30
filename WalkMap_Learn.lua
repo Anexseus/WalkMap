@@ -305,9 +305,11 @@ local function sample()
     local mapID, x, y = where()
     if not mapID then return end
     local speed = GetUnitSpeed and GetUnitSpeed("player") or 1
-    local now = {map = mapID, x = x, y = y, speed = speed, t = GetTime and GetTime() or 0}
+    local now = {map = mapID, x = x, y = y, speed = speed, t = GetTime and GetTime() or 0,
+        flying = (IsFlying and IsFlying()) or (UnitOnTaxi and UnitOnTaxi("player")) or nil}
     local last = samples[#samples]
-    if last and last.map ~= mapID and now.t - last.t < 2 and not (UnitOnTaxi and UnitOnTaxi("player")) then
+    -- Not in the air (flight path or a flying mount): only ground paths count.
+    if last and last.map ~= mapID and now.t - last.t < 2 and not now.flying and not last.flying then
         pcall(learn.Crossed, samples[#samples - 1], last, now)
     end
     samples[#samples + 1] = now
@@ -322,6 +324,7 @@ local function sample()
         end
     end
 end
+learn.SampleNow = sample
 function learn.Tick(elapsed)
     sampleWait = sampleWait - (elapsed or 0)
     if sampleWait > 0 then return end

@@ -42,6 +42,23 @@ return {
         walk(env, 1436, 50, 2, 50, 1, 1415, 50, 50)
         Mock.eq(#env.WalkMapCrossings.For(1436), 1, "no arrow to the continent")
     end},
+    {"Flying across learns nothing", function(Mock)
+        local env = start(Mock)
+        env.IsFlying = function() return true end
+        local pos = {1436, 0.97, 0.5}
+        env.C_Map.GetBestMapForUnit = function() return pos[1] end
+        env.C_Map.GetPlayerMapPosition = function() return {x = pos[2], y = pos[3], GetXY = function(self) return self.x, self.y end} end
+        do
+            env.WalkMapLearn.SampleNow(); pos[2] = 0.98; env.WalkMapLearn.SampleNow()
+            pos[1], pos[2] = 1431, 0.02; env.WalkMapLearn.SampleNow()
+        end
+        Mock.eq(#env.WalkMapCrossings.For(1436), 0, "no arrow from the air")
+        -- The same steps on the ground do learn it.
+        env.IsFlying = function() return false end
+        pos[1], pos[2] = 1436, 0.97; env.WalkMapLearn.SampleNow(); pos[2] = 0.98; env.WalkMapLearn.SampleNow()
+        pos[1], pos[2] = 1431, 0.02; env.WalkMapLearn.SampleNow()
+        Mock.eq(#env.WalkMapCrossings.For(1436), 1, "arrow on foot")
+    end},
     {"Clicking an arrow opens that zone; turned off: none", function(Mock)
         local env = start(Mock)
         walk(env, 1436, 96, 50, 98, 50, 1431, 2, 40)
