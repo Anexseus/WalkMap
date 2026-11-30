@@ -346,7 +346,9 @@ function learn.Crossing(fromMap, x, y, toMap, angle, shared)
         and WalkMapSettings.learnedCrossings or {}
     local list = WalkMapSettings.learnedCrossings
     for _, crossing in ipairs(list) do
-        if crossing.map == fromMap and crossing.to == toMap and (crossing.x - x) ^ 2 + (crossing.y - y) ^ 2 < 16 then
+        -- Matched on where it was learned, even if you have moved its arrow since.
+        local cx, cy = crossing.ox or crossing.x, crossing.oy or crossing.y
+        if crossing.map == fromMap and crossing.to == toMap and (cx - x) ^ 2 + (cy - y) ^ 2 < 16 then
             if not shared then crossing.count = (crossing.count or 1) + 1; crossing.shared = nil end
             return false
         end
@@ -487,7 +489,7 @@ function learn.Encode(kind, entry, id)
         return ("P1;%s;%d;%.2f;%.2f;%s"):format(entry.kind, entry.map, entry.x, entry.y, clean(entry.name))
     end
     if kind == "C" then
-        return ("C1;%d;%.2f;%.2f;%d;%.2f"):format(entry.map, entry.x, entry.y, entry.to, entry.angle)
+        return ("C1;%d;%.2f;%.2f;%d;%.2f"):format(entry.map, entry.ox or entry.x, entry.oy or entry.y, entry.to, entry.angle)
     end
     if kind == "T" then
         return ("T1;%d;%d;%.2f;%.2f"):format(id, entry.map, entry.x, entry.y)

@@ -5,6 +5,7 @@
 -- across (WalkMap_Learn.lua learns it from your own steps and from guild and
 -- group members), so the arrows sit on the natural paths, not in every
 -- direction. Click it (or A on it in map control) to open that zone's map.
+-- Drag it with the mouse to move it if it is a bit off; right-click hides it.
 -- Settings > Map > Zone crossings.
 WalkMapCrossings = WalkMapCrossings or {}
 local crossings = WalkMapCrossings
@@ -21,10 +22,11 @@ function crossings.For(mapID)
     local list = {}
     local learned = type(WalkMapSettings) == "table" and WalkMapSettings.learnedCrossings
     for _, crossing in ipairs(type(learned) == "table" and learned or {}) do
-        if crossing.map == mapID and crossing.to and crossing.x and crossing.y and crossing.angle then
+        if crossing.map == mapID and crossing.to and crossing.x and crossing.y and crossing.angle
+            and not crossing.hidden then
             local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(crossing.to)
             list[#list + 1] = {crossing.to, info and info.name or ("Map " .. crossing.to),
-                crossing.x / 100, crossing.y / 100, crossing.angle}
+                crossing.x / 100, crossing.y / 100, crossing.angle, crossing}
         end
     end
     table.sort(list, function(a, b) return a[2] < b[2] end)
@@ -45,6 +47,43 @@ local function choose(pin)
     if WalkMapMaps and WalkMapMaps.Choose then WalkMapMaps.Choose(pin.target) end
 end
 
+local place
+
+-- The cursor as 0-1 on the map canvas, or nil when it is off the map.
+function crossings.CursorOnCanvas()
+    local canvas = WalkMapCore and WalkMapCore.canvas
+    if not (canvas and GetCursorPosition and canvas.GetLeft) then return nil end
+    local cx, cy = GetCursorPosition()
+    local scale = canvas:GetEffectiveScale() or 1
+    local left, top, width, height = canvas:GetLeft(), canvas:GetTop(), canvas:GetWidth(), canvas:GetHeight()
+    if not (cx and left and top and width and height) or width <= 0 or height <= 0 then return nil end
+    local x, y = (cx / scale - left) / width, (top - cy / scale) / height
+    if x <= 0 or x >= 1 or y <= 0 or y >= 1 then return nil end
+    return x, y
+end
+
+-- Moved by hand: kept where you put it (where it was learned stays, so
+-- walking the same path again does not make a second arrow).
+function crossings.MoveArrow(pin, x, y)
+    local crossing = pin.crossing
+    if not crossing then return end
+    crossing.ox, crossing.oy = crossing.ox or crossing.x, crossing.oy or crossing.y
+    crossing.x, crossing.y = math.floor(x * 10000 + 0.5) / 100, math.floor(y * 10000 + 0.5) / 100
+    pin.mapPercentX, pin.mapPercentY = crossing.x / 100, crossing.y / 100
+    local canvas = WalkMapCore and WalkMapCore.canvas
+    if canvas then place(pin, canvas) end
+end
+
+-- Right-click: this arrow is wrong, hide it for good (and do not learn it again).
+function crossings.HideArrow(pin)
+    if not pin.crossing then return end
+    pin.crossing.hidden = true
+    if GameTooltip then GameTooltip:Hide() end
+    local mapID = shownMap
+    shownMap = nil
+    crossings.Refresh(mapID)
+end
+
 local function makePin(index, canvas)
     local pin = pool[index]
     if pin then return pin end
@@ -57,14 +96,34 @@ local function makePin(index, canvas)
     pin.label = pin:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     pin.label:SetPoint("TOP", pin, "BOTTOM", 0, -1)
     pin.label:SetTextColor(1, 0.86, 0.45)
-    pin:RegisterForClicks("LeftButtonUp")
-    pin:SetScript("OnClick", choose)
+    pin:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    pin:SetScript("OnClick", function(self, button)
+        if button == "RightButton" then crossings.HideArrow(self) else choose(self) end
+    end)
+    -- Drag to move: follows the cursor, saved where you let go.
+    if pin.RegisterForDrag then pin:RegisterForDrag("LeftButton") end
+    pin:SetScript("OnDragStart", function(self)
+        if not self.crossing then return end
+        self.dragging = true
+        self:SetScript("OnUpdate", function(me)
+            local x, y = crossings.CursorOnCanvas()
+            if x then me.mapPercentX, me.mapPercentY = x, y; place(me, canvas) end
+        end)
+    end)
+    pin:SetScript("OnDragStop", function(self)
+        self:SetScript("OnUpdate", nil)
+        if not self.dragging then return end
+        self.dragging = nil
+        local x, y = crossings.CursorOnCanvas()
+        if x then crossings.MoveArrow(self, x, y) end
+    end)
     pin.walkmapActivate = function() choose(pin) end
     pin:SetScript("OnEnter", function(self)
         if not GameTooltip then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(self.pinName or "")
         GameTooltip:AddLine(WalkMapL("Click to open this zone's map."), 0.7, 0.8, 1, true)
+        GameTooltip:AddLine(WalkMapL("Drag to move the arrow. Right-click to hide it."), 0.6, 0.6, 0.6, true)
         GameTooltip:Show()
     end)
     pin:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
@@ -72,7 +131,7 @@ local function makePin(index, canvas)
     return pin
 end
 
-local function place(pin, canvas)
+place = function(pin, canvas)
     pin:ClearAllPoints()
     pin:SetPoint("CENTER", canvas, "TOPLEFT", pin.mapPercentX * canvas:GetWidth(),
         -pin.mapPercentY * canvas:GetHeight())
@@ -91,7 +150,7 @@ function crossings.Refresh(mapID)
     shownMap = mapID
     for index, entry in ipairs(list) do
         local pin = makePin(index, canvas)
-        pin.target, pin.pinName = entry[1], entry[2]
+        pin.target, pin.pinName, pin.crossing = entry[1], entry[2], entry[6]
         pin.mapPercentX, pin.mapPercentY = entry[3], entry[4]
         pin.label:SetText(WalkMapL(entry[2]))
         if pin.arrow.SetRotation then pin.arrow:SetRotation(entry[5] - math.pi / 2) end

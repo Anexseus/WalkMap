@@ -74,6 +74,24 @@ return {
         env.WalkMapCrossings.Refresh(1436)
         Mock.ok(not first:IsShown(), "hidden when off")
     end},
+    {"Dragging moves an arrow, walking again keeps one; right-click hides it", function(Mock)
+        local env = start(Mock)
+        walk(env, 1436, 96, 50, 98, 50, 1431, 2, 40)
+        env.WalkMapCrossings.Refresh(1436)
+        local pin = env.WalkMapCrossings.Pins()[1]
+        env.WalkMapCrossings.MoveArrow(pin, 0.9, 0.6)
+        local list = env.WalkMapCrossings.For(1436)
+        Mock.ok(math.abs(list[1][3] - 0.9) < 0.001 and math.abs(list[1][4] - 0.6) < 0.001, "moved")
+        walk(env, 1436, 96, 50, 98, 50, 1431, 2, 40)
+        Mock.eq(#env.WalkMapCrossings.For(1436), 1, "still one arrow after walking it again")
+        Mock.ok(env.WalkMapLearn.Encode("C", env.WalkMapSettings.learnedCrossings[1]):find("98.00;50.00", 1, true),
+            "shares where it was learned")
+        pin:GetScript("OnClick")(pin, "RightButton")
+        Mock.eq(#env.WalkMapCrossings.For(1436), 0, "hidden")
+        Mock.ok(not pin:IsShown(), "arrow gone")
+        walk(env, 1436, 96, 50, 98, 50, 1431, 2, 40)
+        Mock.eq(#env.WalkMapCrossings.For(1436), 0, "stays hidden")
+    end},
     {"A crossing heard from the guild is kept and marked shared", function(Mock)
         local env = start(Mock)
         local ok = env.WalkMapLearn.Heard and env.WalkMapLearn.Heard("C1;1436;98.00;50.00;1431;0.00", "GUILD", "Someone-Realm")
