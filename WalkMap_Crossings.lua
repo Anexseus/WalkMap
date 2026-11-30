@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 -- WalkMap. Copyright (C) 2026 Anexseus and Underbuks. See LICENSE.txt.
 -- Zone crossings: on a zone map, an arrow where a path leads into a
--- neighbouring zone, with its name - only where someone has actually walked
+-- neighbouring zone (its name when you hover it) - only where someone has actually walked
 -- across (WalkMap_Learn.lua learns it from your own steps and from guild and
 -- group members), so the arrows sit on the natural paths, not in every
 -- direction. Click it (or A on it in map control) to open that zone's map.
@@ -93,9 +93,6 @@ local function makePin(index, canvas)
     pin.arrow = pin:CreateTexture(nil, "ARTWORK")
     pin.arrow:SetAllPoints(pin)
     pin.arrow:SetTexture("Interface\\Minimap\\MiniMap-QuestArrow")
-    pin.label = pin:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    pin.label:SetPoint("TOP", pin, "BOTTOM", 0, -1)
-    pin.label:SetTextColor(1, 0.86, 0.45)
     pin:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     pin:SetScript("OnClick", function(self, button)
         if button == "RightButton" then crossings.HideArrow(self) else choose(self) end
@@ -121,7 +118,7 @@ local function makePin(index, canvas)
     pin:SetScript("OnEnter", function(self)
         if not GameTooltip then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(self.pinName or "")
+        GameTooltip:SetText(WalkMapL(self.pinName or ""))
         GameTooltip:AddLine(WalkMapL("Click to open this zone's map."), 0.7, 0.8, 1, true)
         GameTooltip:AddLine(WalkMapL("Drag to move the arrow. Right-click to hide it."), 0.6, 0.6, 0.6, true)
         GameTooltip:Show()
@@ -152,7 +149,6 @@ function crossings.Refresh(mapID)
         local pin = makePin(index, canvas)
         pin.target, pin.pinName, pin.crossing = entry[1], entry[2], entry[6]
         pin.mapPercentX, pin.mapPercentY = entry[3], entry[4]
-        pin.label:SetText(WalkMapL(entry[2]))
         if pin.arrow.SetRotation then pin.arrow:SetRotation(entry[5] - math.pi / 2) end
         place(pin, canvas)
         pin:Show()
