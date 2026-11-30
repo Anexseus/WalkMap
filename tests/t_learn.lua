@@ -9,6 +9,8 @@ local function start(Mock, account)
     env.fire("PLAYER_ENTERING_WORLD")
     env.tick(1, 5)
     env.WalkMapData.services = {}
+    -- Without ForeverDB.net's docks and entrances (t_crossings checks those).
+    env.WalkMapForeverDB = nil
     return env
 end
 local function talkTo(env, id, name, titleText, event)

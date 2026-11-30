@@ -114,7 +114,15 @@ function learn.Merge()
         for _, dock in ipairs(docks) do
             local ride = tonumber(dock[5]) or 0
             list[#list + 1] = {dock[1], dock[2], dock[3], dock[4] or "AH", "transport", "",
-                ride > 0 and (WalkMapL("About %d min on board"):format(math.max(1, math.floor(ride / 60 + 0.5)))) or "", true}
+                ride >= 30 and (WalkMapL("About %d min on board"):format(math.max(1, math.floor(ride / 60 + 0.5)))) or "", true}
+        end
+    end
+    -- Dungeon and raid entrances from ForeverDB.net.
+    for mapID, entrances in pairs(learn.StaticEntrances()) do
+        local list = WalkMapData.services[mapID] or {}
+        WalkMapData.services[mapID] = list
+        for _, entrance in ipairs(entrances) do
+            list[#list + 1] = {entrance[1], entrance[2], entrance[3], "AH", "entrance", "", "", true}
         end
     end
     -- Dungeon entrances and boats/zeppelins found by going through them.
@@ -124,7 +132,8 @@ function learn.Merge()
             if type(portal) == "table" and portal.map and portal.x and portal.y and portal.name then
                 local list = WalkMapData.services[portal.map] or {}
                 WalkMapData.services[portal.map] = list
-                if not (portal.kind ~= "entrance" and learn.NearStaticDock(portal.map, portal.x, portal.y)) then
+                if not (portal.kind ~= "entrance" and learn.NearStaticDock(portal.map, portal.x, portal.y))
+                    and not (portal.kind == "entrance" and learn.NearStaticEntrance(portal.map, portal.x, portal.y)) then
                     list[#list + 1] = {portal.x, portal.y, portal.name, "AH",
                         portal.kind == "entrance" and "entrance" or "transport", "", "", true}
                 end
@@ -155,6 +164,15 @@ end
 function learn.NearStaticDock(mapID, x, y)
     for _, dock in ipairs(learn.StaticDocks()[mapID] or {}) do
         if (dock[1] - x) ^ 2 + (dock[2] - y) ^ 2 < 25 then return true end
+    end
+    return false
+end
+function learn.StaticEntrances()
+    return type(WalkMapForeverDB) == "table" and type(WalkMapForeverDB.entrances) == "table" and WalkMapForeverDB.entrances or {}
+end
+function learn.NearStaticEntrance(mapID, x, y)
+    for _, entrance in ipairs(learn.StaticEntrances()[mapID] or {}) do
+        if (entrance[1] - x) ^ 2 + (entrance[2] - y) ^ 2 < 25 then return true end
     end
     return false
 end
@@ -314,6 +332,7 @@ function learn.Portal(kind, mapID, x, y, name, shared)
         return false
     end
     if kind == "transport" and learn.NearStaticDock(mapID, x, y) then return false end
+    if kind == "entrance" and learn.NearStaticEntrance(mapID, x, y) then return false end
     WalkMapSettings.learnedPortals = type(WalkMapSettings.learnedPortals) == "table" and WalkMapSettings.learnedPortals or {}
     local list = WalkMapSettings.learnedPortals
     for _, portal in ipairs(list) do

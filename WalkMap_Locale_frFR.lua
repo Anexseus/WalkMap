@@ -75,7 +75,7 @@ WalkMapLocale.Add("frFR", {
     ["Blackrock Depths"] = "Profondeurs de Rochenoire",
     ["Blackrock Spire"] = "Pic Rochenoire",
     ["Blacksmithing"] = "Forge",
-    ["Boats and zeppelins"] = "Bateaux et zeppelins",
+    ["Boats, zeppelins and portals"] = "Bateaux, zeppelins et portails",
     ["Boss"] = "Boss",
     ["Both"] = "Les deux",
     ["Bottom left in the settings window. /walkmap debug opens the report window, also in combat."] = "En bas à gauche de la fenêtre des réglages. /walkmap debug ouvre la fenêtre du rapport, même en combat.",

@@ -75,7 +75,7 @@ WalkMapLocale.Add("deDE", {
     ["Blackrock Depths"] = "Schwarzfelstiefen",
     ["Blackrock Spire"] = "Schwarzfelsspitze",
     ["Blacksmithing"] = "Schmiedekunst",
-    ["Boats and zeppelins"] = "Schiffe und Zeppeline",
+    ["Boats, zeppelins and portals"] = "Schiffe, Zeppeline und Portale",
     ["Boss"] = "Boss",
     ["Both"] = "Beides",
     ["Bottom left in the settings window. /walkmap debug opens the report window, also in combat."] = "Unten links im Einstellungsfenster. /walkmap debug öffnet das Berichtsfenster, auch im Kampf.",

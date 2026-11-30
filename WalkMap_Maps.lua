@@ -360,10 +360,13 @@ local ZONE_LEVELS = {
     [2482] = {55, 60}, [2521] = {1, 12}, [2548] = {35, 45}, [2652] = {35, 45},
 }
 
--- Lowest and highest level a zone is meant for, or nil when unknown. The
--- table above comes first; the client's own figures cover other maps.
+-- Lowest and highest level a zone is meant for, or nil when unknown.
+-- ForeverDB.net's Forever ranges come first, then the table above; the
+-- client's own figures cover other maps.
 function maps.LevelRange(id)
-    local known = id and ZONE_LEVELS[id]
+    -- Forever's own ranges (ForeverDB.net, WalkMap_ForeverDBData.lua) first.
+    local forever = type(WalkMapForeverDB) == "table" and type(WalkMapForeverDB.levels) == "table" and WalkMapForeverDB.levels
+    local known = id and (forever and forever[id] or ZONE_LEVELS[id])
     if known then return known[1], known[2] end
     if id and C_Map and C_Map.GetMapLevels then
         local ok, low, high = pcall(C_Map.GetMapLevels, id)

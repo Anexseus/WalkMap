@@ -136,6 +136,12 @@ return {
         local real = env.realForeverDB
         Mock.ok(type(real) == "table" and real.crossings[1436] and #real.crossings[1436] > 0, "Westfall has crossings")
         Mock.ok(real.docks[1453] and real.docks[1453][1][3] == "Boat to Auberdine", "Stormwind's boat")
+        Mock.ok(real.entrances[1421] and real.entrances[1421][2][3] == "City of Dalaran", "Dalaran's entrance")
+        Mock.eq(real.levels[2548][1] .. "-" .. real.levels[2548][2], "38-42", "Riverglades' levels")
+        env.WalkMapForeverDB = real
+        local low, high = env.WalkMapMaps.LevelRange(2548)
+        Mock.eq(low .. "-" .. high, "38-42", "used for the map")
+        Mock.eq(select(1, env.WalkMapExtras.ZoneLevelRange("The Riverglades")), 38, "and by name")
         env.WalkMapForeverDB = {crossings = {[1436] = {{98, 50, 1431, 0}}},
             docks = {[1453] = {{21.8, 56.9, "Boat to Auberdine", "A", 51}}}}
         local list = env.WalkMapCrossings.For(1436)

@@ -45,7 +45,8 @@ THE MAP
   https://www.patreon.com/c/SantiagoReyesMaps - https://ko-fi.com/sr433_20
 - Zone crossings: on a zone map, an arrow where a path leads into the next
   zone; hover it for the name, click it to open that zone. Drag it to move
-  it, right-click hides it. Paths, boats and zeppelins: Data from
+  it, right-click hides it. Paths, boats, zeppelins, portals, dungeon
+  entrances and zone levels: Data from
   ForeverDB.net (https://foreverdb.net), GPL-3.0 - see THIRD_PARTY_NOTICES.txt.
 - With DungeonJournal or Forever Dungeon Scout installed, the map key and
   the wheel open the game's map inside dungeons, so you see their dungeon

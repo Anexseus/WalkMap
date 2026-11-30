@@ -99,7 +99,7 @@ local function rolesFor(title, flags)
             "sword vendor", "axe vendor", "mace vendor", "blade merchant"}) then
         roles[#roles + 1] = {"weapon", ""}
     end
-    -- Zeppelin masters and boat operators: Places > Other > Boats and zeppelins.
+    -- Zeppelin masters and boat operators: Places > Other > Boats, zeppelins and portals.
     if includes(lower, {"zeppelin master", "boat operator", "dockmaster", "harbormaster"}) then
         roles[#roles + 1] = {"transport", ""}
     end

@@ -312,7 +312,7 @@ for _, profession in ipairs(professions) do
 end
 local otherOptions = {
     {"inn", "Inns"}, {"flight", "Flight masters"},
-    {"transport", "Boats and zeppelins"}, {"entrance", "Dungeon entrances"},
+    {"transport", "Boats, zeppelins and portals"}, {"entrance", "Dungeon entrances"},
     {"mail", "Mailboxes"}, {"bank", "Banks"},
     {"auction", "Auction houses"}, {"stable", "Stable masters"},
     {"pet", "Pet trainers"},
@@ -1606,7 +1606,8 @@ local function showServices(mapID)
             local nx, ny
             if entrance.position and entrance.position.GetXY then nx, ny = entrance.position:GetXY() end
             local name = type(entrance.name) == "string" and entrance.name or nil
-            if nx and ny and name then
+            local static = WalkMapLearn and WalkMapLearn.NearStaticEntrance
+            if nx and ny and name and not (static and static(mapID, nx * 100, ny * 100)) then
                 local key = extras.MarkerKey("service", mapID, name, nx * 100, ny * 100)
                 if not extras.MarkerHidden(key) then
                     count = count + 1
@@ -2440,14 +2441,22 @@ local zoneLevels = {
     ["Shen'dralas"] = {35, 45}, ["Shen'Dralas"] = {35, 45}, ["Mount Hyjal"] = {55, 60},
 }
 
+-- Forever's own ranges (ForeverDB.net) first, then the list above.
+local function rangeFor(name)
+    if type(name) ~= "string" then return nil end
+    local forever = type(WalkMapForeverDB) == "table" and type(WalkMapForeverDB.levelsByName) == "table"
+        and WalkMapForeverDB.levelsByName
+    return forever and (forever[name] or forever[(name:gsub("^The ", ""))]) or zoneLevels[name]
+end
+
 -- Level range by English zone name, or nil.
 function extras.ZoneLevelRange(name)
-    local range = type(name) == "string" and zoneLevels[name]
+    local range = rangeFor(name)
     if range then return range[1], range[2] end
     return nil
 end
 local function zoneLevelDetail(name)
-    local range = zoneLevels[name]
+    local range = rangeFor(name)
     if not range then return nil end
     local level = UnitLevel and UnitLevel("player") or 0
     -- Red-ish above you, grey below you, warm white when it fits.

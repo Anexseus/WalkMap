@@ -52,7 +52,8 @@ def main(src, out):
              "-- ForeverDB is GPL-3.0 with an attribution term: see THIRD_PARTY_NOTICES.txt. Thank you to ForeverDB.net.",
              "-- crossings[fromMap] = {{x, y, toMap, angle}, ...}: where a walkable path leads into the next zone",
              "-- (x, y 0-100 on fromMap; angle in radians, 0 = east, counter-clockwise).",
-             "-- docks[map] = {{x, y, \"Boat to <place>\", faction (A, H or AH), ride seconds}, ...}",
+             "-- docks[map] = {{x, y, \"Boat to <place>\", faction (A, H or AH), ride seconds}, ...} (boats, zeppelins,",
+             "-- the tram and portals); entrances[map] = {{x, y, dungeon name}, ...} (ForeverDB's Data/Dungeons.lua)",
              "WalkMapForeverDB = {", "    crossings = {"]
     per = {}
     for name in sorted(os.listdir(data)):
@@ -67,8 +68,8 @@ def main(src, out):
     docks = {}
     places = Places(data, rm)
     for link in links(os.path.join(data, "RouteMaps.lua")):
-        if link["kind"] not in ("boat", "zeppelin", "tram"): continue
-        word = {"boat": "Boat", "zeppelin": "Zeppelin", "tram": "Tram"}[link["kind"]]
+        if link["kind"] not in ("boat", "zeppelin", "tram", "portal"): continue
+        word = {"boat": "Boat", "zeppelin": "Zeppelin", "tram": "Tram", "portal": "Portal"}[link["kind"]]
         if "Airship" in link["name"]: word = "Airship"
         ends = [link["a"], link["b"]]
         maps = [places.zone(c, x, y) for c, x, y in ends]
@@ -91,9 +92,34 @@ def main(src, out):
     for mid in sorted(docks):
         items = ", ".join('{%s, %s, "%s", "%s", %d}' % d for d in docks[mid])
         lines.append("        [%d] = {%s}, -- %s" % (mid, items, rm[mid]["name"]))
+    lines += ["    },", "    entrances = {"]
+    entrances = {}
+    text = open(os.path.join(data, "Dungeons.lua"), encoding="utf-8").read()
+    for m in re.finditer(r'\[(\d+)\]=\{n="([^"]+)",kind="(\w+)",size=\d+,lv="[^"]*",ent="([^"]*)"', text):
+        name, kind = m.group(2), m.group(3)
+        for code in m.group(4).split():
+            v = int(code, 36)
+            mid, x, y = v // 1000000, (v // 1000) % 1000 / 10, v % 1000 / 10
+            if mid in rm and 0 < x < 100 and 0 < y < 100:
+                entrances.setdefault(mid, []).append((x, y, name + (" (raid)" if kind == "raid" else "")))
+    for mid in sorted(entrances):
+        items = ", ".join('{%s, %s, "%s"}' % (x, y, n.replace('"', '\\"')) for x, y, n in entrances[mid])
+        lines.append("        [%d] = {%s}, -- %s" % (mid, items, rm[mid]["name"]))
+    lines += ["    },", "    -- levels[map] = {lowest, highest}: Forever's level range (ForeverDB's Data/Zones.lua)", "    levels = {"]
+    levels = {}
+    for m in re.finditer(r'^\[(\d+)\]="([^|]*)\|([^|]*)\|([^|]*)\|(\d+)-(\d+)\|', open(os.path.join(data, "Zones.lua"), encoding="utf-8").read(), re.M):
+        if m.group(4) in ("c", "u"): continue
+        levels[int(m.group(1))] = (int(m.group(5)), int(m.group(6)))
+    for mid in sorted(levels):
+        lines.append("        [%d] = {%d, %d}, -- %s" % (mid, levels[mid][0], levels[mid][1], rm.get(mid, {}).get("name", "")))
+    lines += ["    },", "    levelsByName = {"]
+    for mid in sorted(levels):
+        if mid in rm:
+            lines.append('        ["%s"] = {%d, %d},' % (rm[mid]["name"].replace('"', '\\"'), levels[mid][0], levels[mid][1]))
     lines += ["    },", "}", ""]
     open(out, "w", encoding="utf-8").write("\n".join(lines))
-    print("crossings", sum(len(v) for v in per.values()), "docks", sum(len(v) for v in docks.values()))
+    print("crossings", sum(len(v) for v in per.values()), "docks", sum(len(v) for v in docks.values()),
+          "entrances", sum(len(v) for v in entrances.values()), "levels", len(levels))
 
 if __name__ == "__main__":
     main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "WalkMap_ForeverDBData.lua")

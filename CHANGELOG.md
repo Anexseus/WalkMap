@@ -3,11 +3,16 @@
 ## 1.14.26
 
 New
-- Zone crossings and Places > Boats and zeppelins now come ready from
-  ForeverDB.net's data (https://foreverdb.net, GPL-3.0): an arrow at every
-  path into the next zone (roads first) and every boat, zeppelin and tram
-  dock, with how long the ride takes. Your own moves and hides of arrows are
-  kept. What it lacks is still learned and shared as below.
+- Data from ForeverDB.net (https://foreverdb.net, GPL-3.0), ready from the
+  start:
+  - Zone crossings: an arrow at every path into the next zone (roads first).
+    Your own moves and hides of arrows are kept.
+  - Places > Other > Boats, zeppelins and portals: every boat, zeppelin, tram
+    and portal, with how long the ride takes.
+  - Places > Other > Dungeon entrances: every dungeon and raid entrance,
+    Forever's new dungeons included.
+  - Zone level ranges as Forever has them (for example Riverglades 38-42).
+  What it lacks is still learned and shared as below.
 
 From 1.14.26-beta1 (test - does this give value?)
 - Zone crossings: an arrow on a zone map where a path leads into the next
