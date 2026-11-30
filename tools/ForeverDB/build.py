@@ -103,7 +103,8 @@ def main(src, out):
         lines.append("        [%d] = {%d, %d}, -- %s" % (mid, levels[mid][0], levels[mid][1], rm.get(mid, {}).get("name", "")))
     lines += ["    },",
               "    -- flightTimes[\"from>to\"] = seconds, by taxi node ID: ForeverDB players' measured flight times",
-              "    -- (Travel.lua \"measured\", at least 2 flights); flightNodes[node] = the flight master's place",
+              "    -- (Travel.lua \"measured\", at least 2 flights), else ForeverDB's estimate for a direct path;",
+              "    -- flightNodes[node] = the flight master's place",
               "    flightTimes = {"]
     travel = open(os.path.join(data, "Travel.lua"), encoding="utf-8").read()
     measured = re.search(r'measured = "([^"]*)"', travel).group(1).split()
@@ -112,6 +113,14 @@ def main(src, out):
         a, b, sec, n = item.split(">")
         if int(n) >= 2 and 10 <= int(sec) <= 1800:
             row.append('["%s>%s"] = %s' % (a, b, sec))
+    # Direct flight paths nobody has timed yet: ForeverDB's estimate (length / flying speed).
+    have = set(r.split('"')[1] for r in row)
+    speed = float(re.search(r"fly = ([\d.]+)", travel).group(1))
+    for item in re.search(r'flights = "([^"]*)"', travel).group(1).split():
+        a, b, yards, _ = item.split(">")
+        if "%s>%s" % (a, b) not in have and int(yards) > 0:
+            have.add("%s>%s" % (a, b))
+            row.append('["%s>%s"] = %d' % (a, b, round(int(yards) / speed)))
     for k in range(0, len(row), 8):
         lines.append("        " + ", ".join(row[k:k + 8]) + ",")
     lines += ["    },", "    flightNodes = {"]

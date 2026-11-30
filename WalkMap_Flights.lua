@@ -1,12 +1,10 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 -- WalkMap. Copyright (C) 2026 Anexseus and Underbuks. See LICENSE.txt.
--- Flight times: how long each flight takes, learned from your own flights
--- (else ForeverDB.net players' measured times, else your guild's or group's)
--- and shared by all your characters (WalkMapSettings.flightTimes, keyed
--- "From node>To node" by the flight master's node names). The flight
--- master's map shows the time in the tooltip of each destination, and a
--- small bar shows the time left while you fly. A route you have not flown
--- shows "not flown yet"; the bar then counts up.
+-- Flight times: how long each flight takes, from ForeverDB.net players'
+-- measured times (WalkMap_ForeverDBData.lua; a flight path's speed is fixed,
+-- so nothing of your own is timed or shared any more). The flight master's
+-- map shows the time in the tooltip of each destination, and a small bar
+-- shows the time left while you fly; on a route with no time the bar counts up.
 --
 -- No event names the route you take, so: TakeTaxiNode (the click on a
 -- destination) gives where you fly to, the node marked CURRENT where you
@@ -19,10 +17,9 @@ local flights = WalkMapFlights
 local function on()
     return not (type(WalkMapCharacterSettings) == "table" and WalkMapCharacterSettings.flightTimes == false)
 end
-local function store()
-    if type(WalkMapSettings) ~= "table" then return nil end
-    if type(WalkMapSettings.flightTimes) ~= "table" then WalkMapSettings.flightTimes = {} end
-    return WalkMapSettings.flightTimes
+-- Times WalkMap used to learn and share before 1.14.26: no longer kept.
+if type(WalkMapSettings) == "table" then
+    WalkMapSettings.flightTimes, WalkMapSettings.sharedFlightTimes = nil, nil
 end
 local function charState()
     return type(WalkMapCharacterSettings) == "table" and WalkMapCharacterSettings or nil
@@ -31,13 +28,6 @@ end
 function flights.Key(from, to)
     if type(from) ~= "string" or type(to) ~= "string" or from == "" or to == "" then return nil end
     return from .. ">" .. to
-end
--- Times guildmates and group members flew (WalkMapSettings.sharedFlightTimes);
--- your own always win.
-local function sharedStore()
-    if type(WalkMapSettings) ~= "table" then return nil end
-    if type(WalkMapSettings.sharedFlightTimes) ~= "table" then WalkMapSettings.sharedFlightTimes = {} end
-    return WalkMapSettings.sharedFlightTimes
 end
 -- ForeverDB.net players' measured times (WalkMap_ForeverDBData.lua), keyed by
 -- taxi node ID. The flight map names nodes ("Stormwind, Elwynn"), so names are
@@ -95,34 +85,13 @@ function flights.ForeverTime(from, to)
     return type(seconds) == "number" and seconds or nil
 end
 
--- Your own time first, then ForeverDB.net players' (many flights measured),
--- then one from your guild or group. Second value: "own", "foreverdb" or "shared".
 function flights.Time(from, to)
-    local key, times = flights.Key(from, to), store()
-    local seconds = key and times and times[key]
-    if type(seconds) == "number" then return seconds, false, "own" end
-    seconds = key and flights.ForeverTime(from, to)
-    if seconds then return seconds, true, "foreverdb" end
-    local shared = key and sharedStore()
-    seconds = shared and shared[key]
-    if type(seconds) == "number" then return seconds, true, "shared" end
-    return nil
+    return flights.Key(from, to) and flights.ForeverTime(from, to) or nil
 end
--- A time heard from a guildmate or group member.
-function flights.Heard(from, to, seconds)
-    local key = flights.Key(from, to)
-    if not key or type(seconds) ~= "number" or seconds < 10 or seconds > 1800 then return false end
-    local mine = store()
-    if mine and mine[key] then return false end
-    local shared = sharedStore()
-    if not shared or shared[key] == math.floor(seconds + 0.5) then return false end
-    shared[key] = math.floor(seconds + 0.5)
-    return true
-end
--- Your own times, for sharing after logging in.
-function flights.Own()
-    return store() or {}
-end
+-- Older WalkMaps still send their flight times; they are not taken in.
+function flights.Heard() return false end
+-- Nothing of your own to share.
+function flights.Own() return {} end
 function flights.Format(seconds)
     seconds = math.max(0, math.floor((seconds or 0) + 0.5))
     return string.format("%d:%02d", math.floor(seconds / 60), seconds % 60)
@@ -169,8 +138,7 @@ local function updateBar()
         bar.text:SetText(where .. "  " .. flights.Format(left))
     else
         bar.fill:Hide()
-        bar.text:SetText(where .. "  " .. flights.Format(elapsed)
-            .. "  |cffa0a0a0(" .. WalkMapL("first flight") .. ")|r")
+        bar.text:SetText(where .. "  " .. flights.Format(elapsed))
     end
     bar:Show()
 end
@@ -198,17 +166,6 @@ flights.Bar = function() makeBar() return bar end
 local function finish(landed)
     local state = charState()
     if state then state.flightNow = nil end
-    if landed and flying then
-        local seconds = GetTime() - flying.at
-        local key, times = flights.Key(flying.from, flying.to), store()
-        -- Shorter than 10 seconds: not a real flight (a failed start).
-        if key and times and seconds >= 10 then
-            times[key] = math.floor(seconds + 0.5)
-            if WalkMapLearn and WalkMapLearn.Announce then
-                pcall(WalkMapLearn.Announce, "F", {from = flying.from, to = flying.to, seconds = times[key]})
-            end
-        end
-    end
     flying = nil
     if bar then bar:Hide() end
 end
@@ -272,14 +229,9 @@ function flights.TooltipLine(index)
     if not on() then return nil end
     local from, to = flights.CurrentNode(), nodeName(index)
     if not from or not to or from == to then return nil end
-    local seconds, _, source = flights.Time(from, to)
-    if seconds then
-        local note = source == "foreverdb" and WalkMapL("ForeverDB.net players")
-            or source == "shared" and WalkMapL("from your guild or group") or nil
-        return WalkMapL("Flight time") .. ": " .. flights.Format(seconds)
-            .. (note and ("  |cffa0a0a0(" .. note .. ")|r") or "")
-    end
-    return WalkMapL("Flight time") .. ": " .. WalkMapL("not flown yet")
+    local seconds = flights.Time(from, to)
+    if seconds then return WalkMapL("Flight time") .. ": " .. flights.Format(seconds) end
+    return nil
 end
 local function addTooltip(index)
     local line = flights.TooltipLine(index)
