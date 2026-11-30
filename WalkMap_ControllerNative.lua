@@ -845,7 +845,7 @@ end
 -- game asks that window to show a hint (the bags show the game's button
 -- icon). The map shows its own round icon, drawn for each of WalkMap's four
 -- looks (Media/Icon/focus_<look>.tga): on the middle of the window's outer
--- bottom edge, half past it, above the frame, between the two coordinates.
+-- bottom edge, half past it, above the frame, right under the coordinates.
 local function createFocusHint()
     if not owner or owner.ShowFocusJumpHint then return end
     local hint = CreateFrame("Frame", nil, owner)
