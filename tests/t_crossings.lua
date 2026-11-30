@@ -1,4 +1,4 @@
--- WalkMap_Crossings.lua: arrows to neighbouring zones, clickable.
+-- WalkMap_Crossings.lua + WalkMap_Learn.lua: arrows only where someone walked across.
 local function start(Mock)
     local env = Mock.new({playerMap = 1436})
     env.loadAddon({welcomeSeen = true, newsSeen = "1.14.25"}, {})
@@ -14,26 +14,37 @@ local function start(Mock)
     env.C_Map.GetMapRectOnMap = function(id, on)
         if id == 1436 and on == 1415 then return 0.2, 0.4, 0.6, 0.8 end
     end
-    -- Westfall is x 0.2-0.35 on the continent; Duskwood east of it, Elwynn north-east.
-    env.C_Map.GetMapInfoAtPosition = function(_, x, y)
-        if x < 0.35 then return infos[1436] end
-        if y < 0.65 then return infos[1429] end
-        return infos[1431]
-    end
     return env
 end
+local function walk(env, from, x1, y1, x2, y2, to, x3, y3)
+    local samples = {}
+    -- Two steps on the old map, then the first on the new one.
+    env.WalkMapLearn.Crossed({map = from, x = x1, y = y1}, {map = from, x = x2, y = y2}, {map = to, x = x3, y = y3})
+end
 return {
-    {"Neighbours are found where they meet the zone", function(Mock)
+    {"Walking across learns an arrow on both maps, nothing else", function(Mock)
         local env = start(Mock)
+        Mock.eq(#env.WalkMapCrossings.For(1436), 0, "nothing before walking")
+        -- East out of Westfall into Duskwood at (98, 50).
+        walk(env, 1436, 96, 50, 98, 50, 1431, 2, 40)
         local list = env.WalkMapCrossings.For(1436)
-        local names = {}
-        for _, entry in ipairs(list) do names[#names + 1] = entry[2] end
-        Mock.eq(table.concat(names, ", "), "Duskwood, Elwynn Forest", "both neighbours")
-        local dusk = list[1]
-        Mock.ok(dusk[3] > 0.7 and dusk[4] > 0.25, "Duskwood's arrow at the east edge: " .. dusk[3] .. ", " .. dusk[4])
+        Mock.eq(#list, 1, "one arrow on Westfall")
+        Mock.eq(list[1][2], "Duskwood", "to Duskwood")
+        Mock.ok(math.abs(list[1][3] - 0.98) < 0.001 and math.abs(list[1][5]) < 0.01, "at the east edge pointing east")
+        local back = env.WalkMapCrossings.For(1431)
+        Mock.eq(back[1] and back[1][2], "Westfall", "and back on Duskwood")
+        Mock.ok(math.abs(math.abs(back[1][5]) - math.pi) < 0.01, "pointing west")
+        -- The same path again: still one arrow.
+        walk(env, 1436, 96, 51, 98, 51, 1431, 2, 41)
+        Mock.eq(#env.WalkMapCrossings.For(1436), 1, "same path merged")
+        Mock.eq(env.WalkMapSettings.learnedCrossings[1].count, 2, "counted")
+        -- A continent or a non-zone map: no arrow.
+        walk(env, 1436, 50, 2, 50, 1, 1415, 50, 50)
+        Mock.eq(#env.WalkMapCrossings.For(1436), 1, "no arrow to the continent")
     end},
     {"Clicking an arrow opens that zone; turned off: none", function(Mock)
         local env = start(Mock)
+        walk(env, 1436, 96, 50, 98, 50, 1431, 2, 40)
         local chosen
         env.WalkMapMaps.Choose = function(id) chosen = id return true end
         env.WalkMapCrossings.Refresh(1436)
@@ -45,5 +56,12 @@ return {
         env.WalkMapCrossings.SettingChanged()
         env.WalkMapCrossings.Refresh(1436)
         Mock.ok(not first:IsShown(), "hidden when off")
+    end},
+    {"A crossing heard from the guild is kept and marked shared", function(Mock)
+        local env = start(Mock)
+        local ok = env.WalkMapLearn.Heard and env.WalkMapLearn.Heard("C1;1436;98.00;50.00;1431;0.00", "GUILD", "Someone-Realm")
+        local list = env.WalkMapCrossings.For(1436)
+        Mock.eq(list[1] and list[1][2], "Duskwood", "learned from the guild")
+        Mock.ok(env.WalkMapSettings.learnedCrossings[1].shared, "marked shared")
     end},
 }

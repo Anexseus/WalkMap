@@ -1,16 +1,14 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 -- WalkMap. Copyright (C) 2026 Anexseus and Underbuks. See LICENSE.txt.
--- Zone crossings: on a zone map, an arrow at each neighbouring zone, by its
--- name, pointing out of the zone. Click it (or A on it in map control) to
--- open that zone's map. Worked out from the game's own map data, once per
--- map: the zone map is sampled on a grid, each point asked which zone it
--- lies in (C_Map.GetMapInfoAtPosition on the continent), and the arrow goes
--- where the neighbour meets this zone. Settings > Map > Zone crossings.
+-- Zone crossings: on a zone map, an arrow where a path leads into a
+-- neighbouring zone, with its name - only where someone has actually walked
+-- across (WalkMap_Learn.lua learns it from your own steps and from guild and
+-- group members), so the arrows sit on the natural paths, not in every
+-- direction. Click it (or A on it in map control) to open that zone's map.
+-- Settings > Map > Zone crossings.
 WalkMapCrossings = WalkMapCrossings or {}
 local crossings = WalkMapCrossings
 
-local GRID = 28
-local cache = {}
 local pool = {}
 local shownMap
 
@@ -18,69 +16,24 @@ local function on()
     return not (type(WalkMapCharacterSettings) == "table" and WalkMapCharacterSettings.zoneCrossings == false)
 end
 
-local function zoneType()
-    return Enum and Enum.UIMapType and Enum.UIMapType.Zone or 3
-end
-
 -- {{mapID, name, x, y, angle}, ...} for a zone map (x, y 0-1 on it).
 function crossings.For(mapID)
-    if cache[mapID] ~= nil then return cache[mapID] or nil end
-    cache[mapID] = false
-    if not (C_Map and C_Map.GetMapInfo and C_Map.GetMapRectOnMap and C_Map.GetMapInfoAtPosition) then return nil end
-    local info = C_Map.GetMapInfo(mapID)
-    if not info or info.mapType ~= zoneType() then return nil end
-    local continent = info.parentMapID
-    local ok, left, right, top, bottom = pcall(C_Map.GetMapRectOnMap, mapID, continent)
-    if not (continent and ok and left and right and top and bottom and right > left and bottom > top) then return nil end
-    -- Which zone each grid point lies in.
-    local cell = {}
-    for gy = 1, GRID do
-        cell[gy] = {}
-        for gx = 1, GRID do
-            local u, v = (gx - 0.5) / GRID, (gy - 0.5) / GRID
-            local okAt, at = pcall(C_Map.GetMapInfoAtPosition, continent,
-                left + u * (right - left), top + v * (bottom - top))
-            local id = okAt and at and at.mapID or nil
-            -- Only zones of the same continent count.
-            if id and id ~= mapID then
-                local other = C_Map.GetMapInfo(id)
-                if not other or other.mapType ~= zoneType() or other.parentMapID ~= continent then id = nil end
-            end
-            cell[gy][gx] = id or 0
-        end
-    end
-    -- A neighbour's cells that touch this zone's cells: where the arrow goes.
-    local sums = {}
-    for gy = 1, GRID do
-        for gx = 1, GRID do
-            local id = cell[gy][gx]
-            if id ~= 0 and id ~= mapID then
-                local touches = false
-                for _, d in ipairs({{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) do
-                    local row = cell[gy + d[2]]
-                    if row and row[gx + d[1]] == mapID then touches = true break end
-                end
-                if touches then
-                    local sum = sums[id] or {0, 0, 0}
-                    sums[id] = sum
-                    sum[1], sum[2], sum[3] = sum[1] + (gx - 0.5) / GRID, sum[2] + (gy - 0.5) / GRID, sum[3] + 1
-                end
-            end
-        end
-    end
     local list = {}
-    for id, sum in pairs(sums) do
-        if sum[3] >= 2 then
-            local other = C_Map.GetMapInfo(id)
-            local x, y = sum[1] / sum[3], sum[2] / sum[3]
-            -- Pointing away from the middle of the map, towards the neighbour.
-            local angle = math.atan2 and math.atan2(-(y - 0.5), x - 0.5) or 0
-            list[#list + 1] = {id, other and other.name or ("Map " .. id), x, y, angle}
+    local learned = type(WalkMapSettings) == "table" and WalkMapSettings.learnedCrossings
+    for _, crossing in ipairs(type(learned) == "table" and learned or {}) do
+        if crossing.map == mapID and crossing.to and crossing.x and crossing.y and crossing.angle then
+            local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(crossing.to)
+            list[#list + 1] = {crossing.to, info and info.name or ("Map " .. crossing.to),
+                crossing.x / 100, crossing.y / 100, crossing.angle}
         end
     end
     table.sort(list, function(a, b) return a[2] < b[2] end)
-    cache[mapID] = list
     return list
+end
+
+-- A new crossing on this map: draw it again.
+function crossings.Learned(mapID)
+    if mapID == shownMap then shownMap = nil end
 end
 
 local function choose(pin)

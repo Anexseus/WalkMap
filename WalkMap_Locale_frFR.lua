@@ -36,7 +36,7 @@ WalkMapLocale.Add("frFR", {
     ["Also show gray quests at quest givers: off, only quest chains that go on to your level, or all of them."] = "Afficher aussi les quêtes grises chez les donneurs de quêtes : désactivé, seulement les chaînes qui mènent à votre niveau, ou toutes.",
     ["Alt-drag to move. Alt-right-click to reset. Set its size in the game's Edit Mode."] = "Alt-glisser pour déplacer. Alt-clic droit pour réinitialiser. Réglez sa taille dans le mode Édition du jeu.",
     ["Always"] = "Toujours",
-    ["An arrow at each neighbouring zone on a zone map, with its name. Click it (A in map control) to open that zone's map."] = "Une flèche vers chaque zone voisine sur une carte de zone, avec son nom. Cliquez dessus (A en contrôle de carte) pour ouvrir la carte de cette zone.",
+    ["An arrow on a zone map where a path leads into the next zone, with its name - learned where you, your guild or your group have walked across. Click it (A in map control) to open that zone's map."] = "Une flèche sur la carte d'une zone là où un chemin mène à la zone voisine, avec son nom - apprise là où vous, votre guilde ou votre groupe êtes passés. Cliquez dessus (A en contrôle de carte) pour ouvrir la carte de cette zone.",
     ["An exact icon where to kill, loot or use something. Not every quest has them yet."] = "Une icône précise où tuer, ramasser ou utiliser quelque chose. Toutes les quêtes n'en ont pas encore.",
     ["An icon where to kill, loot or use something, for each objective."] = "Une icône par objectif : où tuer, ramasser ou utiliser quelque chose.",
     ["And more"] = "Et plus encore",

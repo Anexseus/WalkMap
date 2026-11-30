@@ -306,6 +306,10 @@ local function sample()
     if not mapID then return end
     local speed = GetUnitSpeed and GetUnitSpeed("player") or 1
     local now = {map = mapID, x = x, y = y, speed = speed, t = GetTime and GetTime() or 0}
+    local last = samples[#samples]
+    if last and last.map ~= mapID and now.t - last.t < 2 and not (UnitOnTaxi and UnitOnTaxi("player")) then
+        pcall(learn.Crossed, samples[#samples - 1], last, now)
+    end
     samples[#samples + 1] = now
     if #samples > 240 then table.remove(samples, 1) end
     if arriving then
@@ -324,6 +328,47 @@ function learn.Tick(elapsed)
     sampleWait = 0.5
     pcall(sample)
 end
+-- Zone crossings: where you walk (or ride, or swim) from one zone into the
+-- next on the same continent, by your own feet - the natural paths. Kept on
+-- both maps (WalkMapSettings.learnedCrossings): on the zone you left, an
+-- arrow pointing the way you went; on the zone you entered, one pointing back.
+local function zoneOf(mapID)
+    local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(mapID)
+    local zone = Enum and Enum.UIMapType and Enum.UIMapType.Zone or 3
+    return info and info.mapType == zone and info or nil
+end
+function learn.Crossing(fromMap, x, y, toMap, angle, shared)
+    if type(WalkMapSettings) ~= "table" or not (fromMap and x and y and toMap and angle) then return false end
+    WalkMapSettings.learnedCrossings = type(WalkMapSettings.learnedCrossings) == "table"
+        and WalkMapSettings.learnedCrossings or {}
+    local list = WalkMapSettings.learnedCrossings
+    for _, crossing in ipairs(list) do
+        if crossing.map == fromMap and crossing.to == toMap and (crossing.x - x) ^ 2 + (crossing.y - y) ^ 2 < 16 then
+            if not shared then crossing.count = (crossing.count or 1) + 1; crossing.shared = nil end
+            return false
+        end
+    end
+    if #list >= 400 then return false end
+    list[#list + 1] = {map = fromMap, x = x, y = y, to = toMap, angle = angle, shared = shared or nil}
+    if WalkMapCrossings and WalkMapCrossings.Learned then WalkMapCrossings.Learned(fromMap) end
+    if not shared and learn.Announce then learn.Announce("C", list[#list]) end
+    return true
+end
+function learn.Crossed(before2, before, now)
+    local a, b = zoneOf(before.map), zoneOf(now.map)
+    if not (a and b) or a.parentMapID ~= b.parentMapID then return end
+    -- The way you went, on the map you left (map y grows downwards).
+    local dx, dy = 0, 0
+    if before2 and before2.map == before.map then dx, dy = before.x - before2.x, before.y - before2.y end
+    if dx == 0 and dy == 0 then return end
+    local out = math.atan2(-dy, dx)
+    local back = out + math.pi
+    if back > math.pi then back = back - 2 * math.pi end
+    learn.Crossing(before.map, before.x, before.y, now.map, out)
+    learn.Crossing(now.map, now.x, now.y, before.map, back)
+    note("crossing " .. before.map .. " -> " .. now.map)
+end
+
 local function boarded()
     local index = #samples
     if index < 2 or not riding(samples[index - 1], samples[index]) then return samples[index] end
@@ -438,6 +483,9 @@ function learn.Encode(kind, entry, id)
     if kind == "P" then
         return ("P1;%s;%d;%.2f;%.2f;%s"):format(entry.kind, entry.map, entry.x, entry.y, clean(entry.name))
     end
+    if kind == "C" then
+        return ("C1;%d;%.2f;%.2f;%d;%.2f"):format(entry.map, entry.x, entry.y, entry.to, entry.angle)
+    end
     if kind == "T" then
         return ("T1;%d;%d;%.2f;%.2f"):format(id, entry.map, entry.x, entry.y)
     end
@@ -490,6 +538,13 @@ function learn.Heard(text, channel, from)
             and learn.Portal(kind, map, x, y, name, true) then
             learn.heard = learn.heard + 1
         end
+    elseif parts[1] == "C1" then
+        local map, x, y, to, angle = tonumber(parts[2]), tonumber(parts[3]), tonumber(parts[4]),
+            tonumber(parts[5]), tonumber(parts[6])
+        if validPlace(map, x, y) and to and zoneOf(to) and angle and math.abs(angle) <= 4
+            and learn.Crossing(map, x, y, to, angle, true) then
+            learn.heard = learn.heard + 1
+        end
     elseif parts[1] == "T1" then
         local id, map, x, y = tonumber(parts[2]), tonumber(parts[3]), tonumber(parts[4]), tonumber(parts[5])
         if id and validPlace(map, x, y) and learn.SpotSeen(id, map, x, y, true) then
@@ -523,6 +578,12 @@ function learn.ShareOwn()
     end
     for _, portal in ipairs(type(WalkMapSettings.learnedPortals) == "table" and WalkMapSettings.learnedPortals or {}) do
         if not portal.shared and count < 30 then enqueue(learn.Encode("P", portal)); count = count + 1 end
+    end
+    local crossings = 0
+    for _, crossing in ipairs(type(WalkMapSettings.learnedCrossings) == "table" and WalkMapSettings.learnedCrossings or {}) do
+        if not crossing.shared and crossings < 30 then
+            enqueue(learn.Encode("C", crossing)); crossings = crossings + 1
+        end
     end
     -- Your own flight times, up to 20 more.
     local flown = 0
