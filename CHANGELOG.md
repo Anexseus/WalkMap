@@ -16,6 +16,9 @@ New
   - Flight times as ForeverDB.net players measured them (a flight path's
     speed is fixed). WalkMap no longer times, keeps or shares your own.
   Dungeon entrances it lacks are still learned and shared as below.
+- With the game's gamepad interface: while you control your character, the
+  game's "focus this window" button icon shows at the bottom of the map, as
+  on the bags.
 - Settings > Hidden markers: how many of each kind you hid, and a click
   shows that kind again (or everything at once).
 - A zone arrow can be moved (drag), turned (mouse wheel, or LB/RB on it in

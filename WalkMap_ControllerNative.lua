@@ -840,8 +840,29 @@ function native.WatchPanel(panel, returnButton)
     return true
 end
 
+-- The game's "focus this window" hint: while you control your character and
+-- the map is the window Select would focus, the game shows its own button
+-- icon (the Select/View glyph of your controller) at the bottom of that
+-- window, as on the bags. The game asks the window itself to show it, so the
+-- map answers with the game's own template - the same icon in every look.
+-- It sits on the map's bottom edge, above the footer.
+local function createFocusHint()
+    if not owner or owner.ShowFocusJumpHint then return end
+    local ok, hint = pcall(CreateFrame, "Frame", nil, owner, "FrameFocusJumpHintTemplate")
+    if not ok or not hint then return end
+    hint:ClearAllPoints()
+    hint:SetPoint("CENTER", callbacks.Viewport or owner, "BOTTOM", 0, 0)
+    hint:SetFrameLevel(owner:GetFrameLevel() + 30)
+    hint:EnableMouse(false)
+    hint:Hide()
+    owner.walkmapFocusHint = hint
+    owner.ShowFocusJumpHint = function() hint:Show() end
+    owner.HideFocusJumpHint = function() hint:Hide() end
+end
+
 function native.Init(frame, handlers, ignore, firstButton, controlsButton)
     owner, callbacks, windows = frame, handlers, {}
+    pcall(createFocusHint)
     createControls()
     createPanWindow()
     createHintBar()

@@ -418,4 +418,14 @@ return {
         env.tick(0.5, 5)
         Mock.eq(core.ZoomIndex(), now, "nothing outside map control")
     end},
+    {"the game's focus hint: the map shows and hides it when the game asks", function(Mock)
+        local env = boot(Mock)
+        local core = env.WalkMapCore
+        local hint = core.frame.walkmapFocusHint
+        Mock.ok(hint and core.frame.ShowFocusJumpHint, "made with the game's template")
+        core.frame:ShowFocusJumpHint()
+        Mock.ok(hint:IsShown(), "shown")
+        core.frame:HideFocusJumpHint()
+        Mock.ok(not hint:IsShown(), "hidden")
+    end},
 }
