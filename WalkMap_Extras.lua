@@ -1047,6 +1047,49 @@ function extras.HideMarker(key)
     extras.HideMarkers({key})
 end
 
+-- Hidden markers by kind, for Settings > Hidden markers: "givers", "arrows"
+-- or a marker key's kind (objective, service, resource, rare, grave).
+local function hiddenArrows()
+    local list = type(WalkMapSettings) == "table" and WalkMapSettings.learnedCrossings
+    return type(list) == "table" and list or {}
+end
+function extras.HiddenCount(kind)
+    local count = 0
+    if kind == "givers" then
+        for _, value in pairs(settings.hiddenGivers) do if value then count = count + 1 end end
+    elseif kind == "arrows" then
+        for _, crossing in ipairs(hiddenArrows()) do if type(crossing) == "table" and crossing.hidden then count = count + 1 end end
+    else
+        local prefix = kind .. "|"
+        for key, value in pairs(settings.hiddenMarkers) do
+            if value and key:sub(1, #prefix) == prefix then count = count + 1 end
+        end
+    end
+    return count
+end
+function extras.RestoreHidden(kind)
+    if kind == "all" then
+        for _, each in ipairs({"givers", "arrows", "objective", "service", "resource", "rare", "grave"}) do
+            extras.RestoreHidden(each)
+        end
+        return
+    end
+    if kind == "givers" then
+        settings.hiddenGivers = {}
+    elseif kind == "arrows" then
+        for _, crossing in ipairs(hiddenArrows()) do if type(crossing) == "table" then crossing.hidden = nil end end
+        if WalkMapCrossings and WalkMapCrossings.SettingChanged then WalkMapCrossings.SettingChanged() end
+    else
+        local prefix = kind .. "|"
+        for key in pairs(settings.hiddenMarkers) do
+            if key:sub(1, #prefix) == prefix then settings.hiddenMarkers[key] = nil end
+        end
+    end
+    extras.DebugEvent("Restored hidden " .. kind)
+    extras.Invalidate()
+    if changed then changed() end
+end
+
 function extras.ControllerControls()
     return buttons, viewButton, menu, submenu, settingsPanel, questButton
 end
@@ -3529,7 +3572,16 @@ local settingsPages = {
             when = function() return settings.givers ~= false end},
         {"questLabels", nil, "Quest names on map", "Write quest titles beside the game markers."},
         {"nearestObjective", nil, "Nearest focused location", "Show the direction to the nearest known objective location."},
-        {"__resetHidden", nil, "Restore hidden markers", "Show quest givers, quest locations and places you hid manually again."},
+    }},
+    {"Hidden markers", "What you hid on the map (Shift-click, or X in map control), by kind. Click a kind to show it again.", {
+        {"__hidden:givers", nil, "Quest givers", "Quest givers you hid."},
+        {"__hidden:objective", nil, "Quest locations", "Quest objective and drop locations you hid."},
+        {"__hidden:service", nil, "Places", "Inns, vendors, trainers, flight masters, boats, dungeon entrances and other places you hid."},
+        {"__hidden:resource", nil, "Herbs and ore", "Herb and ore nodes you hid."},
+        {"__hidden:rare", nil, "Rare mobs", "Rare mobs you hid."},
+        {"__hidden:grave", nil, "Spirit Healers", "Spirit Healers you hid."},
+        {"__hidden:arrows", nil, "Zone arrows", "Zone crossing arrows you hid."},
+        {"__hidden:all", nil, "Show everything again", "Every kind above at once."},
     }},
     {"Map", "The large map: what it shows and how it behaves.", {
         {"clearView", nil, "Clear view", "Make explored terrain and the map frame transparent."},
@@ -3770,6 +3822,8 @@ refreshSettingsRows = function()
             local range = settings[field:sub(3)]
             display = display .. ": " .. (range == 1 and "All"
                 or tostring(range * 100) .. "%")
+        elseif field:sub(1, 9) == "__hidden:" and field ~= "__hidden:all" then
+            display = display .. ": " .. extras.HiddenCount(field:sub(10))
         elseif field == "__fadeAlpha" then
             display = display .. ": " .. math.floor(extras.FadeAlpha() * 100 + 0.5) .. "% visible"
         elseif field == "__fade" then
@@ -3970,9 +4024,9 @@ refreshSettingsRows = function()
                 applyPlayStyle(nextStyle)
                 setOption("controllerMode", settings.controllerMode)
                 refreshSettingsRows()
-            elseif field == "__resetHidden" then
-                extras.Command("givers", "reset")
-                extras.Command("markers", "reset")
+            elseif field:sub(1, 9) == "__hidden:" then
+                extras.RestoreHidden(field:sub(10))
+                refreshSettingsRows()
             elseif field == "__fade" then
                 -- Off -> 20% -> 35% -> 50% -> 70% visible -> Off
                 if not settings.fadeWhileMoving then

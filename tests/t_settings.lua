@@ -116,11 +116,11 @@ return {
         env.InputUtil = nil
         Mock.eq(x.TrackerSettings().h, 180, "mouse layout unchanged")
     end},
-    {"Categories: ten pages, merged ones gone", function(Mock)
+    {"Categories: eleven pages, merged ones gone", function(Mock)
         local env, panel = start(Mock)
         local names = {}
         for _, row in ipairs(panel.categories) do names[#names + 1] = row.label:GetText() end
-        Mock.eq(table.concat(names, ", "), "Quests on the map, Map, Minimap, Appearance, Quest tracker, Controller & help, Profiles, Bags & vendors, Community, Tested controllers", "category list")
+        Mock.eq(table.concat(names, ", "), "Quests on the map, Hidden markers, Map, Minimap, Appearance, Quest tracker, Controller & help, Profiles, Bags & vendors, Community, Tested controllers", "category list")
         local community = page(env, "Community")
         Mock.ok(community[1]:find("Join our Discord", 1, true), "Discord first on Community")
         Mock.eq(#community, 5, "all five rows fit with the link box under the first")
@@ -138,7 +138,7 @@ return {
         click(row)
         Mock.eq(env.WalkMapCharacterSettings.level, 5, "a range is saved as its middle level")
     end},
-    {"Quests on the map: cycles and one restore button", function(Mock)
+    {"Quests on the map: cycles", function(Mock)
         local env, panel = start(Mock)
         page(env, "Quests on the map")
         local s = env.WalkMapCharacterSettings
@@ -150,11 +150,27 @@ return {
         Mock.eq(s.focusObjectiveIcons, true, "then focused quest")
         click(rowStarting(panel, "Quest icons"))
         Mock.eq(s.objectiveIcons, false, "then off")
-        local commands = {}
-        env.WalkMapExtras.Command = function(what, action) commands[#commands + 1] = what .. " " .. action end
+    end},
+    {"Hidden markers: a count per kind, click to show that kind again", function(Mock)
+        local env, panel = start(Mock)
+        local s = env.WalkMapCharacterSettings
+        s.hiddenGivers = {a = true, b = true}
+        s.hiddenMarkers = {["service|1436|Inn|1.00|2.00"] = true, ["objective|1436|Q|3.00|4.00"] = true,
+            ["service|1436|Bank|5.00|6.00"] = true}
+        env.WalkMapSettings.learnedCrossings = {{map = 1436, x = 1, y = 2, to = 1431, angle = 0, hidden = true}}
+        page(env, "Hidden markers")
+        Mock.eq(rowStarting(panel, "Places").label:GetText(), "Places: 2", "two places")
+        Mock.eq(rowStarting(panel, "Quest givers").label:GetText(), "Quest givers: 2", "two givers")
+        Mock.eq(rowStarting(panel, "Zone arrows").label:GetText(), "Zone arrows: 1", "one arrow")
+        click(rowStarting(panel, "Places"))
+        Mock.eq(rowStarting(panel, "Places").label:GetText(), "Places: 0", "places back")
+        Mock.ok(s.hiddenMarkers["objective|1436|Q|3.00|4.00"], "quest locations still hidden")
+        Mock.eq(rowStarting(panel, "Quest givers").label:GetText(), "Quest givers: 2", "givers still hidden")
         while panel.walkmapScroll(panel.walkmapScrollEdges.last, "down") do end
-        click(rowStarting(panel, "Restore hidden markers"))
-        Mock.eq(table.concat(commands, ", "), "givers reset, markers reset", "one button restores both")
+        click(rowStarting(panel, "Show everything again"))
+        Mock.eq(next(s.hiddenMarkers), nil, "all markers back")
+        Mock.eq(next(s.hiddenGivers), nil, "all givers back")
+        Mock.eq(env.WalkMapSettings.learnedCrossings[1].hidden, nil, "the arrow back")
     end},
     {"Map: fade is one row, Keep arrow only while fading", function(Mock)
         local env, panel = start(Mock)

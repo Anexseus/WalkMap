@@ -125,9 +125,12 @@ THE MAP
   go on top of it; opening the map again brings it back in front.
 - When you die, a skull marks your corpse on the map and minimaps, and the
   badge points to it until you are alive again.
-- Wrong quest giver or marker? Shift-click the marker
+- Wrong quest giver or marker? Shift-click the marker (X in map control)
   itself to hide it.
-  /walkmap givers reset and /walkmap markers reset bring them back.
+  Settings > Hidden markers shows how many of each kind you hid (quest
+  givers, quest locations, places, herbs and ore, rares, Spirit Healers,
+  zone arrows) and brings a kind back with a click.
+  /walkmap givers reset and /walkmap markers reset bring them back too.
 
 
 QUEST FOCUS, QUEST LOG AND TRACKER
