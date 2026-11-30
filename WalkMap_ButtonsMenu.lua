@@ -56,7 +56,7 @@ do
     if WalkMapUI and WalkMapUI.Look and WalkMapUI.Look() == "classic" and core.viewport then
         status:SetPoint("TOP", core.viewport, "BOTTOM", 0, -4)
     else
-        status:SetPoint("BOTTOM", frame, "BOTTOM", 0, 8)
+        status:SetPoint("BOTTOM", frame, "BOTTOM", 0, 13)
     end
     status:SetWidth(150)
     status:SetJustifyH("CENTER")
