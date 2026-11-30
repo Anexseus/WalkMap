@@ -325,7 +325,7 @@ status:SetPoint(
 -- the middle of the window's bottom edge, so the controller's focus hint can
 -- sit right under it without anything moving.
 status:ClearAllPoints()
-status:SetPoint("BOTTOM", frame, "BOTTOM", 0, 14)
+status:SetPoint("BOTTOM", frame, "BOTTOM", 0, 17)
 
 
 -- =========================================================
