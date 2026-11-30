@@ -397,8 +397,15 @@ return {
             if f.walkmapPlace then cross = f end
         end
         Mock.ok(catcher and cross, "stick frame and cross")
+        -- Map control without the controller (released with Select): nothing.
+        local focused = false
+        env.WalkMapNativeController.MapControlFocused = function() return focused end
         cross:Show()
         cross.walkmapPlace(0, 0)
+        catcher.__scripts.OnGamePadStick(catcher, "Left", 1, 0)
+        env.tick(0.3, 3)
+        Mock.eq(cross.walkmapX or 0, 0, "released: the stick is the character's")
+        focused = true
         catcher.__scripts.OnGamePadStick(catcher, "Left", 1, 0)
         env.tick(0.3, 3)
         Mock.ok((cross.walkmapX or 0) > 5 or core.ZoomIndex() > 1, "moved right: " .. tostring(cross.walkmapX))
@@ -412,7 +419,7 @@ return {
         catcher.__scripts.OnGamePadStick(catcher, "Right", 0, 1)
         env.tick(0.5, 5)
         Mock.ok(core.ZoomIndex() >= before + 2, "keeps zooming while held")
-        cross:Hide()
+        focused = false
         catcher.__scripts.OnGamePadStick(catcher, "Right", 0, -1)
         local now = core.ZoomIndex()
         env.tick(0.5, 5)

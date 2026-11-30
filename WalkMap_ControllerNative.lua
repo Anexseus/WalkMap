@@ -817,6 +817,17 @@ local function updateHint()
 end
 native.UpdateHint = updateHint
 
+-- True only while map control has the controller: its window is shown, it is
+-- the game's active window, and the game's UI has focus (not released with
+-- Select to move the character).
+function native.MapControlFocused()
+    if not (panWindow and panWindow:IsShown()) or restricted() then return false end
+    local m = manager()
+    if not m then return false end
+    if m.isUIFocused == false then return false end
+    return activeFrame() == panWindow
+end
+
 function native.TogglePan()
     if not panWindow or restricted() or (WalkMapCombat and WalkMapCombat.Locked()) then return end
     if panWindow:IsShown() then native.SetVisible(panWindow, false)

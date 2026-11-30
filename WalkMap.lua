@@ -4998,15 +4998,19 @@ do
         end
         return 0, 0
     end
+    -- Only while map control really has the controller: never while Select
+    -- has given it back to the character (the map can stay in map control).
     local function active()
-        return frame:IsShown() and (crosshair:IsShown() or padPanning)
-            and not padPinMode and not (InCombatLockdown and InCombatLockdown())
+        if not frame:IsShown() or padPinMode or (InCombatLockdown and InCombatLockdown()) then return false end
+        local native = WalkMapNativeController
+        if native and native.MapControlFocused and native.MapControlFocused() then return true end
+        return padPanning and not padSuspended and not WalkMapExtras.MapReleased() and true or false
     end
     catcher:SetScript("OnUpdate", function(_, elapsed)
         elapsed = math.max(0, math.min(0.1, elapsed or 0))
         if not active() then
             capture(false)
-            zoomDir = 0
+            sticks, zoomDir = {}, 0
             return
         end
         capture(true)
