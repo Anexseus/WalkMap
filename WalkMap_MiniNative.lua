@@ -1116,7 +1116,13 @@ local function refreshMarkers(original)
 end
 
 local driver = WalkMapProfile.CreateFrame("Frame", nil, UIParent)
-local elapsed, layoutElapsed = 0, 0
+local elapsed, layoutElapsed, stateElapsed = 0, 0, 1
+-- Markers are placed again only when something moved: the player, the
+-- minimap's zoom or the data (refreshed 5 times a second), at most 30 times a
+-- second, and at least 4 times a second for settings. Standing still costs
+-- next to nothing; placing every marker every frame was WalkMap's biggest
+-- CPU cost.
+local lastX, lastY, lastRadius, lastPlaced, dataChanged = nil, nil, nil, 0, true
 driver:SetScript("OnUpdate", function(_, delta)
     layoutTick = layoutTick + 1
     local original = _G.Minimap
@@ -1144,14 +1150,16 @@ driver:SetScript("OnUpdate", function(_, delta)
         restoreLiveShape()
     end
     updateTerrainRefresh()
-    if original then
+    stateElapsed = stateElapsed + delta
+    if original and stateElapsed >= 0.5 then
+        stateElapsed = 0
         local ok, shown, size = pcall(function()
             if original.IsForbidden and original:IsForbidden() then return "unavailable", "unavailable" end
             return original:IsShown() and "on" or "off",
                 string.format("%.0fx%.0f", original:GetWidth(), original:GetHeight())
         end)
         nativeState.shown, nativeState.size = ok and shown or "unavailable", ok and size or "unavailable"
-    else
+    elseif not original then
         nativeState.shown, nativeState.size = "missing", "missing"
     end
     local showIcons = liveTerrain or (WalkMapExtras.NativeIcons()
@@ -1178,8 +1186,15 @@ driver:SetScript("OnUpdate", function(_, delta)
     elapsed = elapsed + delta
     if elapsed >= 0.2 then
         elapsed = 0
-        if not source.IsFullMapShown() then source.Refresh() end
+        if not source.IsFullMapShown() then source.Refresh() dataChanged = true end
     end
+    local now = GetTime and GetTime() or 0
+    local x, y = UnitPosition and UnitPosition("player")
+    local radius = C_Minimap and C_Minimap.GetViewRadius and C_Minimap.GetViewRadius()
+    local moved = x ~= lastX or y ~= lastY or radius ~= lastRadius
+    local since = now - lastPlaced
+    if not (dataChanged or moved or since >= 0.25) or (since < 1 / 30 and not dataChanged) then return end
+    lastX, lastY, lastRadius, lastPlaced, dataChanged = x, y, radius, now, false
     -- Read-only world coordinates let markers follow Blizzard's own camera.
     -- API availability varies in the Forever beta; native icons always remain.
     local ok, message = pcall(refreshMarkers, original)
