@@ -4962,17 +4962,22 @@ do
     catcher:EnableMouse(false)
     if catcher.EnableKeyboard then catcher:EnableKeyboard(false) end
     if catcher.EnableGamePadButton then catcher:EnableGamePadButton(false) end
-    -- Frames can take the sticks from the start in this client: off until map control.
-    if catcher.EnableGamePadStick then pcall(catcher.EnableGamePadStick, catcher, false) end
-    local capturing, zoomDir, zoomWait = false, 0, 0
+    -- nil: not known yet - the first update turns the sticks off for sure
+    -- (setting the stick script may turn stick input on in this client).
+    local capturing, zoomDir, zoomWait = nil, 0, 0
     local function now() return GetTime and GetTime() or 0 end
     catcher:SetScript("OnGamePadStick", function(_, stick, x, y)
         if type(stick) == "string" and type(x) == "number" and type(y) == "number" then
             sticks[stick] = {x = x, y = y, at = now()}
         end
     end)
+    if catcher.EnableGamePadStick then pcall(catcher.EnableGamePadStick, catcher, false) end
     local function capture(on)
         if capturing == on or not catcher.EnableGamePadStick then return end
+        if not on and catcher.IsGamePadStickEnabled then
+            local ok, enabled = pcall(catcher.IsGamePadStickEnabled, catcher)
+            if ok and enabled == false then capturing = false return end
+        end
         if on and InCombatLockdown and InCombatLockdown() then return end
         if pcall(catcher.EnableGamePadStick, catcher, on) then capturing = on end
         if not on then sticks = {} end
