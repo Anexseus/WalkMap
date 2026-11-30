@@ -51,7 +51,7 @@ def main(src, out):
              "-- Forever client's terrain) and Data/RouteMaps.lua (boats and zeppelins); do not edit by hand.",
              "-- ForeverDB is GPL-3.0 with an attribution term: see THIRD_PARTY_NOTICES.txt. Thank you to ForeverDB.net.",
              "-- crossings[fromMap] = {{x, y, toMap, angle}, ...}: where a walkable path leads into the next zone",
-             "-- (x, y 0-100 on fromMap; angle in radians, 0 = east, counter-clockwise).",
+             "-- (roads only; x, y 0-100 on fromMap; angle in radians, 0 = east, counter-clockwise).",
              "-- docks[map] = {{x, y, \"Boat to <place>\", faction (A, H or AH), ride seconds}, ...} (boats, zeppelins,",
              "-- the tram and portals); entrances[map] = {{x, y, dungeon name}, ...} (ForeverDB's Data/Dungeons.lua)",
              "WalkMapForeverDB = {", "    crossings = {"]

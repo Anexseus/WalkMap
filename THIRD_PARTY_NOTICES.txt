@@ -62,7 +62,7 @@ License: GNU GPL version 3 with an attribution term (GPL-3.0 section 7(b));
 the complete licence is in Licenses/ForeverDB_LICENSE.txt and the GPL text in
 COPYING.md. The "-- Data: ForeverDB.net" line is kept at the top of the file.
 Modifications: the walk graph was reduced to the places where a walkable path
-(roads first, never swimming) crosses into another zone, with the direction of
+(roads only) crosses into another zone, with the direction of
 the path, on the zone maps; the boat, zeppelin and tram links to their docks on
 the zone maps, named after the nearest flight master; only the entrances of
 the dungeon table and only the level ranges of the zone table are used. WalkMap is not made or

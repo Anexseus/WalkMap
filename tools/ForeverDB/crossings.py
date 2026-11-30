@@ -3,8 +3,8 @@ import math, fdb
 from collections import defaultdict
 WATER, DEEP, ROAD, ONEWAY = 1, 32, 4, 2
 def build(path, rm, MERGE=220, AHEAD=70):
-    """Per pair of zones: road crossings if there are any; else other walkable ones; else (only a river
-    between them) the one wading place most paths use. Never swimming."""
+    """Per pair of zones: only where a road crosses into the next zone (the natural paths). Pairs with
+    no road between them get no arrow; fields, river banks and swimming never count."""
     cont, Z, N, E = fdb.routes(path)
     zone = [Z[n[2] - 1] if n[2] else 0 for n in N]
     adj = defaultdict(list)
@@ -55,6 +55,7 @@ def build(path, rm, MERGE=220, AHEAD=70):
     out = []
     for (a, b), items in group(raw).items():
         best = max(it[6] for it in items)
+        if best < 2: continue
         items = [it for it in items if it[6] == best]
         clusters = []
         for it in items:
@@ -63,7 +64,6 @@ def build(path, rm, MERGE=220, AHEAD=70):
                 if math.hypot(N[c[0][2]][0] - N[u][0], N[c[0][2]][1] - N[u][1]) < MERGE:
                     c.append(it); break
             else: clusters.append([it])
-        if best == 0: clusters = [max(clusters, key=len)]
         for c in clusters:
             # the one closest to the cluster's middle
             mx = sum(N[i[2]][0] for i in c) / len(c); my = sum(N[i[2]][1] for i in c) / len(c)

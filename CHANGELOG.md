@@ -5,7 +5,7 @@
 New
 - Data from ForeverDB.net (https://foreverdb.net, GPL-3.0), ready from the
   start:
-  - Zone crossings: an arrow at every path into the next zone (roads first).
+  - Zone crossings: an arrow where a road leads into the next zone.
     Your own moves and hides of arrows are kept.
   - Places > Other > Boats, zeppelins and portals: every boat, zeppelin, tram
     and portal, with how long the ride takes.
