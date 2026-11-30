@@ -327,7 +327,7 @@ status:SetPoint(
 status:ClearAllPoints()
 -- Classic's frame is thinner at the bottom: everything a little higher there.
 status:SetPoint("BOTTOM", frame, "BOTTOM", 0,
-    (WalkMapUI and WalkMapUI.Look and WalkMapUI.Look() == "classic") and 20 or 17)
+    (WalkMapUI and WalkMapUI.Look and WalkMapUI.Look() == "classic") and 25 or 17)
 
 
 -- =========================================================
