@@ -3573,16 +3573,6 @@ local settingsPages = {
         {"questLabels", nil, "Quest names on map", "Write quest titles beside the game markers."},
         {"nearestObjective", nil, "Nearest focused location", "Show the direction to the nearest known objective location."},
     }},
-    {"Hidden markers", "What you hid on the map (Shift-click, or X in map control), by kind. Click a kind to show it again.", {
-        {"__hidden:givers", nil, "Quest givers", "Quest givers you hid."},
-        {"__hidden:objective", nil, "Quest locations", "Quest objective and drop locations you hid."},
-        {"__hidden:service", nil, "Places", "Inns, vendors, trainers, flight masters, boats, dungeon entrances and other places you hid."},
-        {"__hidden:resource", nil, "Herbs and ore", "Herb and ore nodes you hid."},
-        {"__hidden:rare", nil, "Rare mobs", "Rare mobs you hid."},
-        {"__hidden:grave", nil, "Spirit Healers", "Spirit Healers you hid."},
-        {"__hidden:arrows", nil, "Zone arrows", "Zone crossing arrows you hid."},
-        {"__hidden:all", nil, "Show everything again", "Every kind above at once."},
-    }},
     {"Map", "The large map: what it shows and how it behaves.", {
         {"clearView", nil, "Clear view", "Make explored terrain and the map frame transparent."},
         {"follow", nil, "Follow player", "Keep the zoomed map centered on your character."},
@@ -3681,6 +3671,16 @@ local settingsPages = {
         {"__info", nil, "Suggestions", "Ideas for WalkMap go in the suggestions channel. We read them all."},
         {"__info", nil, "Beta testing", "Want to try new things first? Ask for the Beta Tester role on the Discord."},
         {"__info", nil, "Also on CurseForge", "You can still write in the comments on WalkMap's CurseForge page."},
+    }},
+    {"Hidden markers", "What you hid on the map (Shift-click, or X in map control), by kind. Click a kind to show it again.", {
+        {"__hidden:givers", nil, "Quest givers", "Quest givers you hid."},
+        {"__hidden:objective", nil, "Quest locations", "Quest objective and drop locations you hid."},
+        {"__hidden:service", nil, "Places", "Inns, vendors, trainers, flight masters, boats, dungeon entrances and other places you hid."},
+        {"__hidden:resource", nil, "Herbs and ore", "Herb and ore nodes you hid."},
+        {"__hidden:rare", nil, "Rare mobs", "Rare mobs you hid."},
+        {"__hidden:grave", nil, "Spirit Healers", "Spirit Healers you hid."},
+        {"__hidden:arrows", nil, "Zone arrows", "Zone crossing arrows you hid."},
+        {"__hidden:all", nil, "Show everything again", "Every kind above at once."},
     }},
     {"Tested controllers", "Controllers we have tested and how to set them up. WoW Forever must run through Steam (add it as a non-Steam game) to use Steam Input.", {
         {"__info", nil, "Any controller: keys for the map", "Bind M (the map key) or your WalkMap key to a button. Those also open and close WalkMap during combat, which the gamepad wheel cannot."},
