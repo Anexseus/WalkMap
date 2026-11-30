@@ -1,5 +1,18 @@
 # WalkMap changelog
 
+## 1.14.27
+
+Fixed
+- Much less CPU: WalkMap's markers on the game's minimap were placed again
+  every frame, even standing still. Now only when you move, the zoom changes
+  or the data does (at most 20 times a second while moving).
+- After logging in or /reload with the map open, the sticks could stay
+  with the map until map control was entered and left once.
+
+New
+- /walkmap cpu: measures for 15 seconds what in WalkMap uses the CPU and
+  lists the busiest parts in chat (for bug reports).
+
 ## 1.14.26
 
 New
