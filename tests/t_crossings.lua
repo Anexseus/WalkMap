@@ -72,6 +72,12 @@ return {
         Mock.ok(first and first:IsShown(), "an arrow")
         first:GetScript("OnClick")(first, "LeftButton")
         Mock.eq(chosen, 1431, "Duskwood opened")
+        -- The mouse wheel turns it, 15 degrees a notch, and it stays turned.
+        local before = env.WalkMapSettings.learnedCrossings[1].angle
+        first:GetScript("OnMouseWheel")(first, 1)
+        Mock.ok(math.abs(env.WalkMapSettings.learnedCrossings[1].angle - before - math.pi / 12) < 0.01, "turned")
+        first.walkmapTurn(-1)
+        Mock.ok(math.abs(env.WalkMapSettings.learnedCrossings[1].angle - before) < 0.01, "and back (LB/RB)")
         env.WalkMapCharacterSettings.zoneCrossings = false
         env.WalkMapCrossings.SettingChanged()
         env.WalkMapCrossings.Refresh(1436)

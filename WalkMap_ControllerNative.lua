@@ -856,7 +856,13 @@ function native.Init(frame, handlers, ignore, firstButton, controlsButton)
     if panWindow then
         watch(panWindow, true, owner, controlsButton)
         if WalkMapControllerActions then
-            WalkMapControllerActions.Init({TogglePan = native.TogglePan, Zoom = callbacks.Zoom,
+            WalkMapControllerActions.Init({
+                -- X: hides the marker Y selected, if any; else in/out of map control.
+                TogglePan = function()
+                    if callbacks.HideSelectedMarker and callbacks.HideSelectedMarker() then return end
+                    native.TogglePan()
+                end,
+                Zoom = callbacks.Zoom,
                 NextMarker = callbacks.NextMarker,
                 QuestLog = function() if WalkMapQuestLog and WalkMapQuestLog.Toggle then WalkMapQuestLog.Toggle() end end,
                 FocusMode = function()

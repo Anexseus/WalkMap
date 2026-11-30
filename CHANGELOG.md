@@ -16,6 +16,10 @@ New
   - Flight times as ForeverDB.net players measured them (a flight path's
     speed is fixed). WalkMap no longer times, keeps or shares your own.
   Dungeon entrances it lacks are still learned and shared as below.
+- A zone arrow can be moved (drag), turned (mouse wheel, or LB/RB on it in
+  map control) and hidden (Shift-click, or X on it in map control).
+- In map control with a marker selected (Y): A opens where a zone arrow,
+  dock or dungeon entrance leads; X hides the marker.
 - Zone crossings have their own switches (Settings > Map): learning them,
   sharing them with guild and group, and taking in theirs - all on unless
   turned off.

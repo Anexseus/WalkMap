@@ -6,7 +6,7 @@
 -- like, from guild and group members), so the arrows sit on the natural paths.
 -- On unless turned off (Settings > Map > Learn zone crossings). Click it (or A
 -- on it in map control) to open that zone's map. Drag it with the mouse to move
--- it if it is a bit off; Shift-click hides it.
+-- it if it is a bit off, scroll over it to turn it; Shift-click hides it.
 WalkMapCrossings = WalkMapCrossings or {}
 local crossings = WalkMapCrossings
 
@@ -79,6 +79,18 @@ function crossings.MoveArrow(pin, x, y)
     if canvas then place(pin, canvas) end
 end
 
+-- Turn an arrow that points a bit off: 15 degrees a step (mouse wheel over
+-- it, or LB/RB on it in map control's marker mode). Kept with the arrow.
+function crossings.TurnArrow(pin, steps)
+    local crossing = pin and pin.crossing
+    if not (crossing and crossing.angle and type(steps) == "number" and steps ~= 0) then return end
+    local angle = crossing.angle + steps * math.pi / 12
+    while angle > math.pi do angle = angle - 2 * math.pi end
+    while angle <= -math.pi do angle = angle + 2 * math.pi end
+    crossing.angle = math.floor(angle * 100 + 0.5) / 100
+    if pin.arrow.SetRotation then pin.arrow:SetRotation(crossing.angle - math.pi / 2) end
+end
+
 -- Shift-click: this arrow is wrong, hide it for good (and do not learn it again).
 function crossings.HideArrow(pin)
     if not pin.crossing then return end
@@ -99,6 +111,9 @@ local function makePin(index, canvas)
     pin.arrow:SetAllPoints(pin)
     pin.arrow:SetTexture("Interface\\Minimap\\MiniMap-QuestArrow")
     pin:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    if pin.EnableMouseWheel then pin:EnableMouseWheel(true) end
+    pin:SetScript("OnMouseWheel", function(self, delta) crossings.TurnArrow(self, delta > 0 and 1 or -1) end)
+    pin.walkmapTurn = function(steps) crossings.TurnArrow(pin, steps) end
     pin:SetScript("OnClick", function(self, button)
         if button == "RightButton" then
             if WalkMapExtras and WalkMapExtras.MapRightClick then WalkMapExtras.MapRightClick() end
@@ -139,7 +154,7 @@ local function makePin(index, canvas)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(WalkMapL(self.pinName or ""))
         GameTooltip:AddLine(WalkMapL("Click to open this zone's map."), 0.7, 0.8, 1, true)
-        GameTooltip:AddLine(WalkMapL("Drag to move the arrow. Shift-click to hide it."), 0.6, 0.6, 0.6, true)
+        GameTooltip:AddLine(WalkMapL("Drag to move the arrow, scroll to turn it, Shift-click to hide it."), 0.6, 0.6, 0.6, true)
         GameTooltip:Show()
     end)
     pin:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)

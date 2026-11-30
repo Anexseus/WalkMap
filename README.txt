@@ -45,7 +45,9 @@ THE MAP
   https://www.patreon.com/c/SantiagoReyesMaps - https://ko-fi.com/sr433_20
 - Learn zone crossings (Settings > Map, on by default): WalkMap puts an
   arrow where you walk into the next zone; hover it for the name, click it
-  to open that zone. Drag it to move it, Shift-click hides it. Sharing with
+  to open that zone. Drag it to move it, scroll over it to turn it,
+  Shift-click hides it. With a controller: Y selects it in map control,
+  LB/RB turn it, A opens that zone, X hides it. Sharing with
   guild and group and taking in theirs can each be turned off.
 - Boats, zeppelins, portals, dungeon entrances, zone levels and flight
   times: Data from

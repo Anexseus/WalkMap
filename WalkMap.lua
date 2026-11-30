@@ -4610,6 +4610,11 @@ local function closePinDetails()
 end
 
 local markerCycle, markerIndex = nil, 0
+-- Markers Shift-click (or X on a selected one) can hide: quest givers, places,
+-- quest locations and zone arrows.
+viewport.walkmapHideable = function(pin)
+    return pin and not pin.walkmapWaypoint and (pin.hiddenKey or pin.giverKey or pin.crossing or pin.entries) and true or false
+end
 local function clearMarkerSelection()
     closePinDetails()
     markerCycle, markerIndex, selectedPin = nil, 0, nil
@@ -5214,8 +5219,13 @@ frame:SetScript("OnGamePadButtonDown", function(_, button)
         elseif button == "PADDLEFT" or button == "PADDUP" then selectPadPin(-1)
         elseif button == "PADDRIGHT" or button == "PADDDOWN" then selectPadPin(1)
         elseif button == "PADLSHOULDER" or button == "PADRSHOULDER" then
-            exitPinMode()
-            zoomMap(button == "PADLSHOULDER" and -1 or 1)
+            -- On a zone arrow LB/RB turn it; elsewhere they zoom.
+            if selectedPin and selectedPin.walkmapTurn then
+                selectedPin.walkmapTurn(button == "PADLSHOULDER" and 1 or -1)
+            else
+                exitPinMode()
+                zoomMap(button == "PADLSHOULDER" and -1 or 1)
+            end
         end
         return
     end
@@ -5302,6 +5312,11 @@ WalkMapNativeController.Init(frame, {
     -- Map control's LB/RB. LB when already zoomed all the way out goes one
     -- map level up (WalkMap_Levels.lua).
     Zoom = function(direction)
+        -- A zone arrow selected with Y: LB/RB turn it instead.
+        if markerCycle and selectedPin and selectedPin.walkmapTurn then
+            selectedPin.walkmapTurn(direction < 0 and 1 or -1)
+            return
+        end
         if viewport.walkmapZoomUp and viewport.walkmapZoomUp(direction) then
             crosshair.walkmapPlace(0, 0)
             return
@@ -5360,16 +5375,24 @@ WalkMapNativeController.Init(frame, {
         if enter then pcall(enter, selectedPin) end
         if WalkMapNativeController.SetPanHint then
             WalkMapNativeController.SetPanHint("Marker " .. markerIndex .. "/" .. #markerCycle
-                .. "   Y: next   A: " .. (selectedPin.walkmapWaypoint and "clear waypoint"
+                .. "   Y: next   A: " .. (selectedPin.walkmapActivate and "open"
+                    or selectedPin.walkmapWaypoint and "clear waypoint"
                     or viewport.walkmapPinQuests(selectedPin) and "focus quest" or "set waypoint")
-                .. "   D-pad: pan   X/B: back")
+                .. (selectedPin.walkmapTurn and "   LB/RB: turn" or "")
+                .. (viewport.walkmapHideable(selectedPin) and "   X: hide" or "")
+                .. "   B: back")
         end
     end,
     -- A in map control: waypoint for the selected marker, else centre.
     PanActivate = function()
         if markerCycle and selectedPin then
             local pin = selectedPin
-            if pin.walkmapWaypoint then
+            if pin.walkmapActivate then
+                -- A zone arrow, a dock or a dungeon entrance: open where it leads.
+                clearMarkerSelection()
+                pin.walkmapActivate()
+                return
+            elseif pin.walkmapWaypoint then
                 clearWaypoint("Waypoint cleared.")
             elseif viewport.walkmapPinQuests(pin) then
                 viewport.walkmapFocusClick(viewport.walkmapPinQuests(pin))
@@ -5391,6 +5414,17 @@ WalkMapNativeController.Init(frame, {
         if currentMap and x and y and x >= 0 and x <= 1 and y >= 0 and y <= 1 then
             padWaypointAt(x, y)
         end
+    end,
+    -- X in map control with a marker selected (Y): hide it, as Shift-click does.
+    HideSelectedMarker = function()
+        if not (markerCycle and selectedPin and viewport.walkmapHideable(selectedPin)) then return false end
+        local hide = selectedPin:GetScript("OnMouseDown")
+        if not hide then return false end
+        local pin = selectedPin
+        clearMarkerSelection()
+        pcall(hide, pin, "WalkMapHide")
+        if GameTooltip then GameTooltip:Hide() end
+        return true
     end,
     PanMode = function(active)
         crosshair.walkmapStop()
