@@ -183,6 +183,25 @@ return {
         Mock.eq(found, 1, "the dock")
         Mock.eq(other, 0, "no learned copy, no dockmaster beside it")
     end},
+    {"A dock opens the map where it lands; an entrance opens the dungeon's map", function(Mock)
+        local env = start(Mock)
+        env.WalkMapForeverDB = {docks = {[1434] = {{25.7, 73.1, "Boat to Ratchet", "AH", 104, 1413}}},
+            entrances = {[1436] = {{38.2, 77.5, "Deadmines", 36}, {50, 50, "Molten Core (raid)", 409}}}}
+        env.WalkMapData = env.WalkMapData or {}
+        env.WalkMapData.services = {}
+        env.WalkMapLearn.Merge()
+        local dock = env.WalkMapData.services[1434][1]
+        Mock.eq(dock[9] and dock[9][2], 1413, "the Barrens")
+        local entries = env.WalkMapData.services[1436]
+        Mock.eq(entries[1][9][1] .. ":" .. tostring(entries[1][9][2]), "dungeon:36", "Deadmines")
+        Mock.ok(env.WalkMapDungeons.MapFor(36), "WalkMap has its map")
+        Mock.eq(env.WalkMapDungeons.MapFor(nil, "The Deadmines"), env.WalkMapDungeons.MapFor(36), "by name too")
+        Mock.eq(env.WalkMapDungeons.MapFor(409, "Molten Core (raid)"), nil, "no map: nothing to open")
+        local chosen
+        env.WalkMapMaps.Choose = function(id) chosen = id return true end
+        env.WalkMapExtras.OpenPinTarget({opensMap = 1413})
+        Mock.eq(chosen, 1413, "opened")
+    end},
     {"A crossing heard from the guild is kept and marked shared", function(Mock)
         local env = start(Mock)
         local ok = env.WalkMapLearn.Heard and env.WalkMapLearn.Heard("C1;1436;98.00;50.00;1431;0.00", "GUILD", "Someone-Realm")

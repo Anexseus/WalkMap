@@ -10,6 +10,8 @@ New
     WalkMap learned in beta1 (no longer learned).
   - Places > Other > Dungeon entrances: every dungeon and raid entrance,
     Forever's new dungeons included.
+  - Click a boat, zeppelin, tram or portal to open the map where it lands,
+    and a dungeon entrance to open the dungeon's map (A in map control).
   - Zone level ranges as Forever has them (for example Riverglades 38-42).
   - Flight times as ForeverDB.net players measured them (a flight path's
     speed is fixed). WalkMap no longer times, keeps or shares your own.

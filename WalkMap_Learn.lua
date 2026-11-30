@@ -123,7 +123,8 @@ function learn.Merge()
         for _, dock in ipairs(docks) do
             local ride = tonumber(dock[5]) or 0
             list[#list + 1] = {dock[1], dock[2], dock[3], dock[4] or "AH", "transport", "",
-                ride >= 30 and (WalkMapL("About %d min on board"):format(math.max(1, math.floor(ride / 60 + 0.5)))) or "", true}
+                ride >= 30 and (WalkMapL("About %d min on board"):format(math.max(1, math.floor(ride / 60 + 0.5)))) or "", true,
+                dock[6] and {"map", dock[6]} or nil}
         end
     end
     -- Dungeon and raid entrances from ForeverDB.net.
@@ -131,7 +132,8 @@ function learn.Merge()
         local list = WalkMapData.services[mapID] or {}
         WalkMapData.services[mapID] = list
         for _, entrance in ipairs(entrances) do
-            list[#list + 1] = {entrance[1], entrance[2], entrance[3], "AH", "entrance", "", "", true}
+            list[#list + 1] = {entrance[1], entrance[2], entrance[3], "AH", "entrance", "", "", true,
+                {"dungeon", entrance[4], entrance[3]}}
         end
     end
     -- Dungeon entrances and boats/zeppelins found by going through them.
@@ -148,7 +150,8 @@ function learn.Merge()
                 if not (portal.kind ~= "entrance" and learn.NearStaticDock(portal.map, portal.x, portal.y))
                     and not (portal.kind == "entrance" and learn.NearStaticEntrance(portal.map, portal.x, portal.y)) then
                     list[#list + 1] = {portal.x, portal.y, portal.name, "AH",
-                        portal.kind == "entrance" and "entrance" or "transport", "", "", true}
+                        portal.kind == "entrance" and "entrance" or "transport", "", "", true,
+                        portal.kind == "entrance" and {"dungeon", nil, portal.name} or nil}
                 end
             end
         end

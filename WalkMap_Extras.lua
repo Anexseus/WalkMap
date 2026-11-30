@@ -1401,6 +1401,27 @@ function extras.ShowDebug()
     -- request keyboard/chat focus from a synthetic gamepad button click.
 end
 
+-- Docks open the map where the boat lands, dungeon entrances the dungeon's map
+-- (entry[9] of a place: {"map", mapID} or {"dungeon", instanceID, name}).
+function extras.OpenPinTarget(pin)
+    if not (pin and pin.opensMap) then return false end
+    if GameTooltip then GameTooltip:Hide() end
+    if extras.Follow and extras.Follow() and extras.StopFollow then extras.StopFollow() end
+    return WalkMapMaps and WalkMapMaps.Choose and WalkMapMaps.Choose(pin.opensMap) or false
+end
+local function setPinTarget(pin, target)
+    if type(target) ~= "table" then return end
+    local mapID, label
+    if target[1] == "map" then
+        mapID, label = target[2], "Click to open the map where it lands"
+    elseif target[1] == "dungeon" and WalkMapDungeons and WalkMapDungeons.MapFor then
+        mapID, label = WalkMapDungeons.MapFor(target[2], target[3]), "Click to open the dungeon's map"
+    end
+    if type(mapID) ~= "number" then return end
+    pin.opensMap, pin.opensLabel = mapID, label
+    pin.walkmapActivate = function() extras.OpenPinTarget(pin) end
+end
+
 local function makePin(pool, index, icon, x, y, name, detail, size, markerKey, iconCoords)
     local pin = pool[index]
     if not pin then
@@ -1419,6 +1440,9 @@ local function makePin(pool, index, icon, x, y, name, detail, size, markerKey, i
                 GameTooltip:SetText(WalkMapL(self.pinName))
                 if self.detail and self.detail ~= "" then
                     GameTooltip:AddLine(WalkMapL(self.detail), 0.9, 0.85, 0.5)
+                end
+                if self.opensMap then
+                    GameTooltip:AddLine(WalkMapL(self.opensLabel or "Click to open its map"), 0.6, 0.85, 1)
                 end
                 if self.giverKey then
                     GameTooltip:AddLine(WalkMapL("Right-click or Shift-click to hide this giver"), 0.7, 0.8, 1)
@@ -1441,6 +1465,11 @@ local function makePin(pool, index, icon, x, y, name, detail, size, markerKey, i
                     WalkMapWaypoint.Set(mapID, self.mapPercentX, self.mapPercentY,
                         self.questTitle or self.pinName or self.objectiveName or "Marker")
                 end
+                return
+            end
+            -- A dock or a dungeon entrance: open the map where it leads.
+            if button == "LeftButton" and not hideClick and self.opensMap then
+                extras.OpenPinTarget(self)
                 return
             end
             if hideClick and self.giverKey then
@@ -1468,6 +1497,7 @@ local function makePin(pool, index, icon, x, y, name, detail, size, markerKey, i
         pin.anchorX, pin.anchorY = px, py
     end
     pin.mapPercentX, pin.mapPercentY = x / 100, y / 100
+    pin.opensMap, pin.opensLabel, pin.walkmapActivate = nil, nil, nil
     if pin.iconFile ~= icon then
         pin.texture:SetTexture(icon)
         pin.iconFile = icon
@@ -1557,6 +1587,7 @@ local function showServices(mapID)
                             .. "|cffff8080Flight path not discovered yet|r") or entry[7], 17, key, coords)
                 -- Undiscovered flight paths: greyed out with a red tint.
                 local pin = servicePins[count]
+                setPinTarget(pin, entry[9])
                 pin.texture:SetDesaturated(undiscovered)
                 if undiscovered then pin.texture:SetVertexColor(1, 0.55, 0.55)
                 else pin.texture:SetVertexColor(1, 1, 1) end
@@ -1617,6 +1648,7 @@ local function showServices(mapID)
                 if not extras.MarkerHidden(key) then
                     count = count + 1
                     makePin(servicePins, count, icons.entrance, nx * 100, ny * 100, name, "Dungeon entrance", 17, key)
+                    setPinTarget(servicePins[count], {"dungeon", nil, name})
                     servicePins[count].texture:SetDesaturated(false)
                     servicePins[count].texture:SetVertexColor(1, 1, 1)
                     if count >= 120 then break end

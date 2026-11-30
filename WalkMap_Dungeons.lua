@@ -67,6 +67,24 @@ end
 
 function dungeons.IsDungeonMap(mapID) return split(mapID) ~= nil end
 
+-- The map of a dungeon's first floor, by instance ID or by name ("The
+-- Deadmines" and "Deadmines" both match), or nil when WalkMap has none.
+function dungeons.MapFor(instanceID, name)
+    local data = WalkMapDungeonMapData or {}
+    local entry = instanceID and data[instanceID]
+    if entry and entry.floors and entry.floors[1] then return BASE + instanceID * 100 + 1 end
+    local wanted = type(name) == "string" and normalize((name:gsub("%s*%(raid%)$", ""))) or nil
+    if not wanted then return nil end
+    for id, other in pairs(data) do
+        for _, otherName in ipairs(other.names or {}) do
+            if normalize(otherName) == wanted and other.floors and other.floors[1] then
+                return BASE + id * 100 + 1
+            end
+        end
+    end
+    return nil
+end
+
 -- The last zone you stood in outside (map art and a position), for
 -- dungeons WalkMap has no map of.
 local lastOutside
