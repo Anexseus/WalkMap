@@ -95,7 +95,7 @@ return {
         walk(env, 1436, 96, 50, 98, 50, 1431, 2, 40)
         Mock.eq(#env.WalkMapCrossings.For(1436), 0, "stays hidden")
     end},
-    {"Boat: no position at sea still learns both docks", function(Mock)
+    {"Boat: nothing learned, even with no position at sea", function(Mock)
         local env = start(Mock)
         env.infosExtra = true
         local infos = {
@@ -129,7 +129,7 @@ return {
         local names = {}
         for _, p in ipairs(env.WalkMapSettings.learnedPortals or {}) do names[#names + 1] = p.map .. ":" .. p.name end
         table.sort(names)
-        Mock.eq(table.concat(names, ", "), "1439:To Stormwind City, 1453:To Darkshore", "both docks")
+        Mock.eq(table.concat(names, ", "), "", "docks come from ForeverDB.net")
     end},
     {"ForeverDB.net's crossings and docks: shown, movable, hidable; learning skips them", function(Mock)
         local env = start(Mock)
@@ -158,8 +158,10 @@ return {
         Mock.ok(math.abs(list[1][3] - 0.9) < 0.001, "moved and kept")
         pin:GetScript("OnClick")(pin, "RightButton")
         Mock.eq(#env.WalkMapCrossings.For(1436), 0, "hidden for good")
-        -- Docks join Places > Boats and zeppelins; a learned one beside it is dropped.
-        env.WalkMapLearn.Portal("transport", 1453, 22, 57, "To Darkshore")
+        -- Docks join Places > Boats, zeppelins and portals; a learned one and QuestieDB's dockmaster beside it are dropped.
+        env.WalkMapSettings.learnedPortals = {{kind = "transport", map = 1453, x = 22, y = 57, name = "To Darkshore"}}
+        env.WalkMapData = env.WalkMapData or {}
+        env.WalkMapData.services = {[1453] = {{22.5, 57.5, "Dockmaster", "A", "transport", "", "", nil}}}
         env.WalkMapData = env.WalkMapData or {}
         env.WalkMapLearn.Merge()
         local found, learned = 0, 0

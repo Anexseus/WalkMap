@@ -8,11 +8,13 @@ New
   - Zone crossings: an arrow where a road leads into the next zone.
     Your own moves and hides of arrows are kept.
   - Places > Other > Boats, zeppelins and portals: every boat, zeppelin, tram
-    and portal, with how long the ride takes.
+    and portal, with how long the ride takes. These replace the docks
+    WalkMap learned in beta1 (no longer learned).
   - Places > Other > Dungeon entrances: every dungeon and raid entrance,
     Forever's new dungeons included.
   - Zone level ranges as Forever has them (for example Riverglades 38-42).
-  What it lacks is still learned and shared as below.
+  Zone crossings and dungeon entrances it lacks are still learned and shared
+  as below.
 
 From 1.14.26-beta1 (test - does this give value?)
 - Zone crossings: an arrow on a zone map where a path leads into the next

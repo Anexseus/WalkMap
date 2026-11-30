@@ -107,6 +107,15 @@ function learn.Merge()
             end
         end
     end
+    -- QuestieDB's zeppelin masters and dockmasters right at one of ForeverDB.net's docks: the dock replaces them.
+    for mapID, list in pairs(WalkMapData.services) do
+        for i = #list, 1, -1 do
+            local entry = list[i]
+            if entry[5] == "transport" and entry[8] ~= true and learn.NearStaticDock(mapID, entry[1], entry[2]) then
+                table.remove(list, i)
+            end
+        end
+    end
     -- Boats, zeppelins and the tram from ForeverDB.net (WalkMap_ForeverDBData.lua).
     for mapID, docks in pairs(learn.StaticDocks()) do
         local list = WalkMapData.services[mapID] or {}
@@ -128,6 +137,10 @@ function learn.Merge()
     -- Dungeon entrances and boats/zeppelins found by going through them.
     local portals = WalkMapSettings.learnedPortals
     if type(portals) == "table" then
+        -- Boats and zeppelins learned before ForeverDB.net's docks came: replaced by them.
+        for i = #portals, 1, -1 do
+            if type(portals[i]) ~= "table" or portals[i].kind ~= "entrance" then table.remove(portals, i) end
+        end
         for _, portal in ipairs(portals) do
             if type(portal) == "table" and portal.map and portal.x and portal.y and portal.name then
                 local list = WalkMapData.services[portal.map] or {}
@@ -331,7 +344,8 @@ function learn.Portal(kind, mapID, x, y, name, shared)
     if type(WalkMapSettings) ~= "table" or not (mapID and x and y and type(name) == "string" and name ~= "") then
         return false
     end
-    if kind == "transport" and learn.NearStaticDock(mapID, x, y) then return false end
+    -- Boats, zeppelins, the tram and portals all come from ForeverDB.net now; none are learned.
+    if kind == "transport" then return false end
     if kind == "entrance" and learn.NearStaticEntrance(mapID, x, y) then return false end
     WalkMapSettings.learnedPortals = type(WalkMapSettings.learnedPortals) == "table" and WalkMapSettings.learnedPortals or {}
     local list = WalkMapSettings.learnedPortals

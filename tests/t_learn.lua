@@ -101,7 +101,7 @@ return {
         Mock.eq(sent, 0, "nothing sent")
         Mock.eq(env.WalkMapSettings.learnedNpcs[90010], nil, "nothing taken in")
     end},
-    {"Walking into a dungeon learns its entrance; a boat ride learns both docks", function(Mock)
+    {"Walking into a dungeon learns its entrance; a boat ride learns nothing (ForeverDB.net's docks)", function(Mock)
         local env = start(Mock)
         local px, py = 0.5, 0.5
         env.C_Map.GetPlayerMapPosition = function(id)
@@ -147,7 +147,10 @@ return {
             names[#names + 1] = portal.kind .. ":" .. portal.map .. ":" .. portal.name .. "@" .. math.floor(portal.x)
         end
         local all = table.concat(names, " | ")
-        Mock.ok(all:find("transport:1436:To Duskwood@30", 1, true) or all:find("transport:1436:To Duskwood@29", 1, true), "boarded at the Westfall dock: " .. all)
-        Mock.ok(all:find("transport:1431:To Westfall@83", 1, true), "got off in Duskwood: " .. all)
+        Mock.ok(not all:find("transport", 1, true), "no dock learned: " .. all)
+        -- One learned before is dropped.
+        table.insert(env.WalkMapSettings.learnedPortals, {kind = "transport", map = 1436, x = 30, y = 40, name = "To Duskwood"})
+        env.WalkMapLearn.Merge()
+        Mock.eq(#env.WalkMapSettings.learnedPortals, 1, "only the entrance is kept")
     end},
 }
