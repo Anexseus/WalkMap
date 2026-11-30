@@ -321,13 +321,6 @@ status:SetPoint(
     8
 )
 
--- The status line (the player's coordinates) sits just above
--- the middle of the window's bottom edge, so the controller's focus hint can
--- sit right under it without anything moving.
-status:ClearAllPoints()
--- Classic's frame is thinner at the bottom: everything a little higher there.
-status:SetPoint("BOTTOM", frame, "BOTTOM", 0,
-    (WalkMapUI and WalkMapUI.Look and WalkMapUI.Look() == "classic") and 25 or 17)
 
 
 -- =========================================================

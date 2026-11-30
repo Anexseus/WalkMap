@@ -50,8 +50,14 @@ do
     questButton:ClearAllPoints()
     questButton:SetPoint("BOTTOMRIGHT", centerButton, "BOTTOMRIGHT", 0, 0)
     -- Coordinates centred in the footer again, between Buttons and Quests.
+    -- Classic: right under the map, so the controller's focus hint (the
+    -- game's larger icon there) fits below them.
     status:ClearAllPoints()
-    status:SetPoint("BOTTOM", frame, "BOTTOM", 0, 8)
+    if WalkMapUI and WalkMapUI.Look and WalkMapUI.Look() == "classic" and core.viewport then
+        status:SetPoint("TOP", core.viewport, "BOTTOM", 0, -4)
+    else
+        status:SetPoint("BOTTOM", frame, "BOTTOM", 0, 8)
+    end
     status:SetWidth(150)
     status:SetJustifyH("CENTER")
     status:SetWordWrap(false)
