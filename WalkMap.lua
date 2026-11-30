@@ -739,6 +739,7 @@ local function refreshQuestAreas(
 
                 local ids = {}
                 local seen = {}
+                local resized = false
                 local all = WalkMapExtras.AreaMode() == "all"
                 if all then
                     for _, quest in ipairs(quests) do
@@ -756,7 +757,8 @@ local function refreshQuestAreas(
                     local blob = questAreas[index]
                     if not blob then
                         blob = CreateFrame("QuestPOIFrame", nil, canvas)
-                        blob:SetAllPoints(canvas)
+                        blob:SetPoint("TOPLEFT", canvas, "TOPLEFT", 0, 0)
+                        blob:SetSize(canvas:GetWidth(), canvas:GetHeight())
                         blob:SetFrameLevel(canvas:GetFrameLevel() + 1)
                         blob:EnableMouse(false)
                         blob:EnableKeyboard(false)
@@ -767,12 +769,17 @@ local function refreshQuestAreas(
                         blob:SetBorderScalar(1)
                         questAreas[index] = blob
                     end
-                    -- During a resize the previously drawn blob is scaled.
-                    -- Restore its normal anchors before rebuilding it at the
-                    -- canvas's new size on mouse release.
+                    -- During a resize or zoom the previously drawn blob is
+                    -- scaled. Give it the canvas's new size outright (anchors
+                    -- alone are only worked out later, and the blob would be
+                    -- drawn at the old size) and draw it again next frame too.
+                    if blob.baseWidth and math.abs(blob.baseWidth - canvas:GetWidth()) > 0.5 then
+                        resized = true
+                    end
                     blob:SetScale(1)
                     blob:ClearAllPoints()
-                    blob:SetAllPoints(canvas)
+                    blob:SetPoint("TOPLEFT", canvas, "TOPLEFT", 0, 0)
+                    blob:SetSize(canvas:GetWidth(), canvas:GetHeight())
                     blob:DrawNone()
                     blob:SetMapID(mapID)
                     local focused = id == activeQuestID
@@ -788,6 +795,18 @@ local function refreshQuestAreas(
                 for index = #ids + 1, #questAreas do
                     questAreas[index]:Hide()
                     questAreas[index]:DrawNone()
+                end
+                if resized and C_Timer and C_Timer.After then
+                    C_Timer.After(0, function()
+                        for index, id in ipairs(ids) do
+                            local blob = questAreas[index]
+                            if blob and blob:IsShown() and blob.walkmapQuestID == id
+                                and math.abs(blob:GetWidth() - canvas:GetWidth()) < 0.5 then
+                                pcall(blob.DrawNone, blob)
+                                pcall(blob.DrawBlob, blob, id, true)
+                            end
+                        end
+                    end)
                 end
 
             end
