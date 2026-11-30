@@ -3346,9 +3346,9 @@ end
 local DISCORD_LINK = "https://discord.gg/cndVAA3GST"
 extras.DISCORD_LINK = DISCORD_LINK
 
-local NEWS_VERSION = "1.14.25"
+local NEWS_VERSION = "1.14.26"
 -- Earlier What's new pages that already showed what this one shows: players
--- who saw one of them do not get this one. (None for 1.14.25.)
+-- who saw one of them do not get this one. (None for 1.14.26.)
 local NEWS_ALREADY_SEEN = {}
 -- The guide counts as the welcome: no welcome page, no What's new after it.
 function extras.SetupSeen()
@@ -3708,15 +3708,14 @@ local settingsPages = {
     -- NEWS_VERSION). Only for releases with significant changes: then
     -- replace the rows, the version in the title and NEWS_VERSION. Hotfixes
     -- and small additions leave all three alone, so nothing pops up.
-    {"What's new in WalkMap 1.14.25", "Changes since the last big update. Done closes this page; /walkmap news shows it again.", {
-        {"__news", nil, "Flight times from your guild", "Flight times are shared like learned places: a route a guildmate or group member has flown shows its time before you fly it yourself. Your own times always win."},
-        {"__news", nil, "Wandering quest NPCs", "The tracker says whom to hand a quest in to (\"Ready to turn in: Lost Horse\"). Where QuestieDB has no real place for them, WalkMap learns it when you meet them, and shares it."},
-        {"flightTimes", nil, "Flight times", "The flight master's map shows how long each flight takes, and a bar shows the time left while you fly. Learned from your own flights, for all your characters."},
-        {"__news", nil, "More in Places", "Vendors by kind, mailboxes, Spirit Healers, and herbs and mining nodes by skill. Flight paths the game knows show even where QuestieDB has none."},
-        {"shareLearned", nil, "Places WalkMap learns", "Innkeepers, vendors, trainers and mailboxes QuestieDB lacks in Forever's new zones are learned when you use them, and shared slowly with guild and group members who use WalkMap. Click to turn sharing off or on."},
-        {"__news", nil, "Clearer quest markers", "Point at a blue area to see its quest. An item's tooltip says if it drops, is found in an object or is sold. Neighbouring zones' icons show where their map overlaps."},
-        {"hideQuestPOI", nil, "Hide the game's quest arrow", "The game's gold arrow and blue areas on the minimap. On by itself while WalkMap replaces both the map and the quest log; click to choose."},
-        {"__news", nil, "And more", "Markers from TomTom and other map addons show on WalkMap. Continent maps show only turn-ins, Follow waits while you look around, and WalkMap has its own icon."},
+    {"What's new in WalkMap 1.14.26", "Changes since the last big update. Done closes this page; /walkmap news shows it again.", {
+        {"__news", nil, "Boats, zeppelins and portals", "Places > Other: every boat, zeppelin, the tram and the Darnassus portal, with how long the ride takes. Click one to open the map where it lands."},
+        {"__news", nil, "Dungeon entrances", "Places > Other: every dungeon and raid entrance, Forever's new dungeons too. Click one to open the dungeon's map."},
+        {"flightTimes", nil, "Flight times", "Every route shows its time as ForeverDB.net players measured it, and a bar shows the time left while you fly."},
+        {"zoneCrossings", nil, "Zone arrows", "Where you walk into the next zone, WalkMap puts an arrow on the map, shared with your guild and group. Click it to open that zone; drag, scroll or Shift-click to move, turn or hide it."},
+        {"__news", nil, "Map control with the sticks", "In map control (X) the left stick moves around the map and the right stick zooms. With a marker selected (Y), A opens where it leads and X hides it."},
+        {"__news", nil, "Hidden markers", "Shift-click hides a marker; right-click now does what it does on the map. Settings > Hidden markers shows what you hid, by kind, and brings it back."},
+        {"__news", nil, "And more", "Zone levels as Forever has them, a focus icon at the bottom of the map while you control your character, and quest areas that follow the zoom. Boats, entrances, levels and flight times: data from ForeverDB.net."},
     }, hidden = true},
 }
 NEWS_PAGE = #settingsPages

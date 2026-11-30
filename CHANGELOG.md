@@ -3,54 +3,41 @@
 ## 1.14.26
 
 New
-- Data from ForeverDB.net (https://foreverdb.net, GPL-3.0), ready from the
-  start:
-  - Places > Other > Boats, zeppelins and portals: every boat, zeppelin, tram
-    and portal, with how long the ride takes. These replace the docks
-    WalkMap learned in beta1 (no longer learned).
-  - Places > Other > Dungeon entrances: every dungeon and raid entrance,
-    Forever's new dungeons included.
-  - Click a boat, zeppelin, tram or portal to open the map where it lands,
-    and a dungeon entrance to open the dungeon's map (A in map control).
-  - Zone level ranges as Forever has them (for example Riverglades 38-42).
-  - Flight times as ForeverDB.net players measured them (a flight path's
-    speed is fixed). WalkMap no longer times, keeps or shares your own.
-  Dungeon entrances it lacks are still learned and shared as below.
-- With the game's gamepad interface: while you control your character, the
-  game's "focus this window" button icon shows at the bottom of the map, as
-  on the bags.
+- Places > Other > Boats, zeppelins and portals: every boat, zeppelin,
+  airship, the Deeprun Tram and the Darnassus portal, with how long the
+  ride takes. Click one (A in map control) to open the map where it lands.
+- Places > Other > Dungeon entrances: every dungeon and raid entrance,
+  Forever's new dungeons included. Click one to open the dungeon's map.
+  Entrances still missing are learned when you walk in, and shared.
+- Zone arrows (Settings > Map > Learn zone crossings, on by default): where
+  you walk, ride or swim (not fly) into the next zone, an arrow on the zone
+  map; hover it for the name, click it to open that zone. Drag to move it,
+  mouse wheel (LB/RB in map control) to turn it, Shift-click (X) to hide it.
+  Shared with guild and group; sharing and taking in theirs can each be
+  turned off.
+- Flight times for every route, as ForeverDB.net players measured them
+  (a flight path's speed is fixed). WalkMap no longer times or shares your
+  own.
+- Zone level ranges as Forever has them (for example Riverglades 38-42).
 - Settings > Hidden markers: how many of each kind you hid, and a click
   shows that kind again (or everything at once).
-- A zone arrow can be moved (drag), turned (mouse wheel, or LB/RB on it in
-  map control) and hidden (Shift-click, or X on it in map control).
-- In map control with a marker selected (Y): A opens where a zone arrow,
-  dock or dungeon entrance leads; X hides the marker.
-- Zone crossings have their own switches (Settings > Map): learning them,
-  sharing them with guild and group, and taking in theirs - all on unless
-  turned off.
-
-From 1.14.26-beta1 (test - does this give value?)
-- Zone crossings: an arrow on a zone map where a path leads into the next
-  zone (the name when you hover it; click to open that zone). Learned only
-  where you, your guild or your group actually walked across - not when
-  flying - so the arrows sit on the natural paths. Drag an arrow to move
-  it; right-click hides it. Settings > Map > Zone crossings.
-- Places > Other > Boats and zeppelins: docks from QuestieDB, plus the ones
-  WalkMap learns when you take a boat or zeppelin to another continent.
-- Places > Other > Dungeon entrances: the game's own, plus the ones
-  WalkMap learns when you walk into a dungeon.
-- The game has no data for paths, docks or many entrances, and QuestieDB
-  lacks them for Forever, so this self-learning workaround (shared with
-  guild and group) is the only way to get them on the map.
-- EasyDungeon counts as a dungeon map addon (WalkMap hands the dungeon
-  map to it).
+- With the game's gamepad interface: while you control your character, a
+  round focus icon (the game's own in Classic) at the bottom of the map.
+- EasyDungeon counts as a dungeon map addon.
+- Boats, zeppelins, portals, dungeon entrances, zone levels and flight
+  times: Data from ForeverDB.net (https://foreverdb.net), GPL-3.0.
 
 Changed
 - Map control (X): the left stick moves the crosshair and the map, faster
   the further you push it, and the right stick zooms around the crosshair.
-  The D-pad and LB/RB still work.
+  The D-pad and LB/RB still work. With a marker selected (Y), A opens where
+  a zone arrow, dock or entrance leads and X hides the marker.
 - Right-click on a marker now does what it does on the map (a level up, or
   a waypoint on zone maps); Shift-click hides a marker.
+- The coordinates sit a little higher in the footer.
+
+Fixed
+- Quest areas no longer jump to the wrong place for a moment when you zoom.
 
 ## 1.14.25
 
