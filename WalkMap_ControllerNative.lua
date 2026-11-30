@@ -855,10 +855,25 @@ local function createFocusHint()
     -- Above the window's metal border (its level + 40, WalkMap_UI.lua).
     hint:SetFrameLevel(owner:GetFrameLevel() + 60)
     hint:EnableMouse(false)
-    local icon = hint:CreateTexture(nil, "OVERLAY")
-    icon:SetAllPoints(hint)
     local look = WalkMapUI and WalkMapUI.Look and WalkMapUI.Look() or "classic"
-    icon:SetTexture("Interface\\AddOns\\WalkMap\\Media\\Icon\\focus_" .. look)
+    -- Classic: the game's own icon (your controller's focus button), as on
+    -- the bags. The other looks, or if the game has no such icon: WalkMap's.
+    local gameIcon
+    if look == "classic" then
+        local ok, made = pcall(CreateFrame, "Frame", nil, hint, "FrameFocusJumpHintTemplate")
+        if ok and made then
+            gameIcon = made
+            gameIcon:ClearAllPoints()
+            gameIcon:SetPoint("CENTER", hint, "CENTER", 0, 0)
+            gameIcon:SetFrameLevel(hint:GetFrameLevel() + 1)
+            gameIcon:Show()
+        end
+    end
+    if not gameIcon then
+        local icon = hint:CreateTexture(nil, "OVERLAY")
+        icon:SetAllPoints(hint)
+        icon:SetTexture("Interface\\AddOns\\WalkMap\\Media\\Icon\\focus_" .. look)
+    end
     hint:Hide()
     owner.walkmapFocusHint = hint
     owner.ShowFocusJumpHint = function() hint:Show() end
