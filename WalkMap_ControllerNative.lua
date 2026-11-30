@@ -844,13 +844,13 @@ end
 -- the map is the window the focus button (Select) would give focus to, the
 -- game asks that window to show a hint (the bags show the game's button
 -- icon). The map shows its own round icon, drawn for each of WalkMap's four
--- looks (Media/Icon/focus_<look>.tga): on the middle of the window's bottom
--- edge, on top of it and a little past it. The coordinates move aside.
+-- looks (Media/Icon/focus_<look>.tga): on the middle of the line between the
+-- map and the footer, on top of both. The coordinates move a little right.
 local function createFocusHint()
     if not owner or owner.ShowFocusJumpHint then return end
     local hint = CreateFrame("Frame", nil, owner)
     hint:SetSize(30, 30)
-    hint:SetPoint("CENTER", owner, "BOTTOM", 0, 6)
+    hint:SetPoint("CENTER", callbacks and callbacks.Viewport or owner, "BOTTOM", 0, 0)
     hint:SetFrameStrata("HIGH")
     hint:EnableMouse(false)
     local icon = hint:CreateTexture(nil, "OVERLAY")
@@ -862,7 +862,7 @@ local function createFocusHint()
     local function moveStatus(aside)
         if not status then return end
         status:ClearAllPoints()
-        if aside then status:SetPoint("LEFT", hint, "RIGHT", 6, 2)
+        if aside then status:SetPoint("BOTTOMLEFT", owner, "BOTTOM", 22, 8)
         else status:SetPoint("BOTTOM", owner, "BOTTOM", 0, 8) end
     end
     owner.walkmapFocusHint = hint
