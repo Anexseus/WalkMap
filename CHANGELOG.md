@@ -2,7 +2,14 @@
 
 ## 1.14.26
 
-New (test - does this give value?)
+New
+- Zone crossings and Places > Boats and zeppelins now come ready from
+  ForeverDB.net's data (https://foreverdb.net, GPL-3.0): an arrow at every
+  path into the next zone (roads first) and every boat, zeppelin and tram
+  dock, with how long the ride takes. Your own moves and hides of arrows are
+  kept. What it lacks is still learned and shared as below.
+
+From 1.14.26-beta1 (test - does this give value?)
 - Zone crossings: an arrow on a zone map where a path leads into the next
   zone (the name when you hover it; click to open that zone). Learned only
   where you, your guild or your group actually walked across - not when

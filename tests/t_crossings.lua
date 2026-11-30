@@ -11,6 +11,9 @@ local function start(Mock)
         [1429] = {mapID = 1429, name = "Elwynn Forest", mapType = 3, parentMapID = 1415},
     }
     env.C_Map.GetMapInfo = function(id) return infos[id] end
+    -- The learning tests start without ForeverDB.net's data.
+    env.realForeverDB = env.WalkMapForeverDB
+    env.WalkMapForeverDB = {crossings = {}, docks = {}}
     env.C_Map.GetMapRectOnMap = function(id, on)
         if id == 1436 and on == 1415 then return 0.2, 0.4, 0.6, 0.8 end
     end
@@ -127,6 +130,40 @@ return {
         for _, p in ipairs(env.WalkMapSettings.learnedPortals or {}) do names[#names + 1] = p.map .. ":" .. p.name end
         table.sort(names)
         Mock.eq(table.concat(names, ", "), "1439:To Stormwind City, 1453:To Darkshore", "both docks")
+    end},
+    {"ForeverDB.net's crossings and docks: shown, movable, hidable; learning skips them", function(Mock)
+        local env = start(Mock)
+        local real = env.realForeverDB
+        Mock.ok(type(real) == "table" and real.crossings[1436] and #real.crossings[1436] > 0, "Westfall has crossings")
+        Mock.ok(real.docks[1453] and real.docks[1453][1][3] == "Boat to Auberdine", "Stormwind's boat")
+        env.WalkMapForeverDB = {crossings = {[1436] = {{98, 50, 1431, 0}}},
+            docks = {[1453] = {{21.8, 56.9, "Boat to Auberdine", "A", 51}}}}
+        local list = env.WalkMapCrossings.For(1436)
+        Mock.eq(#list, 1, "the static arrow")
+        -- Walking the same way learns nothing new.
+        walk(env, 1436, 96, 51, 98, 51, 1431, 2, 41)
+        Mock.eq(#env.WalkMapCrossings.For(1436), 1, "not learned twice")
+        Mock.eq(#(env.WalkMapSettings.learnedCrossings or {}) > 0 and env.WalkMapSettings.learnedCrossings[1].map or 0, 1431,
+            "only the way back (Duskwood has no static one) is learned")
+        env.WalkMapCrossings.Refresh(1436)
+        local pin = env.WalkMapCrossings.Pins()[1]
+        env.WalkMapCrossings.MoveArrow(pin, 0.9, 0.4)
+        list = env.WalkMapCrossings.For(1436)
+        Mock.ok(math.abs(list[1][3] - 0.9) < 0.001, "moved and kept")
+        pin:GetScript("OnClick")(pin, "RightButton")
+        Mock.eq(#env.WalkMapCrossings.For(1436), 0, "hidden for good")
+        -- Docks join Places > Boats and zeppelins; a learned one beside it is dropped.
+        env.WalkMapLearn.Portal("transport", 1453, 22, 57, "To Darkshore")
+        env.WalkMapData = env.WalkMapData or {}
+        env.WalkMapLearn.Merge()
+        local found, learned = 0, 0
+        for _, entry in ipairs(env.WalkMapData.services and env.WalkMapData.services[1453] or {}) do
+            if entry[5] == "transport" then
+                if entry[3] == "Boat to Auberdine" then found = found + 1 else learned = learned + 1 end
+            end
+        end
+        Mock.eq(found, 1, "the dock")
+        Mock.eq(learned, 0, "no learned copy")
     end},
     {"A crossing heard from the guild is kept and marked shared", function(Mock)
         local env = start(Mock)

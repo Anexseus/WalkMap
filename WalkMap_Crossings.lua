@@ -1,10 +1,10 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 -- WalkMap. Copyright (C) 2026 Anexseus and Underbuks. See LICENSE.txt.
 -- Zone crossings: on a zone map, an arrow where a path leads into a
--- neighbouring zone (its name when you hover it) - only where someone has actually walked
--- across (WalkMap_Learn.lua learns it from your own steps and from guild and
--- group members), so the arrows sit on the natural paths, not in every
--- direction. Click it (or A on it in map control) to open that zone's map.
+-- neighbouring zone (its name when you hover it) - from ForeverDB.net's paths,
+-- plus where someone has walked across that it lacks (WalkMap_Learn.lua learns it
+-- from your own steps and from guild and group members), so the arrows sit on the
+-- natural paths, not in every direction. Click it (or A on it in map control) to open that zone's map.
 -- Drag it with the mouse to move it if it is a bit off; right-click hides it.
 -- Settings > Map > Zone crossings.
 WalkMapCrossings = WalkMapCrossings or {}
@@ -17,16 +17,49 @@ local function on()
     return not (type(WalkMapCharacterSettings) == "table" and WalkMapCharacterSettings.zoneCrossings == false)
 end
 
--- {{mapID, name, x, y, angle}, ...} for a zone map (x, y 0-1 on it).
+-- ForeverDB.net's crossings (WalkMap_ForeverDBData.lua: where its walk graph of the
+-- Forever client's terrain crosses into the next zone, roads first) come first; your
+-- moves and hides of them are kept in WalkMapSettings.crossingEdits. Learned ones add
+-- what it lacks.
+local function edits()
+    if type(WalkMapSettings) ~= "table" then return {} end
+    WalkMapSettings.crossingEdits = type(WalkMapSettings.crossingEdits) == "table" and WalkMapSettings.crossingEdits or {}
+    return WalkMapSettings.crossingEdits
+end
+local function staticOn(mapID)
+    local all = type(WalkMapForeverDB) == "table" and type(WalkMapForeverDB.crossings) == "table"
+        and WalkMapForeverDB.crossings
+    local list = {}
+    for _, row in ipairs(all and all[mapID] or {}) do
+        local key = ("%d:%s:%s:%d"):format(mapID, row[1], row[2], row[3])
+        local edit = edits()[key]
+        local crossing = {map = mapID, x = row[1], y = row[2], to = row[3], angle = row[4], static = key}
+        if type(edit) == "table" then
+            crossing.hidden = edit.hidden
+            if edit.x and edit.y then crossing.x, crossing.y = edit.x, edit.y end
+        end
+        list[#list + 1] = crossing
+    end
+    return list
+end
+
+-- {{mapID, name, x, y, angle, crossing}, ...} for a zone map (x, y 0-1 on it).
 function crossings.For(mapID)
     local list = {}
-    local learned = type(WalkMapSettings) == "table" and WalkMapSettings.learnedCrossings
-    for _, crossing in ipairs(type(learned) == "table" and learned or {}) do
+    local function add(crossing)
         if crossing.map == mapID and crossing.to and crossing.x and crossing.y and crossing.angle
             and not crossing.hidden then
             local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(crossing.to)
             list[#list + 1] = {crossing.to, info and info.name or ("Map " .. crossing.to),
                 crossing.x / 100, crossing.y / 100, crossing.angle, crossing}
+        end
+    end
+    for _, crossing in ipairs(staticOn(mapID)) do add(crossing) end
+    local learned = type(WalkMapSettings) == "table" and WalkMapSettings.learnedCrossings
+    local near = WalkMapLearn and WalkMapLearn.NearStaticCrossing
+    for _, crossing in ipairs(type(learned) == "table" and learned or {}) do
+        if not (near and near(crossing.map, crossing.ox or crossing.x, crossing.oy or crossing.y, crossing.to)) then
+            add(crossing)
         end
     end
     table.sort(list, function(a, b) return a[2] < b[2] end)
@@ -67,8 +100,15 @@ end
 function crossings.MoveArrow(pin, x, y)
     local crossing = pin.crossing
     if not crossing then return end
-    crossing.ox, crossing.oy = crossing.ox or crossing.x, crossing.oy or crossing.y
-    crossing.x, crossing.y = math.floor(x * 10000 + 0.5) / 100, math.floor(y * 10000 + 0.5) / 100
+    local nx, ny = math.floor(x * 10000 + 0.5) / 100, math.floor(y * 10000 + 0.5) / 100
+    if crossing.static then
+        local edit = edits()[crossing.static] or {}
+        edit.x, edit.y = nx, ny
+        edits()[crossing.static] = edit
+    else
+        crossing.ox, crossing.oy = crossing.ox or crossing.x, crossing.oy or crossing.y
+    end
+    crossing.x, crossing.y = nx, ny
     pin.mapPercentX, pin.mapPercentY = crossing.x / 100, crossing.y / 100
     local canvas = WalkMapCore and WalkMapCore.canvas
     if canvas then place(pin, canvas) end
@@ -78,6 +118,11 @@ end
 function crossings.HideArrow(pin)
     if not pin.crossing then return end
     pin.crossing.hidden = true
+    if pin.crossing.static then
+        local edit = edits()[pin.crossing.static] or {}
+        edit.hidden = true
+        edits()[pin.crossing.static] = edit
+    end
     if GameTooltip then GameTooltip:Hide() end
     local mapID = shownMap
     shownMap = nil

@@ -107,6 +107,16 @@ function learn.Merge()
             end
         end
     end
+    -- Boats, zeppelins and the tram from ForeverDB.net (WalkMap_ForeverDBData.lua).
+    for mapID, docks in pairs(learn.StaticDocks()) do
+        local list = WalkMapData.services[mapID] or {}
+        WalkMapData.services[mapID] = list
+        for _, dock in ipairs(docks) do
+            local ride = tonumber(dock[5]) or 0
+            list[#list + 1] = {dock[1], dock[2], dock[3], dock[4] or "AH", "transport", "",
+                ride > 0 and (WalkMapL("About %d min on board"):format(math.max(1, math.floor(ride / 60 + 0.5)))) or "", true}
+        end
+    end
     -- Dungeon entrances and boats/zeppelins found by going through them.
     local portals = WalkMapSettings.learnedPortals
     if type(portals) == "table" then
@@ -114,8 +124,10 @@ function learn.Merge()
             if type(portal) == "table" and portal.map and portal.x and portal.y and portal.name then
                 local list = WalkMapData.services[portal.map] or {}
                 WalkMapData.services[portal.map] = list
-                list[#list + 1] = {portal.x, portal.y, portal.name, "AH",
-                    portal.kind == "entrance" and "entrance" or "transport", "", "", true}
+                if not (portal.kind ~= "entrance" and learn.NearStaticDock(portal.map, portal.x, portal.y)) then
+                    list[#list + 1] = {portal.x, portal.y, portal.name, "AH",
+                        portal.kind == "entrance" and "entrance" or "transport", "", "", true}
+                end
             end
         end
     end
@@ -134,6 +146,25 @@ function learn.Merge()
         end
     end
     if WalkMapExtras and WalkMapExtras.Invalidate then WalkMapExtras.Invalidate() end
+end
+
+-- ForeverDB.net's docks ({x, y, name, faction, ride seconds} per map), or none.
+function learn.StaticDocks()
+    return type(WalkMapForeverDB) == "table" and type(WalkMapForeverDB.docks) == "table" and WalkMapForeverDB.docks or {}
+end
+function learn.NearStaticDock(mapID, x, y)
+    for _, dock in ipairs(learn.StaticDocks()[mapID] or {}) do
+        if (dock[1] - x) ^ 2 + (dock[2] - y) ^ 2 < 25 then return true end
+    end
+    return false
+end
+-- A crossing ForeverDB.net already has (same zones, within about 6% of the map).
+function learn.NearStaticCrossing(fromMap, x, y, toMap)
+    local all = type(WalkMapForeverDB) == "table" and type(WalkMapForeverDB.crossings) == "table" and WalkMapForeverDB.crossings
+    for _, crossing in ipairs(all and all[fromMap] or {}) do
+        if crossing[3] == toMap and (crossing[1] - x) ^ 2 + (crossing[2] - y) ^ 2 < 36 then return true end
+    end
+    return false
 end
 
 -- A mailbox QuestieDB (not WalkMap) has within about 1.5% of the map.
@@ -282,6 +313,7 @@ function learn.Portal(kind, mapID, x, y, name, shared)
     if type(WalkMapSettings) ~= "table" or not (mapID and x and y and type(name) == "string" and name ~= "") then
         return false
     end
+    if kind == "transport" and learn.NearStaticDock(mapID, x, y) then return false end
     WalkMapSettings.learnedPortals = type(WalkMapSettings.learnedPortals) == "table" and WalkMapSettings.learnedPortals or {}
     local list = WalkMapSettings.learnedPortals
     for _, portal in ipairs(list) do
@@ -347,6 +379,7 @@ local function zoneOf(mapID)
 end
 function learn.Crossing(fromMap, x, y, toMap, angle, shared)
     if type(WalkMapSettings) ~= "table" or not (fromMap and x and y and toMap and angle) then return false end
+    if learn.NearStaticCrossing(fromMap, x, y, toMap) then return false end
     WalkMapSettings.learnedCrossings = type(WalkMapSettings.learnedCrossings) == "table"
         and WalkMapSettings.learnedCrossings or {}
     local list = WalkMapSettings.learnedCrossings
