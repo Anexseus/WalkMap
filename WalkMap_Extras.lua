@@ -3500,7 +3500,7 @@ local settingsPages = {
         {"turnInWaypoint", nil, "Waypoint to turn-ins", "When a quest is ready to turn in, set the waypoint where the game says to hand it in."},
         {"rightClickUp", nil, "Right-click goes a map level up", "Right-click a zone map to open the continent instead of setting a waypoint. Waypoints are then set with middle-click or Alt-click."},
         {"unexplored", nil, "Unexplored areas", "Show the parts of a zone you have not explored yet, dimmed in red."},
-        {"flightTimes", nil, "Flight times", "On the flight master's map, each destination's tooltip says how long the flight takes, and a bar at the top of the screen shows the time left while you fly. Learned from your own flights and shared by all your characters, so a route shows its time after you have flown it once."},
+        {"flightTimes", nil, "Flight times", "On the flight master's map, each destination's tooltip says how long the flight takes, and a bar at the top of the screen shows the time left while you fly. Your own flights count first (shared by all your characters); routes you have not flown show the time ForeverDB.net players measured."},
         {"zoneCrossings", nil, "Learn zone crossings", "WalkMap learns where you walk, ride or swim (not fly) into the next zone and puts an arrow there on the zone map, so the arrows sit on the natural paths. Hover it for the name, click it (A in map control) to open that zone's map. Drag it to move it, right-click hides it."},
         {"crossingShare", nil, "Share zone crossings", "Arrows you learn are sent to guild and group members who use WalkMap. Only the place is sent, not who found it.",
             when = function() return settings.zoneCrossings == true end},

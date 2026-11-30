@@ -101,6 +101,25 @@ def main(src, out):
         levels[int(m.group(1))] = (int(m.group(5)), int(m.group(6)))
     for mid in sorted(levels):
         lines.append("        [%d] = {%d, %d}, -- %s" % (mid, levels[mid][0], levels[mid][1], rm.get(mid, {}).get("name", "")))
+    lines += ["    },",
+              "    -- flightTimes[\"from>to\"] = seconds, by taxi node ID: ForeverDB players' measured flight times",
+              "    -- (Travel.lua \"measured\", at least 2 flights); flightNodes[node] = the flight master's place",
+              "    flightTimes = {"]
+    travel = open(os.path.join(data, "Travel.lua"), encoding="utf-8").read()
+    measured = re.search(r'measured = "([^"]*)"', travel).group(1).split()
+    row = []
+    for item in measured:
+        a, b, sec, n = item.split(">")
+        if int(n) >= 2 and 10 <= int(sec) <= 1800:
+            row.append('["%s>%s"] = %s' % (a, b, sec))
+    for k in range(0, len(row), 8):
+        lines.append("        " + ", ".join(row[k:k + 8]) + ",")
+    lines += ["    },", "    flightNodes = {"]
+    names = []
+    for m in re.finditer(r'\[(\d+)\] = \{ \d+, [-\d.]+, [-\d.]+, \d+, [-\d.]+, [-\d.]+, "\w", \d, "([^"]+)" \}', travel):
+        names.append('[%s] = "%s"' % (m.group(1), m.group(2).replace('"', '\\"')))
+    for k in range(0, len(names), 6):
+        lines.append("        " + ", ".join(names[k:k + 6]) + ",")
     lines += ["    },", "    levelsByName = {"]
     for mid in sorted(levels):
         if mid in rm:
@@ -108,7 +127,7 @@ def main(src, out):
     lines += ["    },", "}", ""]
     open(out, "w", encoding="utf-8").write("\n".join(lines))
     print("docks", sum(len(v) for v in docks.values()),
-          "entrances", sum(len(v) for v in entrances.values()), "levels", len(levels))
+          "entrances", sum(len(v) for v in entrances.values()), "levels", len(levels), "flight times", len(row))
 
 if __name__ == "__main__":
     main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "WalkMap_ForeverDBData.lua")

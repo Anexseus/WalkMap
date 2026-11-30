@@ -47,7 +47,8 @@ THE MAP
   arrow where you walk into the next zone; hover it for the name, click it
   to open that zone. Drag it to move it, right-click hides it. Sharing with
   guild and group and taking in theirs can each be turned off.
-- Boats, zeppelins, portals, dungeon entrances and zone levels: Data from
+- Boats, zeppelins, portals, dungeon entrances, zone levels and flight
+  times for routes you have not flown: Data from
   ForeverDB.net (https://foreverdb.net), GPL-3.0 - see THIRD_PARTY_NOTICES.txt.
 - With DungeonJournal or Forever Dungeon Scout installed, the map key and
   the wheel open the game's map inside dungeons, so you see their dungeon

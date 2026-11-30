@@ -19,6 +19,8 @@ local function start(Mock, account, char)
     env.fire("PLAYER_LOGIN")
     env.fire("PLAYER_ENTERING_WORLD")
     env.tick(1, 5)
+    -- Without ForeverDB.net's times unless a test puts them back.
+    env.realForeverDB, env.WalkMapForeverDB = env.WalkMapForeverDB, nil
     return env, hooks
 end
 local function tooltipLine(env, index)
@@ -107,5 +109,22 @@ return {
             if line:find("^GUILD:F1;6%d;Sentinel Hill, Westfall;Stormwind, Elwynn") then found = true end
         end
         Mock.ok(found, "your own time went to the guild: " .. table.concat(sent, " | "))
+    end},
+    {"ForeverDB.net players' times fill routes you have not flown; yours win", function(Mock)
+        local env = start(Mock)
+        env.WalkMapForeverDB = env.realForeverDB
+        Mock.ok(env.WalkMapForeverDB.flightTimes["4>2"], "Sentinel Hill to Stormwind is in the data")
+        -- By the game's node IDs when it lists them.
+        env.C_TaxiMap = {GetTaxiNodesForMap = function(mapID)
+            if mapID ~= 1415 then return {} end
+            return {{nodeID = 4, name = "Sentinel Hill, Westfall"}, {nodeID = 2, name = "Stormwind, Elwynn"}}
+        end}
+        local line = env.WalkMapFlights.TooltipLine(2)
+        Mock.ok(line:find("ForeverDB.net players", 1, true), line)
+        local seconds, _, source = env.WalkMapFlights.Time("Sentinel Hill, Westfall", "Stormwind, Elwynn")
+        Mock.eq(seconds, env.WalkMapForeverDB.flightTimes["4>2"], "their time")
+        Mock.eq(source, "foreverdb", "marked")
+        env.WalkMapSettings.flightTimes = {["Sentinel Hill, Westfall>Stormwind, Elwynn"] = 99}
+        Mock.eq(select(3, env.WalkMapFlights.Time("Sentinel Hill, Westfall", "Stormwind, Elwynn")), "own", "yours win")
     end},
 }

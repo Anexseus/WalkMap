@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 -- WalkMap. Copyright (C) 2026 Anexseus and Underbuks. See LICENSE.txt.
 -- Flight times: how long each flight takes, learned from your own flights
+-- (else ForeverDB.net players' measured times, else your guild's or group's)
 -- and shared by all your characters (WalkMapSettings.flightTimes, keyed
 -- "From node>To node" by the flight master's node names). The flight
 -- master's map shows the time in the tooltip of each destination, and a
@@ -38,13 +39,73 @@ local function sharedStore()
     if type(WalkMapSettings.sharedFlightTimes) ~= "table" then WalkMapSettings.sharedFlightTimes = {} end
     return WalkMapSettings.sharedFlightTimes
 end
+-- ForeverDB.net players' measured times (WalkMap_ForeverDBData.lua), keyed by
+-- taxi node ID. The flight map names nodes ("Stormwind, Elwynn"), so names are
+-- matched to IDs through the game's taxi node lists, else by the place name
+-- before the comma when only one node has it.
+local idByName
+local function nodeIDFor(name)
+    local data = type(WalkMapForeverDB) == "table" and WalkMapForeverDB
+    if type(name) ~= "string" or not data or type(data.flightNodes) ~= "table" then return nil end
+    if not idByName then
+        idByName = {}
+        local function take(list)
+            for _, node in ipairs(type(list) == "table" and list or {}) do
+                if type(node) == "table" and type(node.name) == "string" and type(node.nodeID) == "number" then
+                    idByName[node.name] = node.nodeID
+                end
+            end
+        end
+        if C_TaxiMap then
+            for _, mapID in ipairs({1415, 1414, 2521}) do
+                if C_TaxiMap.GetTaxiNodesForMap then
+                    local ok, list = pcall(C_TaxiMap.GetTaxiNodesForMap, mapID)
+                    if ok then take(list) end
+                end
+            end
+        end
+    end
+    if not idByName[name] and C_TaxiMap and C_TaxiMap.GetAllTaxiNodes and GetTaxiMapID then
+        local okMap, mapID = pcall(GetTaxiMapID)
+        local ok, list = pcall(C_TaxiMap.GetAllTaxiNodes, okMap and mapID or nil)
+        if ok and type(list) == "table" then
+            for _, node in ipairs(list) do
+                if type(node) == "table" and type(node.name) == "string" and type(node.nodeID) == "number" then
+                    idByName[node.name] = node.nodeID
+                end
+            end
+        end
+    end
+    if idByName[name] then return idByName[name] end
+    local place = name:match("^([^,]+)") or name
+    local found
+    for id, placeName in pairs(data.flightNodes) do
+        if placeName == place then
+            if found then return nil end
+            found = id
+        end
+    end
+    return found
+end
+function flights.ForeverTime(from, to)
+    local data = type(WalkMapForeverDB) == "table" and WalkMapForeverDB
+    if not data or type(data.flightTimes) ~= "table" then return nil end
+    local a, b = nodeIDFor(from), nodeIDFor(to)
+    local seconds = a and b and data.flightTimes[a .. ">" .. b]
+    return type(seconds) == "number" and seconds or nil
+end
+
+-- Your own time first, then ForeverDB.net players' (many flights measured),
+-- then one from your guild or group. Second value: "own", "foreverdb" or "shared".
 function flights.Time(from, to)
     local key, times = flights.Key(from, to), store()
     local seconds = key and times and times[key]
-    if type(seconds) == "number" then return seconds, false end
+    if type(seconds) == "number" then return seconds, false, "own" end
+    seconds = key and flights.ForeverTime(from, to)
+    if seconds then return seconds, true, "foreverdb" end
     local shared = key and sharedStore()
     seconds = shared and shared[key]
-    if type(seconds) == "number" then return seconds, true end
+    if type(seconds) == "number" then return seconds, true, "shared" end
     return nil
 end
 -- A time heard from a guildmate or group member.
@@ -211,10 +272,12 @@ function flights.TooltipLine(index)
     if not on() then return nil end
     local from, to = flights.CurrentNode(), nodeName(index)
     if not from or not to or from == to then return nil end
-    local seconds, shared = flights.Time(from, to)
+    local seconds, _, source = flights.Time(from, to)
     if seconds then
+        local note = source == "foreverdb" and WalkMapL("ForeverDB.net players")
+            or source == "shared" and WalkMapL("from your guild or group") or nil
         return WalkMapL("Flight time") .. ": " .. flights.Format(seconds)
-            .. (shared and ("  |cffa0a0a0(" .. WalkMapL("from your guild or group") .. ")|r") or "")
+            .. (note and ("  |cffa0a0a0(" .. note .. ")|r") or "")
     end
     return WalkMapL("Flight time") .. ": " .. WalkMapL("not flown yet")
 end

@@ -11,6 +11,8 @@ New
   - Places > Other > Dungeon entrances: every dungeon and raid entrance,
     Forever's new dungeons included.
   - Zone level ranges as Forever has them (for example Riverglades 38-42).
+  - Flight times: routes you have not flown show the time ForeverDB.net
+    players measured (marked so in the tooltip); your own times still win.
   Dungeon entrances it lacks are still learned and shared as below.
 - Zone crossings are now a choice, off by default (Settings > Map > Learn
   zone crossings), with their own switches for sharing them with guild and
