@@ -9,7 +9,9 @@ Fixed
   game's taint log: closing a WalkMap window with B did the closing inside
   the game's own B handling (now on the next frame, and the game is told
   first), and WalkMap listened to the game's quest log micro button being
-  enabled (no longer).
+  enabled (no longer). The main one came with 1.14.27: the new CPU check
+  replaced two methods on WalkMap's windows that the game's controller code
+  calls itself. The CPU check now leaves the windows alone.
 - Debug report: notes when WalkMap closes the game's map for its own, and
   keeps more recent events.
 

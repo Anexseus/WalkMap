@@ -1,8 +1,8 @@
 -- WalkMap CPU check (/walkmap cpu): how much time WalkMap's own frames spend
 -- in their OnUpdate and OnEvent scripts, by where the frame was made.
--- WalkMap's files make frames through WalkMapProfile.CreateFrame, which marks
--- the frame and wraps those two scripts; while no check runs the wrapper only
--- tests one flag. Protected (secure) frames are left alone.
+-- WalkMap's files make frames through WalkMapProfile.CreateFrame, which only
+-- remembers where each frame was made. A check wraps the scripts for its 15
+-- seconds and puts them back. Protected (secure) frames are left alone.
 WalkMapProfile = WalkMapProfile or {}
 local profile = WalkMapProfile
 
@@ -35,7 +35,13 @@ function profile.Measure(label, fn, ...)
     return a, b, c, d
 end
 
-local WRAPPED = {OnUpdate = true, OnEvent = true}
+local SCRIPTS = {"OnUpdate", "OnEvent"}
+-- WalkMap's own frames and where they were made. The frames themselves are
+-- left exactly as the game made them: no method on them is replaced. (1.14.27
+-- replaced SetScript/HookScript on each frame; the game's controller code
+-- calls HookScript on WalkMap's windows, so it ran WalkMap code in the middle
+-- of its own and then refused SetPreferredGamepadInteractTarget.)
+local frames = setmetatable({}, {__mode = "k"})
 
 -- Where in WalkMap the frame was made ("WalkMap_Learn.lua:412").
 local function origin()
@@ -50,19 +56,34 @@ function profile.CreateFrame(kind, name, parent, template, id)
         or (frame.IsProtected and frame:IsProtected()) then
         return frame
     end
-    local label = origin()
-    local setScript, hookScript = frame.SetScript, frame.HookScript
-    frame.SetScript = function(self, script, fn, ...)
-        if WRAPPED[script] then fn = wrap(label .. " " .. script, fn) end
-        return setScript(self, script, fn, ...)
-    end
-    if hookScript then
-        frame.HookScript = function(self, script, fn, ...)
-            if WRAPPED[script] then fn = wrap(label .. " " .. script, fn) end
-            return hookScript(self, script, fn, ...)
+    frames[frame] = origin()
+    return frame
+end
+
+-- Only while a check runs: wrap the scripts WalkMap's frames have now, and
+-- put the originals back afterwards (unless the script was changed since).
+local wrapped = {}
+local function wrapAll()
+    wrapped = {}
+    for frame, label in pairs(frames) do
+        for _, script in ipairs(SCRIPTS) do
+            local ok, fn = pcall(frame.GetScript, frame, script)
+            if ok and type(fn) == "function" then
+                local wrapper = wrap(label .. " " .. script, fn)
+                if pcall(frame.SetScript, frame, script, wrapper) then
+                    wrapped[#wrapped + 1] = {frame, script, fn, wrapper}
+                end
+            end
         end
     end
-    return frame
+end
+local function unwrapAll()
+    for _, entry in ipairs(wrapped) do
+        local frame, script, fn, wrapper = entry[1], entry[2], entry[3], entry[4]
+        local ok, current = pcall(frame.GetScript, frame, script)
+        if ok and current == wrapper then pcall(frame.SetScript, frame, script, fn) end
+    end
+    wrapped = {}
 end
 
 -- Measure for `seconds`, then print the busiest places.
@@ -72,9 +93,11 @@ function profile.Run(seconds, print)
     if measuring then print("A CPU check is already running.") return end
     totals, calls = {}, {}
     measuring = true
+    wrapAll()
     print(("Measuring WalkMap's CPU for %d seconds - play as usual."):format(seconds))
     C_Timer.After(seconds, function()
         measuring = false
+        unwrapAll()
         local list, sum = {}, 0
         for label, ms in pairs(totals) do
             list[#list + 1] = {label, ms}

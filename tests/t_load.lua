@@ -444,5 +444,15 @@ return {
         local all = table.concat(lines, "\n")
         Mock.ok(all:find("CPU: ", 1, true), all)
         Mock.ok(all:find("%.lua:%d+ On"), "a place in WalkMap: " .. all)
+        -- The game calls HookScript on WalkMap's windows: their methods must
+        -- stay the game's own (1.14.27 replaced them: "WalkMap has been blocked").
+        local frame = env.WalkMapProfile.CreateFrame("Frame")
+        Mock.eq(rawget(frame, "HookScript"), nil, "HookScript not replaced")
+        Mock.eq(rawget(frame, "SetScript"), nil, "SetScript not replaced")
+        local fn = function() end
+        frame:SetScript("OnUpdate", fn)
+        env.WalkMapProfile.Run(1, function() end)
+        env.tick(2, 20)
+        Mock.eq(frame:GetScript("OnUpdate"), fn, "script put back after the check")
     end},
 }
