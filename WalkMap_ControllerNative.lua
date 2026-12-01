@@ -382,6 +382,23 @@ local function anyRegistered()
     return next(registered) ~= nil
 end
 
+-- Unregister a window (and, for the map, its open child windows) before it
+-- is hidden, so the game's own clean-up runs in its secure code.
+local function releaseBeforeHide(frame)
+    if restricted() then return end
+    -- The window is still shown here: no re-registering from callbacks.
+    local wasBusy = busy
+    busy = true
+    if frame == owner and windows then
+        for i = #windows, 1, -1 do
+            local child = windows[i].frame
+            if child ~= owner and registered[child] then unregister(child) end
+        end
+    end
+    if registered[frame] then unregister(frame) end
+    busy = wasBusy
+end
+
 function native.OwnsInput()
     return anyRegistered() or inCall
 end
@@ -491,7 +508,16 @@ function native.SetVisible(frame, shown)
         dirty = true
         return false
     end
-    if shown then frame:Show() else frame:Hide() end
+    if shown then frame:Show() else
+        -- Tell the game first (its wrapped FrameHidden runs as secure code
+        -- out of combat), then hide. Hidden the other way round, the game's
+        -- navigation frame hides with ours inside WalkMap's code and removes
+        -- the controller's key bindings there: the game then refuses
+        -- SetPreferredGamepadInteractTarget (B on a WalkMap window,
+        -- "WalkMap has been blocked", 1.14.27).
+        releaseBeforeHide(frame)
+        frame:Hide()
+    end
     return true
 end
 
@@ -618,6 +644,8 @@ local function closeBeforeCombatRestriction()
         and "map kept open; native focus released before combat" or "closed before native combat restriction"
     log(WalkMapCharacterSettings.lastNativeCombatAction)
     -- Hide child panels before the owner so none reappear on the next open.
+    -- Unregister first (see releaseBeforeHide), then hide.
+    releaseBeforeHide(owner)
     for i = #windows, 1, -1 do windows[i].frame:Hide() end
     unregister(owner)
     if not keepOpen then owner:Hide() end

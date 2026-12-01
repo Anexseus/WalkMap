@@ -242,4 +242,25 @@ return {
         env.tick(0.3, 3)
         Mock.eq(env.WalkMapNativeController.HasFocus(), true, "Select takes the map")
     end},
+    {"Native: B on the map tells the game before the window hides (no tainted clean-up)", function(Mock)
+        local env, m = start(Mock, {controllerMode = true, nativeController = true})
+        open(env)
+        local map = env.WalkMapCore.frame
+        Mock.eq(env.WalkMapNativeController.HasFocus(), true, "the map has focus")
+        local shownWhenHidden
+        local hidden = m.FrameHidden
+        m.FrameHidden = function(self, frame)
+            if frame == map then shownWhenHidden = frame:IsShown() end
+            return hidden(self, frame)
+        end
+        -- B: the game calls the window's close handler.
+        Mock.ok(type(map.SmartNavigationCloseHandler) == "function", "close handler set")
+        map.SmartNavigationCloseHandler(map)
+        env.tick(0.3, 3)
+        Mock.eq(shownWhenHidden, true, "the game heard about it while the map was still shown")
+        Mock.ok(not map:IsShown(), "the map closed")
+        Mock.eq(#m.shownFrames, 0, "nothing left in the game's window list")
+        open(env)
+        Mock.eq(env.WalkMapNativeController.HasFocus(), true, "it opens and takes focus again")
+    end},
 }
