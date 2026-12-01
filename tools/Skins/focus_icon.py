@@ -1,7 +1,8 @@
 from PIL import Image, ImageDraw, ImageChops
 import math, os
-exec(open('icons4.py').read().split("def make")[0])
-OUT = "/home/claude/walkmap/Media/Icon"
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'icons4.py')).read().split("def make")[0])
+OUT = os.path.join(ROOT, "Media/Icon")
 N = 512
 def disc(r, fill):
     im = Image.new("RGBA", (N, N), (0,0,0,0)); d = ImageDraw.Draw(im)
