@@ -514,7 +514,7 @@ function native.SetVisible(frame, shown)
         -- navigation frame hides with ours inside WalkMap's code and removes
         -- the controller's key bindings there: the game then refuses
         -- SetPreferredGamepadInteractTarget (B on a WalkMap window,
-        -- "WalkMap has been blocked", 1.14.27).
+        -- "WalkMap has been blocked").
         releaseBeforeHide(frame)
         frame:Hide()
     end

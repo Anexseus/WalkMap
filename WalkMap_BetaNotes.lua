@@ -11,16 +11,12 @@
 -- round: raise it (2, 3, ...) when a beta adds something new to test, so
 -- the page shows again to testers who already saw it for this version.
 WalkMapBetaNotes = {
-    version = "1.14.26",
+    version = "1.14.28",
     round = 1,
     items = {
-        {"A test: is this worth it?",
-         "The game has no data for paths between zones, boat docks or many dungeon entrances, and QuestieDB lacks them for Forever. The only way to get them is for WalkMap to learn them as you play and share them with your guild and group. Tell us if it is useful."},
-        {"Zone crossings",
-         "Walk (not fly) into the next zone: an arrow appears on the map where the path is. Hover it for the name, click it to open that zone. Drag it to move it, right-click hides it."},
-        {"Boats, zeppelins and dungeon entrances",
-         "Turn on Places > Other > Boats and zeppelins and Dungeon entrances. Take a boat or zeppelin, or walk into a dungeon, and the spot is learned."},
+        {"Fix: \"WalkMap has been blocked\"",
+         "With a controller, closing a WalkMap window with B could make the game block WalkMap: a popup, and then target changes, B and LT/RT stopped working until /reload. Play as usual: open the map and the quest log, close them with B, walk around a town with many NPCs."},
         {"Found a problem?",
-         "Send a Debug report (Settings, bottom left). The Learned NPCs line shows boats and entrances learned and the last loading screen."},
+         "If the popup comes back, send a Debug report (/walkmap debug) right away, without /reload, and the BugSack error if you have it."},
     },
 }

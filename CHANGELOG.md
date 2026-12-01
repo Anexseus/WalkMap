@@ -1,5 +1,15 @@
 # WalkMap changelog
 
+## 1.14.28
+
+Fixed
+- With a controller: "WalkMap has been blocked from an action only
+  available to the Blizzard UI" after closing a WalkMap window with B.
+  WalkMap now lets the game finish its own controller clean-up before the
+  window closes, so target changes, B and LT/RT keep working.
+- Debug report: notes when WalkMap closes the game's map for its own, and
+  keeps more recent events.
+
 ## 1.14.27
 
 Fixed
