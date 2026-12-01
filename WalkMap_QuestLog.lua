@@ -1328,6 +1328,11 @@ local function intercept(frame, isQuestLog)
             end
             closeGameWindow()
             interceptCount, lastIntercept = interceptCount + 1, GetTime and GetTime() or 0
+            -- In the Debug report's events, so a later block can be put in order.
+            if WalkMapExtras.DebugEvent then
+                pcall(WalkMapExtras.DebugEvent, "Closed the game's " .. (isQuestLog and "quest log" or "map")
+                    .. " and opened WalkMap instead")
+            end
             if wasOpen then
                 if owner:IsShown() and WalkMap_Toggle then WalkMap_Toggle() end
                 return

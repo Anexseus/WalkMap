@@ -1107,7 +1107,7 @@ function extras.DebugEvent(message)
         if event.message == message and timestamp - event.time < 3 then return end
     end
     recentEvents[#recentEvents + 1] = {time = timestamp, message = message}
-    if #recentEvents > 12 then table.remove(recentEvents, 1) end
+    if #recentEvents > 20 then table.remove(recentEvents, 1) end
     if message:find("^Focus quest ") then
         recentFocus[#recentFocus + 1] = {time = timestamp, message = message}
         if #recentFocus > 8 then table.remove(recentFocus, 1) end
