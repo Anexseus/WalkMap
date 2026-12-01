@@ -4,9 +4,12 @@
 
 Fixed
 - With a controller: "WalkMap has been blocked from an action only
-  available to the Blizzard UI" after closing a WalkMap window with B.
-  WalkMap now lets the game finish its own controller clean-up before the
-  window closes, so target changes, B and LT/RT keep working.
+  available to the Blizzard UI", after which target changes, B and the
+  action buttons stopped working until /reload. Two causes, found with the
+  game's taint log: closing a WalkMap window with B did the closing inside
+  the game's own B handling (now on the next frame, and the game is told
+  first), and WalkMap listened to the game's quest log micro button being
+  enabled (no longer).
 - Debug report: notes when WalkMap closes the game's map for its own, and
   keeps more recent events.
 

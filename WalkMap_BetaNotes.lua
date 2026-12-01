@@ -12,10 +12,10 @@
 -- the page shows again to testers who already saw it for this version.
 WalkMapBetaNotes = {
     version = "1.14.28",
-    round = 1,
+    round = 2,
     items = {
         {"Fix: \"WalkMap has been blocked\"",
-         "With a controller, closing a WalkMap window with B could make the game block WalkMap: a popup, and then target changes, B and LT/RT stopped working until /reload. Play as usual: open the map and the quest log, close them with B, walk around a town with many NPCs."},
+         "With a controller, the game could block WalkMap: a popup, and then target changes, B and the action buttons stopped working until /reload. Beta 2 fixes the two causes the game's taint log showed. Play as usual: open the map and the quest log, close them with B, open the game menu, walk around a town with many NPCs."},
         {"Found a problem?",
          "If the popup comes back, send a Debug report (/walkmap debug) right away, without /reload, and the BugSack error if you have it."},
     },

@@ -310,10 +310,20 @@ end
 local function closeWindow(frame)
     -- A panel can step back inside itself first (quest log: buttons -> list).
     if frame.walkmapOnBack and frame.walkmapOnBack() then return true end
-    if frame == owner then
-        if controls and controls:IsShown() then native.SetVisible(controls, false)
-        else native.SetVisible(frame, false) end
-    else native.SetVisible(frame, false) end
+    local target = frame
+    if frame == owner and controls and controls:IsShown() then target = controls end
+    -- The game calls this from inside its own B handling. Closing here runs
+    -- the game's clean-up of its controller bindings inside WalkMap's code,
+    -- and the game then blocks its own interact icon and action buttons
+    -- (taint log, 1 Dec 2026). So only say "handled" now and close on the
+    -- next frame, outside the game's call.
+    if C_Timer and C_Timer.After then
+        C_Timer.After(0, function()
+            if target:IsShown() then native.SetVisible(target, false) end
+        end)
+    else
+        native.SetVisible(target, false)
+    end
     return true
 end
 

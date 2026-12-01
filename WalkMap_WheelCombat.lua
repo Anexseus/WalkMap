@@ -91,16 +91,21 @@ local events = WalkMapProfile.CreateFrame("Frame")
 for _, event in ipairs({"PLAYER_LOGIN", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED"}) do
     pcall(events.RegisterEvent, events, event)
 end
-events:SetScript("OnEvent", function(_, event)
-    if event == "PLAYER_LOGIN" and not hooked and UIErrorsFrame and hooksecurefunc then
-        hooked = true
-        hooksecurefunc(UIErrorsFrame, "AddMessage", function(_, message) wheel.OnError(message) end)
-        local b = button()
-        if b and b.Enable then
-            hooksecurefunc(b, "Enable", function() if not enabling then update() end end)
-        end
-    end
+-- No hooks on the game's frames here: hooking QuestLogMicroButton:Enable
+-- (and UIErrorsFrame:AddMessage) made the game's own code run tainted after
+-- every call - "WalkMap has been blocked" on the next target change or action
+-- button (taint log, 1 Dec 2026). The OnUpdate below greys the button out
+-- again during a fight, and the hint is printed once when it is greyed out.
+events:SetScript("OnEvent", function()
+    local before = disabledByUs
     update()
+    if disabledByUs and not before and not hooked then
+        hooked = true
+        hints = hints + 1
+        local closes = WalkMapExtras and WalkMapExtras.CloseMapInCombat and WalkMapExtras.CloseMapInCombat()
+        print(WalkMapL(closes and HINT or HINT .. " Or turn on Settings > Map > Close map when combat starts,"
+            .. " so WalkMap closes by itself as a fight begins."))
+    end
 end)
 -- A fight can begin before PLAYER_REGEN_DISABLED is handled; check often.
 local since = 0
