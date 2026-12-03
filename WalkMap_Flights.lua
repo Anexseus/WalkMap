@@ -3,7 +3,8 @@
 -- Flight times: how long each flight takes, from ForeverDB.net players'
 -- measured times (WalkMap_ForeverDBData.lua). Where ForeverDB has no time
 -- (some Tanaris routes, for example), WalkMap times your own flight and keeps
--- it for the whole account (WalkMapSettings.measuredFlights). The flight master's
+-- it for the whole account (WalkMapSettings.measuredFlights), and shares it
+-- with guild, group and online friends (WalkMap_Learn "F1"). The flight master's
 -- map shows the time in the tooltip of each destination, and a small bar
 -- shows the time left while you fly; on a route with no time the bar counts up.
 --
@@ -103,20 +104,43 @@ local function remember(from, to, seconds)
     local key, list = flights.Key(from, to), measured()
     if not (key and list and on()) or flights.ForeverTime(from, to) then return end
     if type(seconds) ~= "number" or seconds < 10 or seconds > 1800 then return end
-    local entry = type(list[key]) == "table" and list[key] or nil
+    local entry = type(list[key]) == "table" and not list[key][3] and list[key] or nil
     local n = entry and math.min(tonumber(entry[2]) or 1, 4) or 0
     local old = entry and tonumber(entry[1]) or seconds
     list[key] = {math.floor((old * n + seconds) / (n + 1) + 0.5), n + 1}
+    if WalkMapLearn and WalkMapLearn.ShareFlight then pcall(WalkMapLearn.ShareFlight, from, to, list[key][1]) end
 end
 
 function flights.Time(from, to)
     if not flights.Key(from, to) then return nil end
     return flights.ForeverTime(from, to) or flights.MeasuredTime(from, to)
 end
--- Older WalkMaps still send their flight times; they are not taken in.
-function flights.Heard() return false end
--- Nothing of your own to share.
-function flights.Own() return {} end
+-- A time from a guild member, group member or friend (WalkMap_Learn "F1"):
+-- taken for a route that has no ForeverDB time and none of your own.
+-- Entries from others are marked shared ({seconds, flights, true}).
+function flights.Heard(from, to, seconds)
+    seconds = tonumber(seconds)
+    local key, list = flights.Key(from, to), measured()
+    if not (key and list and seconds) or seconds < 10 or seconds > 1800 then return false end
+    if flights.ForeverTime(from, to) then return false end
+    local entry = list[key]
+    if type(entry) == "table" and not entry[3] then return false end
+    if type(entry) == "table" then
+        local n = math.min(tonumber(entry[2]) or 1, 4)
+        list[key] = {math.floor(((tonumber(entry[1]) or seconds) * n + seconds) / (n + 1) + 0.5), n + 1, true}
+        return false
+    end
+    list[key] = {math.floor(seconds + 0.5), 1, true}
+    return true
+end
+-- Your own timed flights, to share after login (up to 20 go out).
+function flights.Own()
+    local own = {}
+    for key, entry in pairs(measured() or {}) do
+        if type(entry) == "table" and not entry[3] and type(entry[1]) == "number" then own[key] = entry[1] end
+    end
+    return own
+end
 function flights.Format(seconds)
     seconds = math.max(0, math.floor((seconds or 0) + 0.5))
     return string.format("%d:%02d", math.floor(seconds / 60), seconds % 60)

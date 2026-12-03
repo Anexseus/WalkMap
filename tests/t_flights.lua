@@ -77,13 +77,43 @@ return {
         env.tick(2, 10)
         Mock.ok(not env.WalkMapFlights.Bar():IsShown(), "no bar")
     end},
-    {"Old saved and shared times are dropped; times from others are not taken in", function(Mock)
+    {"Old saved times are dropped; a guild member's time is taken in where there is none", function(Mock)
         local env = start(Mock, {welcomeSeen = true, newsSeen = "1.14.25",
             flightTimes = {["A>B"] = 100}, sharedFlightTimes = {["A>C"] = 90}})
         Mock.eq(env.WalkMapSettings.flightTimes, nil, "own dropped")
         Mock.eq(env.WalkMapSettings.sharedFlightTimes, nil, "shared dropped")
+        withTimes(env, {["4>2"] = 82})
         env.fire("CHAT_MSG_ADDON", "WalkMapLearn", "F1;140;Sentinel Hill, Westfall;Lakeshire, Redridge", "GUILD", "Guildie")
-        Mock.eq(tooltipLine(env, 3), nil, "not taken in")
+        Mock.eq(tooltipLine(env, 3), "Flight time: 2:20", "taken in")
+        env.fire("CHAT_MSG_ADDON", "WalkMapLearn", "F1;300;Sentinel Hill, Westfall;Stormwind, Elwynn", "GUILD", "Guildie")
+        Mock.eq(tooltipLine(env, 2), "Flight time: 1:22", "ForeverDB's time stays")
+        env.fire("CHAT_MSG_ADDON", "WalkMapLearn", "F1;99;A;B", "WHISPER", "Stranger")
+        Mock.eq(env.WalkMapSettings.measuredFlights["A>B"], nil, "a whisper from a stranger is ignored")
+    end},
+    {"Your timed flight goes to the guild and to online friends; a friend's whisper is taken in", function(Mock)
+        local env, hooks = start(Mock)
+        withTimes(env, {["4>2"] = 82})
+        local sent = {}
+        env.C_ChatInfo = {SendAddonMessage = function(prefix, text, channel, target)
+            sent[#sent + 1] = channel .. (target and ("/" .. target) or "") .. ":" .. text end,
+            RegisterAddonMessagePrefix = function() end}
+        env.IsInGuild = function() return true end
+        env.C_FriendList = {GetNumFriends = function() return 2 end, GetFriendInfoByIndex = function(i)
+            return ({{name = "Pal", connected = true}, {name = "Away", connected = false}})[i] end}
+        hooks.TakeTaxiNode(3)
+        env.tick(1, 5)
+        env.__taxi = true
+        env.tick(150, 750)
+        env.__taxi = false
+        env.tick(1, 5)
+        local all = table.concat(sent, "\n")
+        Mock.ok(all:find("GUILD:F1;15%d;Sentinel Hill, Westfall;Lakeshire, Redridge"), "to the guild: " .. all)
+        Mock.ok(all:find("WHISPER/Pal:F1;", 1, true), "to the online friend: " .. all)
+        Mock.ok(not all:find("Away", 1, true), "not to an offline friend")
+        env.fire("CHAT_MSG_ADDON", "WalkMapLearn", "F1;200;Stormwind, Elwynn;Lakeshire, Redridge", "WHISPER", "Pal")
+        Mock.eq(env.WalkMapSettings.measuredFlights["Stormwind, Elwynn>Lakeshire, Redridge"][1], 200, "from a friend")
+        env.fire("CHAT_MSG_ADDON", "WalkMapLearn", "F1;400;Sentinel Hill, Westfall;Lakeshire, Redridge", "GUILD", "Guildie")
+        Mock.ok(env.WalkMapSettings.measuredFlights["Sentinel Hill, Westfall>Lakeshire, Redridge"][1] < 160, "your own time wins")
     end},
     {"By the game's taxi node IDs when it lists them", function(Mock)
         local env = start(Mock)

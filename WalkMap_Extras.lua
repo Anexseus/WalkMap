@@ -3590,7 +3590,7 @@ local settingsPages = {
             when = function() return settings.zoneCrossings == true end},
         {"crossingReceive", nil, "Receive zone crossings", "Arrows guild and group members learn are added to your map.",
             when = function() return settings.zoneCrossings == true end},
-        {"shareLearned", nil, "Share places you learn", "Innkeepers, vendors, trainers, flight masters, mailboxes and dungeon entrances WalkMap learns where QuestieDB has none are shared with guild and group members who use WalkMap, and theirs with you. Only the place is sent, not who found it."},
+        {"shareLearned", nil, "Share places you learn", "Innkeepers, vendors, trainers, flight masters, mailboxes and dungeon entrances WalkMap learns where QuestieDB has none are shared with guild and group members who use WalkMap, and theirs with you. Flight times you measure also go to online friends. Only the place or time is sent, not who found it."},
         {"addonPins", nil, "Other addons' markers", "Markers other addons put on the game's world map, such as TomTom waypoints, also show on WalkMap's map. Point at one for that addon's tooltip. Questie's icons are left out, since WalkMap shows quests itself."},
         {"friendsOnMap", nil, "Friends on the map", "Online friends (and Battle.net friends in this game) by zone. The button left of the quest log button shows who is in the zone you are looking at; on the continent and world maps each zone gets a badge."},
         {"guildOnMap", nil, "Guild on the map", "Online guild members by zone, the same way."},

@@ -547,6 +547,28 @@ local function channels()
     elseif IsInGroup and IsInGroup() then list[#list + 1] = "PARTY" end
     return list
 end
+-- Online friends on your friends list (flight times also go to them).
+local function onlineFriends()
+    local list = {}
+    if not (C_FriendList and C_FriendList.GetNumFriends and C_FriendList.GetFriendInfoByIndex) then return list end
+    local ok, count = pcall(C_FriendList.GetNumFriends)
+    for i = 1, (ok and not secret(count) and tonumber(count)) or 0 do
+        local okInfo, f = pcall(C_FriendList.GetFriendInfoByIndex, i)
+        if okInfo and type(f) == "table" and not secret(f.connected) and f.connected
+            and type(f.name) == "string" and not secret(f.name) and #list < 20 then
+            list[#list + 1] = f.name
+        end
+    end
+    return list
+end
+local function isFriend(name)
+    if type(name) ~= "string" then return false end
+    local short = name:match("^([^%-]+)") or name
+    for _, friend in ipairs(onlineFriends()) do
+        if friend == name or (friend:match("^([^%-]+)") or friend) == short then return true end
+    end
+    return false
+end
 
 local queue, wait = {}, 0
 local sender = CreateFrame and WalkMapProfile.CreateFrame("Frame") or nil
@@ -560,6 +582,13 @@ local function pump(_, elapsed)
     for _, channel in ipairs(channels()) do
         if C_ChatInfo and C_ChatInfo.SendAddonMessage then
             pcall(C_ChatInfo.SendAddonMessage, PREFIX, text, channel)
+            learn.sent = learn.sent + 1
+        end
+    end
+    -- Flight times also go to online friends.
+    if text:sub(1, 3) == "F1;" and C_ChatInfo and C_ChatInfo.SendAddonMessage then
+        for _, friend in ipairs(onlineFriends()) do
+            pcall(C_ChatInfo.SendAddonMessage, PREFIX, text, "WHISPER", friend)
             learn.sent = learn.sent + 1
         end
     end
@@ -607,7 +636,10 @@ function learn.Heard(text, channel, from)
     if text:sub(1, 3) == "C1;" then
         if not learn.CrossingsReceiveOn() then return end
     elseif not learn.SharingOn() then return end
-    if channel ~= "GUILD" and channel ~= "PARTY" and channel ~= "RAID" then return end
+    if channel == "WHISPER" then
+        -- Only flight times, and only from someone on your friends list.
+        if text:sub(1, 3) ~= "F1;" or not isFriend(from) then return end
+    elseif channel ~= "GUILD" and channel ~= "PARTY" and channel ~= "RAID" then return end
     local me = UnitName and UnitName("player")
     if type(from) ~= "string" or (me and (from == me or from:match("^([^%-]+)") == me)) then return end
     fromSender[from] = (fromSender[from] or 0) + 1
@@ -664,6 +696,12 @@ function learn.Heard(text, channel, from)
         learn.heard = learn.heard + 1
         learn.Merge()
     end
+end
+
+-- A flight you just timed goes out at once (guild, group and online friends).
+function learn.ShareFlight(from, to, seconds)
+    if type(seconds) ~= "number" then return end
+    enqueue(learn.Encode("F", {from = from, to = to, seconds = math.floor(seconds + 0.5)}))
 end
 
 -- After logging in, what you found yourself (not what others shared) goes
