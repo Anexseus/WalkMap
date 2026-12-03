@@ -1,10 +1,12 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 -- WalkMap. Copyright (C) 2026 Anexseus and Underbuks. See LICENSE.txt.
 -- Flight times: how long each flight takes, from ForeverDB.net players'
--- measured times (WalkMap_ForeverDBData.lua). Where ForeverDB has no time
--- (some Tanaris routes, for example), WalkMap times your own flight and keeps
--- it for the whole account (WalkMapSettings.measuredFlights), and shares it
--- with guild, group and online friends (WalkMap_Learn "F1"). The flight master's
+-- measured times (WalkMap_ForeverDBData.lua) and your own: WalkMap times every
+-- flight you take and keeps it for the whole account
+-- (WalkMapSettings.measuredFlights). Your own time comes first, then
+-- ForeverDB's, then one shared by guild, group or friends. Times for routes
+-- ForeverDB lacks (some Tanaris routes, for example) are shared with guild,
+-- group and online friends (WalkMap_Learn "F1"). The flight master's
 -- map shows the time in the tooltip of each destination, and a small bar
 -- shows the time left while you fly; on a route with no time the bar counts up.
 --
@@ -95,25 +97,32 @@ local function measured()
     if type(WalkMapSettings.measuredFlights) ~= "table" then WalkMapSettings.measuredFlights = {} end
     return WalkMapSettings.measuredFlights
 end
-function flights.MeasuredTime(from, to)
+-- shared: true = only a time from someone else, false = only your own.
+function flights.MeasuredTime(from, to, shared)
     local key, list = flights.Key(from, to), measured()
     local entry = key and list and list[key]
-    return type(entry) == "table" and type(entry[1]) == "number" and entry[1] or nil
+    if type(entry) ~= "table" or type(entry[1]) ~= "number" then return nil end
+    if shared ~= nil and (entry[3] and true or false) ~= shared then return nil end
+    return entry[1]
 end
 local function remember(from, to, seconds)
     local key, list = flights.Key(from, to), measured()
-    if not (key and list and on()) or flights.ForeverTime(from, to) then return end
+    if not (key and list and on()) then return end
     if type(seconds) ~= "number" or seconds < 10 or seconds > 1800 then return end
     local entry = type(list[key]) == "table" and not list[key][3] and list[key] or nil
     local n = entry and math.min(tonumber(entry[2]) or 1, 4) or 0
     local old = entry and tonumber(entry[1]) or seconds
     list[key] = {math.floor((old * n + seconds) / (n + 1) + 0.5), n + 1}
-    if WalkMapLearn and WalkMapLearn.ShareFlight then pcall(WalkMapLearn.ShareFlight, from, to, list[key][1]) end
+    -- Others use ForeverDB's time where it has one, so only the rest goes out.
+    if not flights.ForeverTime(from, to) and WalkMapLearn and WalkMapLearn.ShareFlight then
+        pcall(WalkMapLearn.ShareFlight, from, to, list[key][1])
+    end
 end
 
 function flights.Time(from, to)
     if not flights.Key(from, to) then return nil end
-    return flights.ForeverTime(from, to) or flights.MeasuredTime(from, to)
+    return flights.MeasuredTime(from, to, false) or flights.ForeverTime(from, to)
+        or flights.MeasuredTime(from, to, true)
 end
 -- A time from a guild member, group member or friend (WalkMap_Learn "F1"):
 -- taken for a route that has no ForeverDB time and none of your own.
@@ -137,7 +146,9 @@ end
 function flights.Own()
     local own = {}
     for key, entry in pairs(measured() or {}) do
-        if type(entry) == "table" and not entry[3] and type(entry[1]) == "number" then own[key] = entry[1] end
+        local from, to = tostring(key):match("^(.-)>(.+)$")
+        if type(entry) == "table" and not entry[3] and type(entry[1]) == "number"
+            and from and not flights.ForeverTime(from, to) then own[key] = entry[1] end
     end
     return own
 end
