@@ -1,8 +1,9 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 -- WalkMap. Copyright (C) 2026 Anexseus and Underbuks. See LICENSE.txt.
 -- Flight times: how long each flight takes, from ForeverDB.net players'
--- measured times (WalkMap_ForeverDBData.lua; a flight path's speed is fixed,
--- so nothing of your own is timed or shared any more). The flight master's
+-- measured times (WalkMap_ForeverDBData.lua). Where ForeverDB has no time
+-- (some Tanaris routes, for example), WalkMap times your own flight and keeps
+-- it for the whole account (WalkMapSettings.measuredFlights). The flight master's
 -- map shows the time in the tooltip of each destination, and a small bar
 -- shows the time left while you fly; on a route with no time the bar counts up.
 --
@@ -85,8 +86,32 @@ function flights.ForeverTime(from, to)
     return type(seconds) == "number" and seconds or nil
 end
 
+-- Your own timed flights, for routes ForeverDB has no time for:
+-- measuredFlights["From, Zone>To, Zone"] = {seconds, flights} (average of the
+-- last few; a flight path's speed is fixed, so they agree within seconds).
+local function measured()
+    if type(WalkMapSettings) ~= "table" then return nil end
+    if type(WalkMapSettings.measuredFlights) ~= "table" then WalkMapSettings.measuredFlights = {} end
+    return WalkMapSettings.measuredFlights
+end
+function flights.MeasuredTime(from, to)
+    local key, list = flights.Key(from, to), measured()
+    local entry = key and list and list[key]
+    return type(entry) == "table" and type(entry[1]) == "number" and entry[1] or nil
+end
+local function remember(from, to, seconds)
+    local key, list = flights.Key(from, to), measured()
+    if not (key and list and on()) or flights.ForeverTime(from, to) then return end
+    if type(seconds) ~= "number" or seconds < 10 or seconds > 1800 then return end
+    local entry = type(list[key]) == "table" and list[key] or nil
+    local n = entry and math.min(tonumber(entry[2]) or 1, 4) or 0
+    local old = entry and tonumber(entry[1]) or seconds
+    list[key] = {math.floor((old * n + seconds) / (n + 1) + 0.5), n + 1}
+end
+
 function flights.Time(from, to)
-    return flights.Key(from, to) and flights.ForeverTime(from, to) or nil
+    if not flights.Key(from, to) then return nil end
+    return flights.ForeverTime(from, to) or flights.MeasuredTime(from, to)
 end
 -- Older WalkMaps still send their flight times; they are not taken in.
 function flights.Heard() return false end
@@ -164,6 +189,9 @@ end
 flights.Bar = function() makeBar() return bar end
 
 local function finish(landed)
+    if landed and flying and flying.timed ~= false and GetTime then
+        remember(flying.from, flying.to, GetTime() - flying.at)
+    end
     local state = charState()
     if state then state.flightNow = nil end
     flying = nil
@@ -216,7 +244,7 @@ local function resume()
     local saved = state and state.flightNow
     if type(saved) ~= "table" then return end
     if isOnTaxi() and type(saved.at) == "number" and saved.at <= GetTime() then
-        flying = {from = saved.from, to = saved.to, at = saved.at}
+        flying = {from = saved.from, to = saved.to, at = saved.at, timed = false}
         makeBar()
         watch()
     else

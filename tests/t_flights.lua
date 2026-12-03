@@ -32,7 +32,7 @@ local function withTimes(env, times)
         flightNodes = {[2] = "Stormwind", [4] = "Sentinel Hill", [5] = "Lakeshire"}}
 end
 return {
-    {"ForeverDB.net's time in the tooltip, no source note; nothing timed or saved", function(Mock)
+    {"ForeverDB.net's time in the tooltip, no source note; nothing timed or saved on a known route", function(Mock)
         local env, hooks = start(Mock)
         withTimes(env)
         Mock.eq(tooltipLine(env, 2), "Flight time: 1:22", "their time, no note")
@@ -95,5 +95,28 @@ return {
         end}
         Mock.eq(env.WalkMapFlights.Time("Sentinel Hill, Westfall", "Stormwind, Elwynn"), 77, "matched by ID")
         Mock.ok(env.realForeverDB.flightTimes["4>2"], "the real data has Sentinel Hill to Stormwind")
+    end},
+    {"A route ForeverDB has no time for: your own flight is timed and shown next time", function(Mock)
+        local env, hooks = start(Mock)
+        withTimes(env, {["4>2"] = 82})
+        Mock.eq(tooltipLine(env, 3), nil, "no time yet")
+        hooks.TakeTaxiNode(3)
+        env.tick(1, 5)
+        env.__taxi = true
+        env.tick(150, 750)
+        env.__taxi = false
+        env.tick(1, 5)
+        local line = tooltipLine(env, 3)
+        Mock.ok(line and line:find("Flight time: 2:3", 1, true), "about 2:30 measured: " .. tostring(line))
+        Mock.ok(env.WalkMapSettings.measuredFlights["Sentinel Hill, Westfall>Lakeshire, Redridge"], "kept for the account")
+        -- A route ForeverDB knows is not timed.
+        hooks.TakeTaxiNode(2)
+        env.tick(1, 5)
+        env.__taxi = true
+        env.tick(60, 300)
+        env.__taxi = false
+        env.tick(1, 5)
+        Mock.eq(env.WalkMapSettings.measuredFlights["Sentinel Hill, Westfall>Stormwind, Elwynn"], nil, "ForeverDB's time is used")
+        Mock.eq(tooltipLine(env, 2), "Flight time: 1:22", "still ForeverDB's")
     end},
 }
