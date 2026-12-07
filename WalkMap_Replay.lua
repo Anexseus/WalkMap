@@ -690,8 +690,14 @@ local function dayName(key)
     return string.format("%d/%d %s", tonumber(d), tonumber(m), y)
 end
 
+local function hide(frame)
+    -- The game's controller manager is told first (see WalkMap_ControllerNative).
+    local native = WalkMapNativeController
+    if not (native and native.SetVisible and native.SetVisible(frame, false)) then frame:Hide() end
+end
+
 local function chooseDay(key)
-    if panel and panel.days then panel.days:Hide() end
+    if panel and panel.days and panel.days:IsShown() then hide(panel.days) end
     state.key, state.playing, state.dotMap = key, false, nil
     local first = firstLast()
     replay.Seek(first)
@@ -702,7 +708,7 @@ end
 function replay.ToggleDays()
     local days = panel and panel.days
     if not days then return end
-    if days:IsShown() then days:Hide() return end
+    if days:IsShown() then hide(days) return end
     local list = replay.Days()
     for i, key in ipairs(list) do
         local row = days.rows[i]
@@ -721,7 +727,7 @@ function replay.ToggleDays()
             row:SetScript("OnEnter", function(self) self.glow:Show() end)
             row:SetScript("OnLeave", function(self) self.glow:Hide() end)
             row:SetScript("OnClick", function(self)
-                days:Hide()
+                hide(days)
                 chooseDay(self.key)
                 updatePanel()
             end)
@@ -890,6 +896,13 @@ local function createPanel()
     end
     frame.list = list
 
+    -- With a controller: the bar and the day list join the game's window
+    -- navigation like WalkMap's quest log (D-pad between buttons, A to press).
+    if WalkMapNativeController and WalkMapNativeController.WatchPanel then
+        pcall(WalkMapNativeController.WatchPanel, frame, nil)
+        pcall(WalkMapNativeController.WatchPanel, days, frame.dayButton)
+    end
+
     frame:SetScript("OnUpdate", tick)
     -- The map closed (or the panel did): back to where you are next time.
     frame:SetScript("OnHide", function()
@@ -1001,7 +1014,7 @@ function replay.Open(key)
 end
 
 function replay.Close()
-    if panel and panel:IsShown() then panel:Hide() return end
+    if panel and panel:IsShown() then hide(panel) return end
     state.playing, state.key, state.dotMap = false, nil, nil
 end
 
