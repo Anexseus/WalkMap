@@ -751,12 +751,15 @@ end
 
 local function createPanel()
     local core = WalkMapCore
-    local parent = core and (core.viewport or core.frame)
+    -- Outside the map window, so nothing covers the map: the bar below it,
+    -- the running list to its right (kept on screen).
+    local parent = core and (core.frame or core.viewport)
     if not parent then return nil end
     local frame = WalkMapProfile.CreateFrame("Frame", nil, parent)
     frame:SetHeight(76)
-    frame:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 8, 8)
-    frame:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -8, 8)
+    frame:SetPoint("TOPLEFT", parent, "BOTTOMLEFT", 0, -2)
+    frame:SetPoint("TOPRIGHT", parent, "BOTTOMRIGHT", 0, -2)
+    if frame.SetClampedToScreen then frame:SetClampedToScreen(true) end
     frame:SetFrameLevel((parent:GetFrameLevel() or 1) + 40)
     frame:EnableMouse(true)
     if WalkMapUI and WalkMapUI.Menu then pcall(WalkMapUI.Menu, frame) end
@@ -783,7 +786,8 @@ local function createPanel()
 
     -- The list of saved days, above the panel.
     local days = WalkMapProfile.CreateFrame("Frame", nil, frame)
-    days:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, 2)
+    days:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, -2)
+    if days.SetClampedToScreen then days:SetClampedToScreen(true) end
     days:SetWidth(240)
     days:SetFrameLevel(frame:GetFrameLevel() + 5)
     days:EnableMouse(true)
@@ -857,7 +861,8 @@ local function createPanel()
     -- The running list (top right): totals so far, then the final result.
     local list = WalkMapProfile.CreateFrame("Frame", nil, frame)
     list:SetSize(236, 262)
-    list:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -8, -8)
+    list:SetPoint("TOPLEFT", parent, "TOPRIGHT", 2, 0)
+    if list.SetClampedToScreen then list:SetClampedToScreen(true) end
     list:SetFrameLevel(frame:GetFrameLevel())
     list:EnableMouse(true)
     if WalkMapUI and WalkMapUI.Menu then pcall(WalkMapUI.Menu, list) end
