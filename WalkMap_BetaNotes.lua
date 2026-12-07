@@ -12,12 +12,14 @@
 -- the page shows again to testers who already saw it for this version.
 WalkMapBetaNotes = {
     version = "1.14.29",
-    round = 1,
+    round = 2,
     items = {
         {"Replay your day",
          "Zones > Replay your day plays your day back on the map: your route, kills (red dots), deaths (skulls) and the money you got or spent. The list next to the map counts time played, XP and gold. Play a bit first - only what you do with this version is noted. Try the speeds, the timeline, choosing a day and Keep this day, also with a controller."},
         {"Your own flight times",
          "Fly a few routes, also from Gadgetzan. The next time you open the flight master's map, the tooltip shows your own time. Guildmates and friends with this beta get your times for routes ForeverDB.net lacks."},
+        {"Your own setup on each screen",
+         "Beta 2: WalkMap keeps the map's place and width, the tracker and the Settings window for each screen size. Playing on more than one PC or a handheld with shared saved files? Place the map once on each, and it stays there. Closing the map now also closes Replay your day."},
         {"Found a problem?",
          "Send a Debug report (/walkmap debug) and the BugSack error if you have it. A short video helps for anything that looks wrong on the map."},
     },

@@ -19,6 +19,10 @@ New
   Times for routes ForeverDB.net lacks (some Tanaris routes, for example)
   are shared with your guild, group and online friends.
 
+- Window places per screen: the map's place and width, the tracker and the
+  Settings window are kept for each screen size, so a PC, a handheld and a
+  TV that share WalkMap's saved files each keep their own setup.
+
 Changed
 - Hidden quests follow Questie 12.18.0.
 
