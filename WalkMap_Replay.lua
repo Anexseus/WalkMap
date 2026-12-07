@@ -2,7 +2,9 @@
 -- WalkMap. Copyright (C) 2026 Anexseus and Underbuks. See LICENSE.txt.
 -- Replay your day: WalkMap notes where you go (a point every few seconds
 -- while you move), where you die, and the money you get or spend at
--- vendors, the auction house, the mailbox, from loot and from quests. Zones >
+-- vendors, the auction house, the mailbox, trainers and flight masters, from
+-- loot and from quests. Your route while flying or as a ghost is drawn in its
+-- own colour. Zones >
 -- Replay your day plays it back on the map: your route is drawn as you went,
 -- a skull shows where you died and the money floats up where it happened.
 -- Kept per character for 7 days; a day you keep stays until you let it go.
@@ -53,7 +55,8 @@ end
 
 -- A day: p = {t, map, x, y, t, map, x, y, ...} (flat, x/y 0-10000),
 -- e = {{t, kind, map, x, y, copper}, ...}, d = yards walked or ridden,
--- keep = true when you keep it.
+-- m = {[point number] = "fly" or "ghost"} for points noted on a flight path
+-- or as a ghost, keep = true when you keep it.
 local function day(key)
     local list = days()
     if not list then return nil end
@@ -62,7 +65,7 @@ local function day(key)
         entry = {p = {}, e = {}, d = 0}
         list[key] = entry
     end
-    entry.p, entry.e, entry.d = entry.p or {}, entry.e or {}, entry.d or 0
+    entry.p, entry.e, entry.d, entry.m = entry.p or {}, entry.e or {}, entry.d or 0, entry.m or {}
     return entry
 end
 
@@ -127,6 +130,13 @@ local function yards(map, x1, y1, x2, y2)
     return math.sqrt((ax - bx) ^ 2 + (ay - by) ^ 2)
 end
 
+-- On a flight path, a ghost, or neither.
+local function mode()
+    if UnitOnTaxi and UnitOnTaxi("player") then return "fly" end
+    if UnitIsGhost and UnitIsGhost("player") then return "ghost" end
+    return nil
+end
+
 local last -- {key, t, map, x, y}
 function replay.Note()
     if not on() then return false end
@@ -146,6 +156,8 @@ function replay.Note()
     if #entry.p >= MAX_POINTS * 4 then return false end
     local p = entry.p
     p[#p + 1], p[#p + 2], p[#p + 3], p[#p + 4] = t, map, x, y
+    local how = mode()
+    if how then entry.m[#p / 4] = how end
     last = {key, t, map, x, y}
     return true
 end
@@ -155,7 +167,7 @@ local open, until_ = {}, {}
 local function clock() return GetTime and GetTime() or 0 end
 local function source()
     local at = clock()
-    for _, kind in ipairs({"vendor", "auction", "mail", "quest", "loot"}) do
+    for _, kind in ipairs({"vendor", "auction", "mail", "trainer", "flight", "quest", "loot"}) do
         if open[kind] or (until_[kind] and until_[kind] >= at) then return kind end
     end
     return nil
@@ -193,9 +205,11 @@ end
 replay.MoneyChanged = moneyChanged
 
 local OPENS = {MERCHANT_SHOW = "vendor", AUCTION_HOUSE_SHOW = "auction", MAIL_SHOW = "mail",
-    LOOT_OPENED = "loot", QUEST_COMPLETE = "quest"}
+    LOOT_OPENED = "loot", QUEST_COMPLETE = "quest", TRAINER_SHOW = "trainer", TAXIMAP_OPENED = "flight"}
 local CLOSES = {MERCHANT_CLOSED = "vendor", AUCTION_HOUSE_CLOSED = "auction", MAIL_CLOSED = "mail",
-    LOOT_CLOSED = "loot", QUEST_FINISHED = "quest"}
+    LOOT_CLOSED = "loot", QUEST_FINISHED = "quest", TRAINER_CLOSED = "trainer", TAXIMAP_CLOSED = "flight"}
+-- How long after closing money still counts (a flight is paid as the map closes).
+local GRACE = {flight = 3}
 
 local watcher = WalkMapProfile.CreateFrame("Frame")
 local wait = 0
@@ -207,7 +221,8 @@ watcher:SetScript("OnUpdate", function(_, elapsed)
 end)
 for _, event in ipairs({"PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_DEAD", "PLAYER_MONEY",
     "QUEST_TURNED_IN", "MERCHANT_SHOW", "MERCHANT_CLOSED", "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED",
-    "MAIL_SHOW", "MAIL_CLOSED", "LOOT_OPENED", "LOOT_CLOSED", "QUEST_COMPLETE", "QUEST_FINISHED"}) do
+    "MAIL_SHOW", "MAIL_CLOSED", "LOOT_OPENED", "LOOT_CLOSED", "QUEST_COMPLETE", "QUEST_FINISHED",
+    "TRAINER_SHOW", "TRAINER_CLOSED", "TAXIMAP_OPENED", "TAXIMAP_CLOSED"}) do
     pcall(watcher.RegisterEvent, watcher, event)
 end
 watcher:SetScript("OnEvent", function(_, name)
@@ -227,7 +242,7 @@ watcher:SetScript("OnEvent", function(_, name)
     elseif CLOSES[name] then
         open[CLOSES[name]] = nil
         -- Money from the last loot or quest can arrive just after it closes.
-        until_[CLOSES[name]] = clock() + 1.5
+        until_[CLOSES[name]] = clock() + (GRACE[CLOSES[name]] or 1.5)
     end
 end)
 
@@ -306,14 +321,22 @@ local function hideDrawing()
     state.drawnMap, state.drawn, state.shown = nil, 0, 0
 end
 
-local function lineAt(index)
+-- Walking and riding: gold. On a flight path: sky blue. As a ghost: pale.
+local STYLES = {walk = {1, 0.82, 0.25, 0.85, 3}, fly = {0.35, 0.75, 1, 0.9, 2},
+    ghost = {0.85, 0.9, 1, 0.55, 2}}
+replay.STYLES = STYLES
+local function lineAt(index, how)
     local c = canvas()
     local line = lines[index]
     if not line then
         line = c.CreateLine and c:CreateLine(nil, "OVERLAY") or c:CreateTexture(nil, "OVERLAY")
-        if line.SetThickness then line:SetThickness(3) end
-        line:SetColorTexture(1, 0.82, 0.25, 0.85)
         lines[index] = line
+    end
+    local style = STYLES[how] or STYLES.walk
+    if line.walkmapStyle ~= style then
+        line.walkmapStyle = style
+        if line.SetThickness then line:SetThickness(style[5]) end
+        line:SetColorTexture(style[1], style[2], style[3], style[4])
     end
     return line
 end
@@ -333,6 +356,8 @@ local function drawRoute(map)
         state.drawnMap, state.width = map, width
     end
     local p = points()
+    local entry = replay.Day(state.key)
+    local modes = entry and entry.m or {}
     local i = state.drawn
     local used = state.shown
     while i + 4 <= #p and p[i + 1] <= state.t do
@@ -340,7 +365,7 @@ local function drawRoute(map)
         if i >= 4 and p[i - 2] == map and p[j - 2] == map and p[j - 3] - p[i - 3] <= GAP
             and (p[j - 1] - p[i - 1]) ^ 2 + (p[j] - p[i]) ^ 2 <= JUMP * JUMP then
             used = used + 1
-            local line = lineAt(used)
+            local line = lineAt(used, modes[j / 4] or modes[i / 4])
             if line.SetStartPoint then
                 line:SetStartPoint("TOPLEFT", c, p[i - 1] / 10000 * c:GetWidth(), -p[i] / 10000 * c:GetHeight())
                 line:SetEndPoint("TOPLEFT", c, p[j - 1] / 10000 * c:GetWidth(), -p[j] / 10000 * c:GetHeight())
@@ -690,6 +715,7 @@ function replay.Drawn()
     return used, skullsShown, floatsShown, dot and dot:IsShown() or false
 end
 function replay.Floats() return floats end
+function replay.Lines() return lines end
 
 function replay.SettingChanged()
     if not on() then replay.Close() last = nil end

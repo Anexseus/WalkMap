@@ -144,4 +144,43 @@ return {
         local text = env.WalkMapReplay.Coins(12345)
         Mock.ok(text:find("^1|T.-Gold") and text:find("23|T.-Silver") and text:find("45|T.-Copper"), text)
     end},
+    {"Trainers and flight masters count; flights and ghost runs get their own line", function(Mock)
+        local env = start(Mock)
+        env.fire("TRAINER_SHOW")
+        env.__money = env.__money - 900 env.fire("PLAYER_MONEY")
+        env.fire("TRAINER_CLOSED")
+        env.tick(5, 5)
+        env.__clock.seconds = env.__clock.seconds + 30
+        env.fire("TAXIMAP_OPENED")
+        env.fire("TAXIMAP_CLOSED")
+        env.tick(1, 2)
+        env.__money = env.__money - 120 env.fire("PLAYER_MONEY")
+        local e = today(env).e
+        Mock.eq(e[1][2] .. e[1][6], "trainer-900", "trainer")
+        Mock.eq(e[2][2] .. e[2][6], "flight-120", "the flight, paid as the map closed")
+        go(env, 1436, 0.40, 0.5, 10)
+        env.UnitOnTaxi = function() return true end
+        go(env, 1436, 0.45, 0.5, 10)
+        go(env, 1436, 0.50, 0.5, 10)
+        env.UnitOnTaxi = function() return false end
+        env.UnitIsGhost = function() return true end
+        go(env, 1436, 0.55, 0.5, 10)
+        env.UnitIsGhost = function() return false end
+        go(env, 1436, 0.60, 0.5, 10)
+        local m, n = today(env).m, #today(env).p / 4
+        Mock.eq(m[n - 3], "fly", "on the flight path")
+        Mock.eq(m[n - 1], "ghost", "as a ghost")
+        Mock.eq(m[n], nil, "alive again")
+        env.WalkMapReplay.Open()
+        env.WalkMapReplay.Seek(env.__clock.seconds)
+        local seen = {}
+        for _, line in ipairs(env.WalkMapReplay.Lines()) do
+            if line:IsShown() then
+                for name, style in pairs(env.WalkMapReplay.STYLES) do
+                    if line.walkmapStyle == style then seen[name] = true end
+                end
+            end
+        end
+        Mock.ok(seen.walk and seen.fly and seen.ghost, "three kinds of line")
+    end},
 }
