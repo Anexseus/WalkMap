@@ -11,12 +11,14 @@
 -- round: raise it (2, 3, ...) when a beta adds something new to test, so
 -- the page shows again to testers who already saw it for this version.
 WalkMapBetaNotes = {
-    version = "1.14.28",
-    round = 3,
+    version = "1.14.29",
+    round = 1,
     items = {
-        {"Fix: \"WalkMap has been blocked\"",
-         "With a controller, the game could block WalkMap: a popup, and then target changes, B and the action buttons stopped working until /reload. Beta 3 fixes what came in with 1.14.27, plus two older causes. Play as usual: open the map and the quest log, close them with B, open the game menu, walk around a town with many NPCs."},
+        {"Replay your day",
+         "Zones > Replay your day plays your day back on the map: your route, kills (red dots), deaths (skulls) and the money you got or spent. The list next to the map counts time played, XP and gold. Play a bit first - only what you do with this version is noted. Try the speeds, the timeline, choosing a day and Keep this day, also with a controller."},
+        {"Your own flight times",
+         "Fly a few routes, also from Gadgetzan. The next time you open the flight master's map, the tooltip shows your own time. Guildmates and friends with this beta get your times for routes ForeverDB.net lacks."},
         {"Found a problem?",
-         "If the popup comes back, send a Debug report (/walkmap debug) right away, without /reload, and the BugSack error if you have it."},
+         "Send a Debug report (/walkmap debug) and the BugSack error if you have it. A short video helps for anything that looks wrong on the map."},
     },
 }

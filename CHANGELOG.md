@@ -1,5 +1,27 @@
 # WalkMap changelog
 
+## 1.14.29
+
+New
+- Replay your day (Zones > Replay your day): WalkMap notes where you go,
+  the monsters you kill, where you die, the money you get or spend
+  (vendors, auction house, mail, trainers, flights, loot, quests), your XP
+  and time played, and plays it back on the map. The route is drawn as
+  you went (flights and ghost runs in their own colour), the map follows
+  you into the next zone, a red dot marks each kill, a skull each death,
+  and the money floats up where it happened with the coin sound. A list
+  next to the map counts time played, XP, gold, kills and deaths as it
+  plays and ends with the final result. Pick a day from the list; 7 days
+  are kept per character, and any day you keep stays. Settings > Map >
+  Replay your day turns it off.
+- Flight times: WalkMap times your own flights again. Your own time comes
+  first, then ForeverDB.net's, then one shared by guild, group or friends.
+  Times for routes ForeverDB.net lacks (some Tanaris routes, for example)
+  are shared with your guild, group and online friends.
+
+Changed
+- Hidden quests follow Questie 12.18.0.
+
 ## 1.14.28
 
 Fixed
