@@ -174,6 +174,7 @@ if settings.shareLearned == nil then settings.shareLearned = true end
 -- A test build turned it off for everyone (marked zoneCrossingsAsked): back on once.
 if settings.zoneCrossingsAsked then settings.zoneCrossings, settings.zoneCrossingsAsked = true, nil end
 if settings.zoneCrossings == nil then settings.zoneCrossings = true end
+if settings.dayReplay == nil then settings.dayReplay = true end
 if settings.crossingShare == nil then settings.crossingShare = true end
 if settings.crossingReceive == nil then settings.crossingReceive = true end
 settings.rightClickUp = settings.rightClickUp == true
@@ -1201,6 +1202,7 @@ function extras.DebugReport()
             and WalkMapNativeController.HintContext() or "none")
         .. "; news seen " .. tostring(type(WalkMapSettings) == "table" and WalkMapSettings.newsSeen or "never"))
     add("Corpse", WalkMapCorpse and WalkMapCorpse.Status and WalkMapCorpse.Status() or "unavailable")
+    add("Replay your day", WalkMapReplay and WalkMapReplay.Status and WalkMapReplay.Status() or "unavailable")
     add("Group announcements", WalkMapAnnounce and WalkMapAnnounce.Status and WalkMapAnnounce.Status() or "unavailable")
     add("Zone tracker", WalkMapTracker and WalkMapTracker.Status and WalkMapTracker.Status() or "unavailable")
     add("Quests removed from tracker", extras.TrackerHiddenCount())
@@ -2175,6 +2177,9 @@ local function setOption(field, value)
     if field == "addonPins" and WalkMapAddonPins and WalkMapCore and WalkMapCore.CurrentMap then
         pcall(WalkMapAddonPins.Refresh, WalkMapCore.CurrentMap(), true)
     end
+    if field == "dayReplay" and WalkMapReplay and WalkMapReplay.SettingChanged then
+        WalkMapReplay.SettingChanged()
+    end
     if field == "flightTimes" and WalkMapFlights and WalkMapFlights.SettingChanged then
         WalkMapFlights.SettingChanged()
     end
@@ -2942,6 +2947,18 @@ openMenu = function(button, options, field)
                 extras.CloseMenus()
                 WalkMapDungeons.ChooseFloor(floorIndex)
             end)
+        elseif field == "maps" and value == "__replay" then
+            row.label:SetText(WalkMapL(option[2]))
+            decor.separator = true
+            showCheckbox(row, false, false)
+            setRowEnter(row, function(self)
+                self.label:SetTextColor(HOVER_TEXT[1], HOVER_TEXT[2], HOVER_TEXT[3])
+                setControllerPanelVisible(submenu, false)
+            end)
+            row:SetScript("OnClick", function()
+                extras.CloseMenus()
+                WalkMapReplay.Open()
+            end)
         elseif field == "maps" then
             local group = mapGroups[value]
             row.walkmapOpensSubmenu = group ~= nil
@@ -3179,6 +3196,10 @@ function extras.OpenMapMenu(button)
         mapGroupInfo[key] = {label = group.region or group.name,
             detail = group.range or (#group.zones .. " maps"), here = contains}
         options[#options + 1] = {key, group.name}
+    end
+    -- Replay your day (WalkMap_Replay.lua), when it is on.
+    if WalkMapReplay and WalkMapReplay.On and WalkMapReplay.On() then
+        options[#options + 1] = {"__replay", "Replay your day"}
     end
     -- A section of its own: every dungeon map WalkMap has (Blizzard's
     -- classic floors and the painted maps of Forever's new dungeons), 16 to
@@ -3585,6 +3606,7 @@ local settingsPages = {
         {"rightClickUp", nil, "Right-click goes a map level up", "Right-click a zone map to open the continent instead of setting a waypoint. Waypoints are then set with middle-click or Alt-click."},
         {"unexplored", nil, "Unexplored areas", "Show the parts of a zone you have not explored yet, dimmed in red."},
         {"flightTimes", nil, "Flight times", "On the flight master's map, each destination's tooltip says how long the flight takes, and a bar at the top of the screen shows the time left while you fly. Times as ForeverDB.net players measured them."},
+        {"dayReplay", nil, "Replay your day", "WalkMap notes where you go, where you die and the money you get or spend (vendors, auction house, mail, loot, quests). Zones > Replay your day plays it back on the map. Kept for 7 days, or longer for a day you keep. Off: nothing is noted."},
         {"zoneCrossings", nil, "Learn zone crossings", "WalkMap learns where you walk, ride or swim (not fly) into the next zone and puts an arrow there on the zone map, so the arrows sit on the natural paths. Hover it for the name, click it (A in map control) to open that zone's map. Drag it to move it, scroll over it to turn it, Shift-click hides it."},
         {"crossingShare", nil, "Share zone crossings", "Arrows you learn are sent to guild and group members who use WalkMap. Only the place is sent, not who found it.",
             when = function() return settings.zoneCrossings == true end},

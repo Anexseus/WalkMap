@@ -55,6 +55,7 @@ WalkMap_CombatWheel.lua
 WalkMap_WheelCombat.lua
 WalkMap_Announce.lua
 WalkMap_Corpse.lua
+WalkMap_Replay.lua
 WalkMap_Flights.lua
 WalkMap_DialogLayer.lua
 WalkMap_MiniHover.lua

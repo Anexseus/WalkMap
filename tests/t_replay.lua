@@ -1,0 +1,147 @@
+-- WalkMap_Replay.lua: your day noted and played back on the map.
+local function start(Mock, character)
+    local env = Mock.new({playerMap = 1436})
+    env.__clock = {day = "2026-12-07", seconds = 10 * 3600}
+    env.time = function() return 1000000 + env.__clock.seconds end
+    env.date = function(format)
+        if format == "*t" then
+            local s = env.__clock.seconds
+            return {hour = math.floor(s / 3600), min = math.floor(s / 60) % 60, sec = s % 60}
+        end
+        return env.__clock.day
+    end
+    env.__pos = {1436, 0.5, 0.5}
+    env.__money = 10000
+    env.GetMoney = function() return env.__money end
+    env.loadAddon({welcomeSeen = true, newsSeen = "1.14.26"}, character or {})
+    env.C_Map.GetBestMapForUnit = function() return env.__pos[1] end
+    env.C_Map.GetPlayerMapPosition = function(id)
+        if id ~= env.__pos[1] then return nil end
+        return {GetXY = function() return env.__pos[2], env.__pos[3] end}
+    end
+    env.fire("PLAYER_LOGIN")
+    env.fire("PLAYER_ENTERING_WORLD")
+    return env
+end
+-- Move, let the clock run (seconds of the day and the game's timer).
+local function go(env, map, x, y, seconds)
+    env.__pos = {map, x, y}
+    env.__clock.seconds = env.__clock.seconds + (seconds or 3)
+    env.tick(seconds or 3, 1)
+end
+local function today(env) return env.WalkMapCharacterSettings.replayDays["2026-12-07"] end
+
+return {
+    {"Your route is noted as you move; standing still adds nothing", function(Mock)
+        local env = start(Mock)
+        local before = #today(env).p / 4
+        go(env, 1436, 0.5, 0.5)
+        go(env, 1436, 0.5005, 0.5)
+        Mock.eq(#today(env).p / 4, before, "a tiny step is not noted")
+        go(env, 1436, 0.52, 0.5)
+        go(env, 1431, 0.1, 0.4)
+        Mock.eq(#today(env).p / 4, before + 2, "a real step and the next zone")
+        local p = today(env).p
+        Mock.eq(p[#p - 2], 1431, "the zone")
+        Mock.eq(p[#p - 1], 1000, "x in hundredths of a percent")
+    end},
+    {"Money from a vendor is added up; loot and quests count; other money does not", function(Mock)
+        local env = start(Mock)
+        env.fire("MERCHANT_SHOW")
+        env.__money = env.__money + 150 env.fire("PLAYER_MONEY")
+        env.__clock.seconds = env.__clock.seconds + 2
+        env.__money = env.__money + 50 env.fire("PLAYER_MONEY")
+        env.__money = env.__money - 300 env.fire("PLAYER_MONEY")
+        env.fire("MERCHANT_CLOSED")
+        env.tick(3, 3)
+        env.__clock.seconds = env.__clock.seconds + 60
+        env.fire("LOOT_OPENED")
+        env.__money = env.__money + 23 env.fire("PLAYER_MONEY")
+        env.fire("LOOT_CLOSED")
+        env.tick(3, 3)
+        env.fire("QUEST_TURNED_IN", 1, 100, 500)
+        env.__money = env.__money + 500 env.fire("PLAYER_MONEY")
+        env.tick(5, 5)
+        env.__money = env.__money + 7 env.fire("PLAYER_MONEY")
+        local e = today(env).e
+        Mock.eq(#e, 4, "vendor in, vendor out, loot, quest")
+        Mock.eq(e[1][2] .. e[1][6], "vendor200", "two sales added up")
+        Mock.eq(e[2][2] .. e[2][6], "vendor-300", "a purchase on its own")
+        Mock.eq(e[3][2] .. e[3][6], "loot23", "loot")
+        Mock.eq(e[4][2] .. e[4][6], "quest500", "quest reward")
+        local s = env.WalkMapReplay.Summary("2026-12-07")
+        Mock.eq(s.gained .. "/" .. s.spent, "723/300", "summary")
+    end},
+    {"A death is noted where it happened", function(Mock)
+        local env = start(Mock)
+        go(env, 1436, 0.3, 0.6)
+        env.fire("PLAYER_DEAD")
+        local e = today(env).e
+        Mock.eq(e[#e][2], "death", "death")
+        Mock.eq(e[#e][4] .. "," .. e[#e][5], "3000,6000", "where")
+        Mock.eq(env.WalkMapReplay.Summary("2026-12-07").deaths, 1, "counted")
+    end},
+    {"Seven days are kept, plus the days you keep", function(Mock)
+        local env = start(Mock)
+        local list = env.WalkMapCharacterSettings.replayDays
+        for d = 1, 9 do list[string.format("2026-11-%02d", d)] = {p = {1, 1436, 1, 1}, e = {}, d = 0} end
+        env.WalkMapReplay.Keep("2026-11-01", true)
+        env.WalkMapReplay.Prune()
+        Mock.ok(list["2026-11-01"], "a kept day stays")
+        Mock.ok(not list["2026-11-02"] and not list["2026-11-03"], "the oldest go")
+        Mock.ok(list["2026-11-04"] and list["2026-12-07"], "the 7 newest stay")
+    end},
+    {"Turned off: nothing is noted and it cannot be opened", function(Mock)
+        local env = start(Mock, {dayReplay = false})
+        local before = #((today(env) or {p = {}}).p) / 4
+        go(env, 1436, 0.6, 0.6)
+        env.fire("PLAYER_DEAD")
+        local entry = env.WalkMapCharacterSettings.replayDays and today(env)
+        Mock.eq(entry and #entry.p / 4 or 0, before, "no route")
+        Mock.eq(entry and #entry.e or 0, 0, "no death")
+        Mock.eq(env.WalkMapReplay.Open(), false, "not opened")
+        Mock.eq(env.WalkMapReplay.Status(), "off", "debug report")
+    end},
+    {"Playback draws the route, the skull and the money, and follows you into the next zone", function(Mock)
+        local env = start(Mock)
+        go(env, 1436, 0.40, 0.5, 30)
+        go(env, 1436, 0.45, 0.5, 30)
+        env.fire("MERCHANT_SHOW")
+        env.__money = env.__money + 1234 env.fire("PLAYER_MONEY")
+        env.fire("MERCHANT_CLOSED")
+        go(env, 1436, 0.50, 0.5, 30)
+        env.fire("PLAYER_DEAD")
+        go(env, 1436, 0.55, 0.5, 30)
+        go(env, 1431, 0.05, 0.4, 30)
+        go(env, 1431, 0.10, 0.4, 30)
+        Mock.eq(env.WalkMapReplay.Open(), true, "opened")
+        Mock.ok(env.WalkMapReplay.IsOpen(), "panel shown")
+        Mock.eq(env.WalkMapCore.CurrentMap(), 1436, "starts where the day starts")
+        env.tick(1.2, 12) -- 60x: 72 s of the day
+        local lines, skulls, floats, dot = env.WalkMapReplay.Drawn()
+        Mock.ok(lines >= 1, "route drawn: " .. lines)
+        Mock.ok(floats >= 1, "the vendor money floats up")
+        Mock.ok(dot, "where you were")
+        Mock.eq(skulls, 0, "not dead yet")
+        env.tick(1, 10)
+        local _, skulls2 = env.WalkMapReplay.Drawn()
+        Mock.eq(skulls2, 1, "the skull")
+        env.tick(3, 30)
+        Mock.eq(env.WalkMapCore.CurrentMap(), 1431, "followed into Duskwood")
+        Mock.eq(env.WalkMapReplay.State().playing, false, "stops at the end")
+        env.WalkMapReplay.Close()
+        Mock.ok(not env.WalkMapReplay.IsOpen(), "closed")
+        Mock.eq(env.WalkMapMaps.Selected(), nil, "back to where you are")
+    end},
+    {"A day can be kept and let go; the coins read gold, silver and copper", function(Mock)
+        local env = start(Mock)
+        go(env, 1436, 0.4, 0.4)
+        env.WalkMapReplay.Open()
+        env.WalkMapReplay.Keep("2026-12-07", true)
+        Mock.eq(today(env).keep, true, "kept")
+        env.WalkMapReplay.Keep("2026-12-07", false)
+        Mock.eq(today(env).keep, nil, "let go")
+        local text = env.WalkMapReplay.Coins(12345)
+        Mock.ok(text:find("^1|T.-Gold") and text:find("23|T.-Silver") and text:find("45|T.-Copper"), text)
+    end},
+}

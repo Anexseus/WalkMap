@@ -1,0 +1,696 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+-- WalkMap. Copyright (C) 2026 Anexseus and Underbuks. See LICENSE.txt.
+-- Replay your day: WalkMap notes where you go (a point every few seconds
+-- while you move), where you die, and the money you get or spend at
+-- vendors, the auction house, the mailbox, from loot and from quests. Zones >
+-- Replay your day plays it back on the map: your route is drawn as you went,
+-- a skull shows where you died and the money floats up where it happened.
+-- Kept per character for 7 days; a day you keep stays until you let it go.
+-- On unless turned off (Settings > Map > Replay your day): off, nothing is
+-- noted and the menu entry is gone.
+WalkMapReplay = WalkMapReplay or {}
+local replay = WalkMapReplay
+
+local DAYS = 7            -- days kept, besides the ones you keep
+local MAX_POINTS = 20000  -- per day
+local MAX_EVENTS = 2000   -- per day
+local EVERY = 3           -- seconds between position checks
+local MOVE = 40           -- smallest step noted (0.4 % of the map; map units are 0-10000)
+local GAP = 180           -- seconds without a point: the route breaks there
+local JUMP = 1500         -- a bigger jump on one map (hearth, portal) breaks it too
+local MERGE = 5           -- money of one kind within this many seconds is added up
+local SPEEDS = {30, 60, 120, 300, 600}
+
+local function on()
+    return not (type(WalkMapCharacterSettings) == "table" and WalkMapCharacterSettings.dayReplay == false)
+end
+replay.On = on
+
+-- ------------------------------------------------------------ the days
+
+local function now() return (time and time()) or (os and os.time and os.time()) or 0 end
+local function dateOf(format, at)
+    local fn = date or (os and os.date)
+    if not fn then return nil end
+    local ok, value = pcall(fn, format, at)
+    return ok and value or nil
+end
+-- "2026-12-07" and the seconds since that day's midnight.
+local function today()
+    local at = now()
+    local key = dateOf("%Y-%m-%d", at) or "day"
+    local parts = dateOf("*t", at)
+    local seconds = type(parts) == "table" and ((parts.hour or 0) * 3600 + (parts.min or 0) * 60 + (parts.sec or 0)) or 0
+    return key, seconds
+end
+replay.Today = today
+
+local function days()
+    if type(WalkMapCharacterSettings) ~= "table" then return nil end
+    if type(WalkMapCharacterSettings.replayDays) ~= "table" then WalkMapCharacterSettings.replayDays = {} end
+    return WalkMapCharacterSettings.replayDays
+end
+
+-- A day: p = {t, map, x, y, t, map, x, y, ...} (flat, x/y 0-10000),
+-- e = {{t, kind, map, x, y, copper}, ...}, d = yards walked or ridden,
+-- keep = true when you keep it.
+local function day(key)
+    local list = days()
+    if not list then return nil end
+    local entry = list[key]
+    if type(entry) ~= "table" then
+        entry = {p = {}, e = {}, d = 0}
+        list[key] = entry
+    end
+    entry.p, entry.e, entry.d = entry.p or {}, entry.e or {}, entry.d or 0
+    return entry
+end
+
+-- Newest first.
+function replay.Days()
+    local keys = {}
+    for key, entry in pairs(days() or {}) do
+        if type(entry) == "table" and ((entry.p and #entry.p > 0) or (entry.e and #entry.e > 0)) then
+            keys[#keys + 1] = key
+        end
+    end
+    table.sort(keys, function(a, b) return a > b end)
+    return keys
+end
+function replay.Day(key) local list = days() return list and list[key] or nil end
+
+-- The 7 newest days stay, and every day you keep; older ones go.
+function replay.Prune()
+    local list = days()
+    if not list then return end
+    local keys = {}
+    for key in pairs(list) do keys[#keys + 1] = key end
+    table.sort(keys, function(a, b) return a > b end)
+    local kept = 0
+    for _, key in ipairs(keys) do
+        local entry = list[key]
+        if type(entry) ~= "table" then list[key] = nil
+        elseif not entry.keep then
+            kept = kept + 1
+            if kept > DAYS then list[key] = nil end
+        end
+    end
+end
+
+function replay.Keep(key, keep)
+    local entry = replay.Day(key)
+    if entry then entry.keep = keep and true or nil end
+end
+
+-- ------------------------------------------------------------ noting
+
+local function position()
+    if not (C_Map and C_Map.GetBestMapForUnit and C_Map.GetPlayerMapPosition) then return nil end
+    local okMap, map = pcall(C_Map.GetBestMapForUnit, "player")
+    if not okMap or type(map) ~= "number" then return nil end
+    local okPos, pos = pcall(C_Map.GetPlayerMapPosition, map, "player")
+    if not okPos or not pos or not pos.GetXY then return nil end
+    local x, y = pos:GetXY()
+    if not (x and y) or (x <= 0 and y <= 0) or x >= 1 or y >= 1 then return nil end
+    return map, math.floor(x * 10000 + 0.5), math.floor(y * 10000 + 0.5)
+end
+
+-- Yards between two points on one map (nil when the game cannot tell).
+local function yards(map, x1, y1, x2, y2)
+    if not (C_Map and C_Map.GetWorldPosFromMapPos and CreateVector2D) then return nil end
+    local ok1, _, a = pcall(C_Map.GetWorldPosFromMapPos, map, CreateVector2D(x1 / 10000, y1 / 10000))
+    local ok2, _, b = pcall(C_Map.GetWorldPosFromMapPos, map, CreateVector2D(x2 / 10000, y2 / 10000))
+    if not (ok1 and ok2 and a and b and a.GetXY and b.GetXY) then return nil end
+    local ax, ay = a:GetXY()
+    local bx, by = b:GetXY()
+    if not (ax and ay and bx and by) then return nil end
+    return math.sqrt((ax - bx) ^ 2 + (ay - by) ^ 2)
+end
+
+local last -- {key, t, map, x, y}
+function replay.Note()
+    if not on() then return false end
+    local map, x, y = position()
+    if not map then return false end
+    local key, t = today()
+    local entry = day(key)
+    if not entry then return false end
+    if last and last[1] == key and last[3] == map then
+        local dx, dy = x - last[4], y - last[5]
+        if dx * dx + dy * dy < MOVE * MOVE then return false end
+        local walked = not (UnitOnTaxi and UnitOnTaxi("player")) and t - last[2] <= GAP
+            and dx * dx + dy * dy <= JUMP * JUMP
+        local distance = walked and yards(map, last[4], last[5], x, y)
+        if distance and distance < 2000 then entry.d = entry.d + distance end
+    end
+    if #entry.p >= MAX_POINTS * 4 then return false end
+    local p = entry.p
+    p[#p + 1], p[#p + 2], p[#p + 3], p[#p + 4] = t, map, x, y
+    last = {key, t, map, x, y}
+    return true
+end
+
+-- Money: where it came from, by what is open (or just closed).
+local open, until_ = {}, {}
+local function clock() return GetTime and GetTime() or 0 end
+local function source()
+    local at = clock()
+    for _, kind in ipairs({"vendor", "auction", "mail", "quest", "loot"}) do
+        if open[kind] or (until_[kind] and until_[kind] >= at) then return kind end
+    end
+    return nil
+end
+replay.Source = source
+
+local function event(kind, copper)
+    if not on() then return end
+    local map, x, y = position()
+    local key, t = today()
+    local entry = day(key)
+    if not entry or #entry.e >= MAX_EVENTS then return end
+    if not map and last and last[1] == key then map, x, y = last[3], last[4], last[5] end
+    if not map then return end
+    local list = entry.e
+    local previous = list[#list]
+    if copper and previous and previous[2] == kind and t - previous[1] <= MERGE
+        and (previous[6] > 0) == (copper > 0) then
+        previous[6] = previous[6] + copper
+        return
+    end
+    list[#list + 1] = {t, kind, map, x, y, copper}
+end
+
+local money
+local function moneyChanged()
+    local current = GetMoney and GetMoney()
+    if type(current) ~= "number" then return end
+    local before = money
+    money = current
+    if not before or current == before then return end
+    local kind = source()
+    if kind then event(kind, current - before) end
+end
+replay.MoneyChanged = moneyChanged
+
+local OPENS = {MERCHANT_SHOW = "vendor", AUCTION_HOUSE_SHOW = "auction", MAIL_SHOW = "mail",
+    LOOT_OPENED = "loot", QUEST_COMPLETE = "quest"}
+local CLOSES = {MERCHANT_CLOSED = "vendor", AUCTION_HOUSE_CLOSED = "auction", MAIL_CLOSED = "mail",
+    LOOT_CLOSED = "loot", QUEST_FINISHED = "quest"}
+
+local watcher = WalkMapProfile.CreateFrame("Frame")
+local wait = 0
+watcher:SetScript("OnUpdate", function(_, elapsed)
+    wait = wait - (elapsed or 0)
+    if wait > 0 then return end
+    wait = EVERY
+    replay.Note()
+end)
+for _, event in ipairs({"PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_DEAD", "PLAYER_MONEY",
+    "QUEST_TURNED_IN", "MERCHANT_SHOW", "MERCHANT_CLOSED", "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED",
+    "MAIL_SHOW", "MAIL_CLOSED", "LOOT_OPENED", "LOOT_CLOSED", "QUEST_COMPLETE", "QUEST_FINISHED"}) do
+    pcall(watcher.RegisterEvent, watcher, event)
+end
+watcher:SetScript("OnEvent", function(_, name)
+    if name == "PLAYER_LOGIN" or name == "PLAYER_ENTERING_WORLD" then
+        if GetMoney then money = GetMoney() end
+        if name == "PLAYER_LOGIN" then replay.Prune() end
+        if on() then replay.Note() end
+    elseif name == "PLAYER_DEAD" then
+        replay.Note()
+        event("death")
+    elseif name == "PLAYER_MONEY" then
+        moneyChanged()
+    elseif name == "QUEST_TURNED_IN" then
+        until_.quest = clock() + 3
+    elseif OPENS[name] then
+        open[OPENS[name]] = true
+    elseif CLOSES[name] then
+        open[CLOSES[name]] = nil
+        -- Money from the last loot or quest can arrive just after it closes.
+        until_[CLOSES[name]] = clock() + 1.5
+    end
+end)
+
+-- Distance walked or ridden, deaths, money in and out.
+function replay.Summary(key)
+    local entry = replay.Day(key)
+    local summary = {yards = 0, deaths = 0, gained = 0, spent = 0}
+    if not entry then return summary end
+    summary.yards = math.floor((entry.d or 0) + 0.5)
+    for _, e in ipairs(entry.e or {}) do
+        if e[2] == "death" then summary.deaths = summary.deaths + 1
+        elseif type(e[6]) == "number" then
+            if e[6] > 0 then summary.gained = summary.gained + e[6] else summary.spent = summary.spent - e[6] end
+        end
+    end
+    return summary
+end
+
+function replay.Status()
+    if not on() then return "off" end
+    local list = replay.Days()
+    local kept = 0
+    for _, key in ipairs(list) do if replay.Day(key).keep then kept = kept + 1 end end
+    local key = today()
+    local entry = replay.Day(key)
+    return string.format("on; %d day(s), %d kept; today %d point(s), %d event(s)", #list, kept,
+        entry and math.floor(#(entry.p or {}) / 4) or 0, entry and #(entry.e or {}) or 0)
+end
+
+-- ------------------------------------------------------------ playback
+
+local panel, lines, skulls, floats, dot = nil, {}, {}, {}, nil
+local state = {key = nil, t = 0, playing = false, speed = 2, drawnMap = nil, drawn = 0, shown = 0,
+    width = 0, events = 0, dotMap = nil}
+
+local function canvas() return WalkMapCore and WalkMapCore.canvas end
+-- Skulls, the dot and the money sit above the map's markers.
+local layer
+local function top()
+    if not layer then
+        local c = canvas()
+        layer = WalkMapProfile.CreateFrame("Frame", nil, c)
+        layer:SetAllPoints(c)
+        layer:SetFrameLevel((c:GetFrameLevel() or 1) + 9)
+        if layer.EnableMouse then layer:EnableMouse(false) end
+    end
+    return layer
+end
+local function fmtTime(t)
+    t = math.max(0, math.floor(t or 0))
+    return string.format("%02d:%02d", math.floor(t / 3600), math.floor(t / 60) % 60)
+end
+local function coins(copper)
+    copper = math.abs(math.floor(copper or 0))
+    if GetCoinTextureString then
+        local ok, text = pcall(GetCoinTextureString, copper)
+        if ok and text then return text end
+    end
+    local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
+    local parts = {}
+    if g > 0 then parts[#parts + 1] = g .. "|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t" end
+    if s > 0 then parts[#parts + 1] = s .. "|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t" end
+    if c > 0 or #parts == 0 then parts[#parts + 1] = c .. "|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t" end
+    return table.concat(parts, " ")
+end
+replay.Coins = coins
+
+local function points() local entry = replay.Day(state.key) return entry and entry.p or {} end
+local function eventsOf() local entry = replay.Day(state.key) return entry and entry.e or {} end
+
+local function hideDrawing()
+    for _, line in ipairs(lines) do line:Hide() end
+    for _, skull in ipairs(skulls) do skull:Hide() end
+    for _, float in ipairs(floats) do float:Hide() float.left = nil end
+    if dot then dot:Hide() end
+    state.drawnMap, state.drawn, state.shown = nil, 0, 0
+end
+
+local function lineAt(index)
+    local c = canvas()
+    local line = lines[index]
+    if not line then
+        line = c.CreateLine and c:CreateLine(nil, "OVERLAY") or c:CreateTexture(nil, "OVERLAY")
+        if line.SetThickness then line:SetThickness(3) end
+        line:SetColorTexture(1, 0.82, 0.25, 0.85)
+        lines[index] = line
+    end
+    return line
+end
+
+local function place(region, c, x, y)
+    region:ClearAllPoints()
+    region:SetPoint("CENTER", c, "TOPLEFT", x / 10000 * c:GetWidth(), -y / 10000 * c:GetHeight())
+end
+
+-- The route on the shown map up to the playback time, drawn as it goes.
+local function drawRoute(map)
+    local c = canvas()
+    if not c then return end
+    local width = c:GetWidth() or 0
+    if state.drawnMap ~= map or state.width ~= width then
+        hideDrawing()
+        state.drawnMap, state.width = map, width
+    end
+    local p = points()
+    local i = state.drawn
+    local used = state.shown
+    while i + 4 <= #p and p[i + 1] <= state.t do
+        local j = i + 4
+        if i >= 4 and p[i - 2] == map and p[j - 2] == map and p[j - 3] - p[i - 3] <= GAP
+            and (p[j - 1] - p[i - 1]) ^ 2 + (p[j] - p[i]) ^ 2 <= JUMP * JUMP then
+            used = used + 1
+            local line = lineAt(used)
+            if line.SetStartPoint then
+                line:SetStartPoint("TOPLEFT", c, p[i - 1] / 10000 * c:GetWidth(), -p[i] / 10000 * c:GetHeight())
+                line:SetEndPoint("TOPLEFT", c, p[j - 1] / 10000 * c:GetWidth(), -p[j] / 10000 * c:GetHeight())
+            else
+                line:SetSize(4, 4)
+                place(line, c, p[j - 1], p[j])
+            end
+            line:Show()
+        end
+        i = j
+    end
+    state.drawn, state.shown = i, used
+end
+
+local function skullAt(index)
+    local skull = skulls[index]
+    if not skull then
+        skull = top():CreateTexture(nil, "OVERLAY")
+        skull:SetSize(18, 18)
+        skull:SetTexture(WalkMapCorpse and WalkMapCorpse.ART or "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8")
+        skulls[index] = skull
+    end
+    return skull
+end
+
+local function floatAt()
+    for _, float in ipairs(floats) do if not float.left then return float end end
+    local float = top():CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    floats[#floats + 1] = float
+    return float
+end
+
+-- Skulls up to the playback time; money floats up as playback passes it.
+local function drawEvents(map, passedFrom)
+    local c = canvas()
+    local count = 0
+    for _, e in ipairs(eventsOf()) do
+        if e[1] <= state.t and e[3] == map then
+            if e[2] == "death" then
+                count = count + 1
+                local skull = skullAt(count)
+                place(skull, c, e[4], e[5])
+                skull:Show()
+            elseif passedFrom and e[1] > passedFrom and type(e[6]) == "number" and e[6] ~= 0 then
+                local float = floatAt()
+                float:SetText((e[6] > 0 and "|cff40ff40+" or "|cffff5050-") .. coins(e[6]) .. "|r")
+                float.x, float.y, float.left, float.rise = e[4], e[5], 2.5, 0
+                place(float, c, e[4], e[5])
+                float:SetAlpha(1)
+                float:Show()
+            end
+        end
+    end
+    for i = count + 1, #skulls do skulls[i]:Hide() end
+end
+
+local function moveFloats(elapsed)
+    local c = canvas()
+    for _, float in ipairs(floats) do
+        if float.left then
+            float.left = float.left - elapsed
+            float.rise = float.rise + elapsed * 18
+            if float.left <= 0 then float.left = nil float:Hide()
+            else
+                float:ClearAllPoints()
+                float:SetPoint("CENTER", c, "TOPLEFT", float.x / 10000 * c:GetWidth(),
+                    -float.y / 10000 * c:GetHeight() + float.rise)
+                float:SetAlpha(math.min(1, float.left / 0.8))
+            end
+        end
+    end
+end
+
+-- Where you were at the playback time.
+local function spot()
+    local p = points()
+    local best
+    for i = 1, #p, 4 do
+        if p[i] > state.t then break end
+        best = i
+    end
+    if not best then return nil end
+    return p[best + 1], p[best + 2], p[best + 3]
+end
+
+local function showDot(map, x, y)
+    local c = canvas()
+    if not dot then
+        dot = top():CreateTexture(nil, "OVERLAY")
+        dot:SetSize(14, 14)
+        dot:SetTexture("Interface\\Minimap\\PartyRaidBlips")
+        dot:SetTexCoord(0.875, 1, 0, 0.25)
+        dot:SetVertexColor(1, 0.9, 0.3)
+    end
+    if map and map == (WalkMapCore.CurrentMap and WalkMapCore.CurrentMap()) then
+        place(dot, c, x, y)
+        dot:Show()
+    else
+        dot:Hide()
+    end
+end
+
+local function firstLast()
+    local p, e = points(), eventsOf()
+    local first, final = p[1], p[#p > 0 and #p - 3 or 1]
+    if e[1] then first = math.min(first or e[1][1], e[1][1]) final = math.max(final or 0, e[#e][1]) end
+    return first or 0, final or first or 0
+end
+
+local updatePanel
+-- One step: draw what happened up to state.t on the map it happened on.
+local function render(passedFrom)
+    local c = canvas()
+    if not (c and state.key) then return end
+    local map, x, y = spot()
+    -- Follow the route to the zone it is in.
+    if map and map ~= state.dotMap then
+        state.dotMap = map
+        if map ~= (WalkMapCore.CurrentMap and WalkMapCore.CurrentMap()) and WalkMapMaps and WalkMapMaps.Choose then
+            if WalkMapExtras and WalkMapExtras.Follow and WalkMapExtras.Follow() and WalkMapExtras.StopFollow then
+                WalkMapExtras.StopFollow()
+            end
+            WalkMapMaps.Choose(map)
+            if WalkMapCore.ResetZoom then WalkMapCore.ResetZoom() end
+        end
+    end
+    local shown = WalkMapCore.CurrentMap and WalkMapCore.CurrentMap()
+    if not shown then return end
+    drawRoute(shown)
+    drawEvents(shown, passedFrom)
+    showDot(map, x, y)
+    if updatePanel then updatePanel() end
+end
+
+function replay.Seek(t)
+    state.t = t
+    hideDrawing()
+    render(nil)
+end
+
+local function tick(_, elapsed)
+    if not (panel and panel:IsShown()) then return end
+    moveFloats(elapsed or 0)
+    local shown = WalkMapCore.CurrentMap and WalkMapCore.CurrentMap()
+    local c = canvas()
+    if shown ~= state.drawnMap or (c and c:GetWidth() ~= state.width) then
+        hideDrawing()
+        render(nil)
+    end
+    if not state.playing then return end
+    local before = state.t
+    local _, final = firstLast()
+    local after = before + (elapsed or 0) * SPEEDS[state.speed]
+    -- A long pause (logged out, AFK): jump to where it goes on.
+    local p = points()
+    for i = 1, #p, 4 do
+        if p[i] > before then
+            if p[i] - before > 60 and p[i] > after then after = p[i] - 1 end
+            break
+        end
+    end
+    if after >= final then after, state.playing = final, false end
+    state.t = after
+    render(before)
+end
+
+local function makeButton(parent, width, text, onClick)
+    local button = WalkMapProfile.CreateFrame("Button", nil, parent)
+    button:SetSize(width, 22)
+    if WalkMapExtras and WalkMapExtras.StyleButton then WalkMapExtras.StyleButton(button) end
+    button.label = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    button.label:SetPoint("CENTER")
+    button.label:SetText(WalkMapL(text))
+    button:SetScript("OnClick", onClick)
+    return button
+end
+
+local function setLabel(button, text) button.label:SetText(WalkMapL(text)) end
+
+local function dayName(key)
+    local y, m, d = tostring(key):match("^(%d+)-(%d+)-(%d+)$")
+    if not y then return tostring(key) end
+    local todayKey = today()
+    if key == todayKey then return WalkMapL("Today") end
+    return string.format("%d/%d %s", tonumber(d), tonumber(m), y)
+end
+
+local function chooseDay(key)
+    state.key, state.playing, state.dotMap = key, false, nil
+    local first = firstLast()
+    replay.Seek(first)
+end
+
+local function stepDay(direction)
+    local list = replay.Days()
+    local index
+    for i, key in ipairs(list) do if key == state.key then index = i end end
+    index = (index or 1) - direction
+    if list[index] then chooseDay(list[index]) end
+end
+
+local function createPanel()
+    local core = WalkMapCore
+    local parent = core and (core.viewport or core.frame)
+    if not parent then return nil end
+    local frame = WalkMapProfile.CreateFrame("Frame", nil, parent)
+    frame:SetHeight(76)
+    frame:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 8, 8)
+    frame:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -8, 8)
+    frame:SetFrameLevel((parent:GetFrameLevel() or 1) + 40)
+    frame:EnableMouse(true)
+    if WalkMapUI and WalkMapUI.Menu then pcall(WalkMapUI.Menu, frame) end
+
+    frame.title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    frame.title:SetPoint("TOPLEFT", frame, "TOPLEFT", 12, -9)
+    frame.summary = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    frame.summary:SetPoint("LEFT", frame.title, "RIGHT", 12, 0)
+    frame.summary:SetPoint("RIGHT", frame, "RIGHT", -40, 0)
+    frame.summary:SetJustifyH("LEFT")
+
+    frame.close = makeButton(frame, 22, "X", function() replay.Close() end)
+    frame.close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -8, -6)
+
+    frame.prev = makeButton(frame, 26, "<", function() stepDay(-1) end)
+    frame.prev:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 10, 10)
+    frame.play = makeButton(frame, 64, "Play", function()
+        local _, final = firstLast()
+        if not state.playing and state.t >= final then replay.Seek((firstLast())) end
+        state.playing = not state.playing
+        updatePanel()
+    end)
+    frame.play:SetPoint("LEFT", frame.prev, "RIGHT", 4, 0)
+    frame.next = makeButton(frame, 26, ">", function() stepDay(1) end)
+    frame.next:SetPoint("LEFT", frame.play, "RIGHT", 4, 0)
+    frame.speed = makeButton(frame, 50, "60x", function()
+        state.speed = state.speed % #SPEEDS + 1
+        updatePanel()
+    end)
+    frame.speed:SetPoint("LEFT", frame.next, "RIGHT", 8, 0)
+    frame.keep = makeButton(frame, 92, "Keep this day", function()
+        local entry = replay.Day(state.key)
+        if entry then replay.Keep(state.key, not entry.keep) end
+        updatePanel()
+    end)
+    frame.keep:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -10, 10)
+
+    -- The timeline: click or drag to jump.
+    local bar = WalkMapProfile.CreateFrame("Button", nil, frame)
+    bar:SetHeight(14)
+    bar:SetPoint("LEFT", frame.speed, "RIGHT", 12, 0)
+    bar:SetPoint("RIGHT", frame.keep, "LEFT", -60, 0)
+    bar.back = bar:CreateTexture(nil, "BACKGROUND")
+    bar.back:SetAllPoints(bar)
+    bar.back:SetColorTexture(0, 0, 0, 0.55)
+    bar.fill = bar:CreateTexture(nil, "ARTWORK")
+    bar.fill:SetPoint("TOPLEFT", bar, "TOPLEFT", 0, 0)
+    bar.fill:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 0, 0)
+    bar.fill:SetColorTexture(1, 0.82, 0.25, 0.8)
+    local function seekToCursor()
+        if not (GetCursorPosition and bar.GetLeft) then return end
+        local cx = GetCursorPosition()
+        local scale = bar:GetEffectiveScale() or 1
+        local left, width = bar:GetLeft(), bar:GetWidth()
+        if not (cx and left and width) or width <= 0 then return end
+        local share = math.max(0, math.min(1, (cx / scale - left) / width))
+        local first, final = firstLast()
+        replay.Seek(first + (final - first) * share)
+    end
+    bar:SetScript("OnMouseDown", function(self)
+        seekToCursor()
+        self:SetScript("OnUpdate", seekToCursor)
+    end)
+    bar:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
+    bar:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+    frame.bar = bar
+    frame.clock = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    frame.clock:SetPoint("LEFT", bar, "RIGHT", 8, 0)
+
+    frame:SetScript("OnUpdate", tick)
+    -- The map closed (or the panel did): back to where you are next time.
+    frame:SetScript("OnHide", function()
+        state.playing = false
+        hideDrawing()
+        if state.key then
+            state.key, state.dotMap = nil, nil
+            if WalkMapMaps and WalkMapMaps.Choose then WalkMapMaps.Choose(nil) end
+        end
+    end)
+    frame:Hide()
+    return frame
+end
+
+updatePanel = function()
+    if not panel then return end
+    local entry = replay.Day(state.key)
+    panel.title:SetText(WalkMapL("Your day") .. ": " .. dayName(state.key))
+    local s = replay.Summary(state.key)
+    local text = string.format("%s %d yd   %s %d", WalkMapL("Distance"), s.yards, WalkMapL("Deaths"), s.deaths)
+    text = text .. "   |cff40ff40+" .. coins(s.gained) .. "|r   |cffff5050-" .. coins(s.spent) .. "|r"
+    panel.summary:SetText(text)
+    setLabel(panel.play, state.playing and "Pause" or "Play")
+    panel.speed.label:SetText(SPEEDS[state.speed] .. "x")
+    setLabel(panel.keep, entry and entry.keep and "Kept" or "Keep this day")
+    local first, final = firstLast()
+    local share = final > first and (state.t - first) / (final - first) or 0
+    local width = panel.bar:GetWidth() or 0
+    panel.bar.fill:SetWidth(math.max(1, width * math.max(0, math.min(1, share))))
+    panel.clock:SetText(fmtTime(state.t))
+    local list = replay.Days()
+    panel.prev:SetEnabled(list[#list] ~= state.key)
+    panel.next:SetEnabled(list[1] ~= state.key)
+end
+
+-- Zones > Replay your day: open the map with the newest day.
+function replay.Open(key)
+    if not on() then return false end
+    local list = replay.Days()
+    key = key or list[1]
+    if not key then
+        if WalkMapCore and WalkMapCore.Say then WalkMapCore.Say(WalkMapL("Nothing to replay yet: WalkMap notes your day as you play.")) end
+        return false
+    end
+    if WalkMapCore and WalkMapCore.frame and not WalkMapCore.frame:IsShown() and WalkMap_Toggle then
+        pcall(WalkMap_Toggle)
+    end
+    panel = panel or createPanel()
+    if not panel then return false end
+    panel:Show()
+    chooseDay(key)
+    state.playing = true
+    updatePanel()
+    return true
+end
+
+function replay.Close()
+    if panel and panel:IsShown() then panel:Hide() return end
+    state.playing, state.key, state.dotMap = false, nil, nil
+end
+
+function replay.IsOpen() return panel ~= nil and panel:IsShown() end
+function replay.State() return state end
+function replay.Drawn()
+    local used, skullsShown, floatsShown = 0, 0, 0
+    for _, line in ipairs(lines) do if line:IsShown() then used = used + 1 end end
+    for _, skull in ipairs(skulls) do if skull:IsShown() then skullsShown = skullsShown + 1 end end
+    for _, float in ipairs(floats) do if float:IsShown() then floatsShown = floatsShown + 1 end end
+    return used, skullsShown, floatsShown, dot and dot:IsShown() or false
+end
+function replay.Floats() return floats end
+
+function replay.SettingChanged()
+    if not on() then replay.Close() last = nil end
+end

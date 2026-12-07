@@ -403,4 +403,13 @@ T = [
     ('Boats, zeppelins and portals', 'Schiffe, Zeppeline und Portale', 'Bateaux, zeppelins et portails'),
     ('Dungeon entrances', 'Dungeon-Eingänge', 'Entrées de donjon'),
     ('Dungeon entrance', 'Dungeon-Eingang', 'Entrée de donjon'),
+    ('Replay your day', 'Deinen Tag abspielen', 'Rejouer votre journée'),
+    ('Your day', 'Dein Tag', 'Votre journée'),
+    ('Today', 'Heute', "Aujourd'hui"),
+    ('Play', 'Abspielen', 'Lire'),
+    ('Pause', 'Pause', 'Pause'),
+    ('Keep this day', 'Tag behalten', 'Garder ce jour'),
+    ('Kept', 'Behalten', 'Gardé'),
+    ('Distance', 'Strecke', 'Distance'),
+    ('Deaths', 'Tode', 'Morts'),
 ]
