@@ -15,9 +15,7 @@ WalkMapBetaNotes = {
     round = 3,
     items = {
         {"Replay your day",
-         "Zones > Replay your day plays your day back on the map: your route, kills (red dots), deaths (skulls) and the money you got or spent. The list next to the map counts time played, XP and gold. Play a bit first - only what you do with this version is noted. Try the speeds, the timeline, choosing a day and Keep this day, also with a controller."},
-        {"Replay your day, beta 3: colours, pauses and sound",
-         "The route is coloured by how you travelled (the legend is on the bar), with an arrow where a hearthstone or portal took you. The dot stops at a level up, a death or a big sum. Hover the route for time, level and money. And it has sound: footsteps, gallop, splash, wind, waves, a ghostly tone, a thud per kill. Try the Sound button on the bar, and tell us if a sound is too loud or annoying."},
+         "Zones > Replay your day plays your day back on the map with kills, deaths, money, XP and time played. Beta 3: the route is coloured by how you travelled, the dot stops at big moments, hover the route for details, and it has sound. Try the Sound button on the bar and tell us if a sound annoys you."},
         {"Your own flight times",
          "Fly a few routes, also from Gadgetzan. The next time you open the flight master's map, the tooltip shows your own time. Guildmates and friends with this beta get your times for routes ForeverDB.net lacks."},
         {"Your own setup on each screen",
