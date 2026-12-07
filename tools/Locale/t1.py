@@ -412,4 +412,5 @@ T = [
     ('Kept', 'Behalten', 'Gardé'),
     ('Distance', 'Strecke', 'Distance'),
     ('Deaths', 'Tode', 'Morts'),
+    ('Kills', 'Getötet', 'Tués'),
 ]

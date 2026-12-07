@@ -3,8 +3,8 @@
 -- Replay your day: WalkMap notes where you go (a point every few seconds
 -- while you move), where you die, and the money you get or spend at
 -- vendors, the auction house, the mailbox, trainers and flight masters, from
--- loot and from quests. Your route while flying or as a ghost is drawn in its
--- own colour. Zones >
+-- loot and from quests, and a red dot for each monster you kill. Your route
+-- while flying or as a ghost is drawn in its own colour. Zones >
 -- Replay your day plays it back on the map: your route is drawn as you went,
 -- a skull shows where you died and the money floats up where it happened.
 -- Kept per character for 7 days; a day you keep stays until you let it go.
@@ -222,10 +222,23 @@ end)
 for _, event in ipairs({"PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_DEAD", "PLAYER_MONEY",
     "QUEST_TURNED_IN", "MERCHANT_SHOW", "MERCHANT_CLOSED", "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED",
     "MAIL_SHOW", "MAIL_CLOSED", "LOOT_OPENED", "LOOT_CLOSED", "QUEST_COMPLETE", "QUEST_FINISHED",
-    "TRAINER_SHOW", "TRAINER_CLOSED", "TAXIMAP_OPENED", "TAXIMAP_CLOSED"}) do
+    "TRAINER_SHOW", "TRAINER_CLOSED", "TAXIMAP_OPENED", "TAXIMAP_CLOSED", "COMBAT_LOG_EVENT_UNFILTERED"}) do
     pcall(watcher.RegisterEvent, watcher, event)
 end
+-- A monster you (or your pet) dealt the killing blow to.
+local function killed()
+    if not (CombatLogGetCurrentEventInfo and UnitGUID) then return end
+    local _, sub, _, source, _, _, _, target = CombatLogGetCurrentEventInfo()
+    if sub ~= "PARTY_KILL" or type(target) ~= "string" then return end
+    if source ~= UnitGUID("player") and source ~= UnitGUID("pet") then return end
+    if target:find("^Creature") or target:find("^Vehicle") then event("kill") end
+end
+
 watcher:SetScript("OnEvent", function(_, name)
+    if name == "COMBAT_LOG_EVENT_UNFILTERED" then
+        if on() then killed() end
+        return
+    end
     if name == "PLAYER_LOGIN" or name == "PLAYER_ENTERING_WORLD" then
         if GetMoney then money = GetMoney() end
         if name == "PLAYER_LOGIN" then replay.Prune() end
@@ -249,11 +262,12 @@ end)
 -- Distance walked or ridden, deaths, money in and out.
 function replay.Summary(key)
     local entry = replay.Day(key)
-    local summary = {yards = 0, deaths = 0, gained = 0, spent = 0}
+    local summary = {yards = 0, deaths = 0, kills = 0, gained = 0, spent = 0}
     if not entry then return summary end
     summary.yards = math.floor((entry.d or 0) + 0.5)
     for _, e in ipairs(entry.e or {}) do
         if e[2] == "death" then summary.deaths = summary.deaths + 1
+        elseif e[2] == "kill" then summary.kills = summary.kills + 1
         elseif type(e[6]) == "number" then
             if e[6] > 0 then summary.gained = summary.gained + e[6] else summary.spent = summary.spent - e[6] end
         end
@@ -274,7 +288,7 @@ end
 
 -- ------------------------------------------------------------ playback
 
-local panel, lines, skulls, floats, dot = nil, {}, {}, {}, nil
+local panel, lines, skulls, floats, dot, kills = nil, {}, {}, {}, nil, {}
 local state = {key = nil, t = 0, playing = false, speed = 2, drawnMap = nil, drawn = 0, shown = 0,
     width = 0, events = 0, dotMap = nil}
 
@@ -316,6 +330,7 @@ local function eventsOf() local entry = replay.Day(state.key) return entry and e
 local function hideDrawing()
     for _, line in ipairs(lines) do line:Hide() end
     for _, skull in ipairs(skulls) do skull:Hide() end
+    for _, mark in ipairs(kills) do mark:Hide() end
     for _, float in ipairs(floats) do float:Hide() float.left = nil end
     if dot then dot:Hide() end
     state.drawnMap, state.drawn, state.shown = nil, 0, 0
@@ -391,6 +406,19 @@ local function skullAt(index)
     return skull
 end
 
+local function killAt(index)
+    local mark = kills[index]
+    if not mark then
+        mark = top():CreateTexture(nil, "ARTWORK")
+        mark:SetSize(7, 7)
+        mark:SetTexture("Interface\\Minimap\\PartyRaidBlips")
+        mark:SetTexCoord(0.875, 1, 0, 0.25)
+        mark:SetVertexColor(1, 0.15, 0.1)
+        kills[index] = mark
+    end
+    return mark
+end
+
 local function floatAt()
     for _, float in ipairs(floats) do if not float.left then return float end end
     local float = top():CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
@@ -401,10 +429,15 @@ end
 -- Skulls up to the playback time; money floats up as playback passes it.
 local function drawEvents(map, passedFrom)
     local c = canvas()
-    local count = 0
+    local count, killCount = 0, 0
     for _, e in ipairs(eventsOf()) do
         if e[1] <= state.t and e[3] == map then
-            if e[2] == "death" then
+            if e[2] == "kill" then
+                killCount = killCount + 1
+                local mark = killAt(killCount)
+                place(mark, c, e[4], e[5])
+                mark:Show()
+            elseif e[2] == "death" then
                 count = count + 1
                 local skull = skullAt(count)
                 place(skull, c, e[4], e[5])
@@ -420,6 +453,7 @@ local function drawEvents(map, passedFrom)
         end
     end
     for i = count + 1, #skulls do skulls[i]:Hide() end
+    for i = killCount + 1, #kills do kills[i]:Hide() end
 end
 
 local function moveFloats(elapsed)
@@ -663,7 +697,8 @@ updatePanel = function()
     local entry = replay.Day(state.key)
     panel.title:SetText(WalkMapL("Your day") .. ": " .. dayName(state.key))
     local s = replay.Summary(state.key)
-    local text = string.format("%s %d yd   %s %d", WalkMapL("Distance"), s.yards, WalkMapL("Deaths"), s.deaths)
+    local text = string.format("%s %d yd   %s %d   %s %d", WalkMapL("Distance"), s.yards,
+        WalkMapL("Kills"), s.kills, WalkMapL("Deaths"), s.deaths)
     text = text .. "   |cff40ff40+" .. coins(s.gained) .. "|r   |cffff5050-" .. coins(s.spent) .. "|r"
     panel.summary:SetText(text)
     setLabel(panel.play, state.playing and "Pause" or "Play")
@@ -708,11 +743,12 @@ end
 function replay.IsOpen() return panel ~= nil and panel:IsShown() end
 function replay.State() return state end
 function replay.Drawn()
-    local used, skullsShown, floatsShown = 0, 0, 0
+    local used, skullsShown, floatsShown, killsShown = 0, 0, 0, 0
+    for _, mark in ipairs(kills) do if mark:IsShown() then killsShown = killsShown + 1 end end
     for _, line in ipairs(lines) do if line:IsShown() then used = used + 1 end end
     for _, skull in ipairs(skulls) do if skull:IsShown() then skullsShown = skullsShown + 1 end end
     for _, float in ipairs(floats) do if float:IsShown() then floatsShown = floatsShown + 1 end end
-    return used, skullsShown, floatsShown, dot and dot:IsShown() or false
+    return used, skullsShown, floatsShown, dot and dot:IsShown() or false, killsShown
 end
 function replay.Floats() return floats end
 function replay.Lines() return lines end

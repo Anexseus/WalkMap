@@ -183,4 +183,27 @@ return {
         end
         Mock.ok(seen.walk and seen.fly and seen.ghost, "three kinds of line")
     end},
+    {"A red dot for each monster you kill (not for players or others' kills)", function(Mock)
+        local env = start(Mock)
+        env.UnitGUID = function(unit) return unit == "player" and "Player-1-AAA" or unit == "pet" and "Pet-1-BBB" or nil end
+        local info
+        env.CombatLogGetCurrentEventInfo = function() return Mock.unpack(info) end
+        local function kill(source, target)
+            info = {0, "PARTY_KILL", false, source, "x", 0, 0, target}
+            env.fire("COMBAT_LOG_EVENT_UNFILTERED")
+        end
+        go(env, 1436, 0.4, 0.5, 30)
+        kill("Player-1-AAA", "Creature-0-1-2-3-299-0001")
+        kill("Pet-1-BBB", "Creature-0-1-2-3-299-0002")
+        kill("Player-1-CCC", "Creature-0-1-2-3-299-0003")
+        kill("Player-1-AAA", "Player-1-DDD")
+        info = {0, "SPELL_DAMAGE", false, "Player-1-AAA", "x", 0, 0, "Creature-0-1-2-3-299-0004"}
+        env.fire("COMBAT_LOG_EVENT_UNFILTERED")
+        Mock.eq(env.WalkMapReplay.Summary("2026-12-07").kills, 2, "yours and your pet's")
+        go(env, 1436, 0.45, 0.5, 30)
+        env.WalkMapReplay.Open()
+        env.WalkMapReplay.Seek(env.__clock.seconds)
+        local _, _, _, _, marks = env.WalkMapReplay.Drawn()
+        Mock.eq(marks, 2, "two red dots")
+    end},
 }
