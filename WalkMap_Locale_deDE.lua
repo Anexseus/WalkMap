@@ -119,6 +119,7 @@ WalkMapLocale.Add("deDE", {
     ["Click the map title to browse zones by region. Your current zone is green; Player returns to it."] = "Klicke auf den Kartentitel, um Gebiete nach Region zu durchsuchen. Dein aktuelles Gebiet ist grün; Spieler kehrt dorthin zurück.",
     ["Click the map, its markers and menus. No controller hints."] = "Klicke auf Karte, Markierungen und Menüs. Keine Controller-Hinweise.",
     ["Click the report, then press Ctrl+C. Alternative: /walkmap debug chat"] = "Klicke in den Bericht und drücke Strg+C. Alternative: /walkmap debug chat",
+    ["Click to choose a day."] = "Klicken, um einen Tag zu wählen.",
     ["Click to focus these quests in turn"] = "Klicke, um diese Quests nacheinander zu fokussieren",
     ["Click to focus this quest"] = "Klicke, um diese Quest zu fokussieren",
     ["Click to open its map"] = "Klicken öffnet die Karte",

@@ -264,4 +264,24 @@ return {
             Mock.ok(not (f:GetText() or ""):find("1100"), "no XP float")
         end
     end},
+    {"Click the day to choose another one from the list", function(Mock)
+        local env = start(Mock)
+        local list = env.WalkMapCharacterSettings.replayDays
+        list["2026-12-05"] = {p = {36000, 1431, 5000, 5000, 36030, 1431, 5200, 5000}, e = {}, d = 0, s = {{36000, 37800}}, keep = true}
+        go(env, 1436, 0.40, 0.5, 30)
+        env.WalkMapReplay.Open()
+        Mock.eq(env.WalkMapReplay.State().key, "2026-12-07", "today first")
+        env.WalkMapReplay.ToggleDays()
+        local panelDays = env.WalkMapReplay.List():GetParent().days
+        Mock.ok(panelDays:IsShown(), "the list opens")
+        local row = panelDays.rows[2]
+        Mock.ok(row:IsShown() and row.key == "2026-12-05", "the older day")
+        Mock.ok(row.label:GetText():find("5/12 2026", 1, true) and row.label:GetText():find("*", 1, true), row.label:GetText())
+        Mock.eq(row.detail:GetText(), "0:30  0 XP", "time played")
+        row:GetScript("OnClick")(row)
+        Mock.eq(env.WalkMapReplay.State().key, "2026-12-05", "chosen")
+        Mock.ok(not panelDays:IsShown(), "the list closes")
+        env.tick(0.2, 2)
+        Mock.eq(env.WalkMapCore.CurrentMap(), 1431, "its map")
+    end},
 }

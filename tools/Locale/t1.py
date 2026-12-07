@@ -430,4 +430,5 @@ T = [
     ('Trainer', 'Lehrer', 'Maître'),
     ('Flight', 'Flug', 'Vol'),
     ('Loot', 'Beute', 'Butin'),
+    ('Click to choose a day.', 'Klicken, um einen Tag zu wählen.', 'Cliquez pour choisir un jour.'),
 ]

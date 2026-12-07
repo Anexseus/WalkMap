@@ -602,6 +602,14 @@ local function firstLast()
 end
 
 local updatePanel
+local function thousands(n)
+    local text = tostring(math.floor(n or 0))
+    while true do
+        local changed
+        text, changed = text:gsub("^(-?%d+)(%d%d%d)", "%1,%2")
+        if changed == 0 then return text end
+    end
+end
 -- One step: draw what happened up to state.t on the map it happened on.
 local function render(passedFrom)
     local c = canvas()
@@ -683,9 +691,54 @@ local function dayName(key)
 end
 
 local function chooseDay(key)
+    if panel and panel.days then panel.days:Hide() end
     state.key, state.playing, state.dotMap = key, false, nil
     local first = firstLast()
     replay.Seek(first)
+end
+
+-- The list of days: newest first, a star on the days you keep, and how
+-- far you went.
+function replay.ToggleDays()
+    local days = panel and panel.days
+    if not days then return end
+    if days:IsShown() then days:Hide() return end
+    local list = replay.Days()
+    for i, key in ipairs(list) do
+        local row = days.rows[i]
+        if not row then
+            row = WalkMapProfile.CreateFrame("Button", nil, days)
+            row:SetSize(224, 20)
+            row:SetPoint("TOPLEFT", days, "TOPLEFT", 8, -6 - (i - 1) * 20)
+            row.label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            row.label:SetPoint("LEFT", row, "LEFT", 4, 0)
+            row.detail = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+            row.detail:SetPoint("RIGHT", row, "RIGHT", -4, 0)
+            row.glow = row:CreateTexture(nil, "BACKGROUND")
+            row.glow:SetAllPoints(row)
+            row.glow:SetColorTexture(1, 0.82, 0.25, 0.15)
+            row.glow:Hide()
+            row:SetScript("OnEnter", function(self) self.glow:Show() end)
+            row:SetScript("OnLeave", function(self) self.glow:Hide() end)
+            row:SetScript("OnClick", function(self)
+                days:Hide()
+                chooseDay(self.key)
+                updatePanel()
+            end)
+            days.rows[i] = row
+        end
+        local entry = replay.Day(key)
+        row.key = key
+        row.label:SetText((key == state.key and "|cffffd100" or "") .. dayName(key)
+            .. (entry and entry.keep and "  |cffffd100*|r" or "") .. (key == state.key and "|r" or ""))
+        local totals = replay.Totals(key)
+        row.detail:SetText(string.format("%d:%02d", math.floor(totals.played / 3600), math.floor(totals.played / 60) % 60)
+            .. "  " .. thousands(totals.xp) .. " XP")
+        row:Show()
+    end
+    for i = #list + 1, #days.rows do days.rows[i]:Hide() end
+    days:SetHeight(#list * 20 + 12)
+    days:Show()
 end
 
 local function stepDay(direction)
@@ -708,8 +761,36 @@ local function createPanel()
     frame:EnableMouse(true)
     if WalkMapUI and WalkMapUI.Menu then pcall(WalkMapUI.Menu, frame) end
 
-    frame.title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    frame.title:SetPoint("TOPLEFT", frame, "TOPLEFT", 12, -9)
+    -- The day: click it to pick another one from the list.
+    frame.dayButton = WalkMapProfile.CreateFrame("Button", nil, frame)
+    frame.dayButton:SetPoint("TOPLEFT", frame, "TOPLEFT", 8, -4)
+    frame.dayButton:SetSize(220, 20)
+    frame.title = frame.dayButton:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    frame.title:SetPoint("LEFT", frame.dayButton, "LEFT", 4, 0)
+    frame.dayButton:SetScript("OnClick", function() replay.ToggleDays() end)
+    frame.dayButton:SetScript("OnEnter", function(self)
+        frame.title:SetTextColor(1, 1, 1)
+        if GameTooltip then
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText(WalkMapL("Click to choose a day."))
+            GameTooltip:Show()
+        end
+    end)
+    frame.dayButton:SetScript("OnLeave", function()
+        frame.title:SetTextColor(1, 0.82, 0)
+        if GameTooltip then GameTooltip:Hide() end
+    end)
+
+    -- The list of saved days, above the panel.
+    local days = WalkMapProfile.CreateFrame("Frame", nil, frame)
+    days:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, 2)
+    days:SetWidth(240)
+    days:SetFrameLevel(frame:GetFrameLevel() + 5)
+    days:EnableMouse(true)
+    if WalkMapUI and WalkMapUI.Menu then pcall(WalkMapUI.Menu, days) end
+    days.rows = {}
+    days:Hide()
+    frame.days = days
     frame.summary = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     frame.summary:SetPoint("LEFT", frame.title, "RIGHT", 12, 0)
     frame.summary:SetPoint("RIGHT", frame, "RIGHT", -40, 0)
@@ -821,14 +902,6 @@ end
 local function played(seconds)
     seconds = math.floor(seconds or 0)
     return string.format("%d:%02d:%02d", math.floor(seconds / 3600), math.floor(seconds / 60) % 60, seconds % 60)
-end
-local function thousands(n)
-    local text = tostring(math.floor(n or 0))
-    while true do
-        local changed
-        text, changed = text:gsub("^(-?%d+)(%d%d%d)", "%1,%2")
-        if changed == 0 then return text end
-    end
 end
 local KINDS = {vendor = "Vendor", auction = "Auction house", mail = "Mail", trainer = "Trainer",
     flight = "Flight", loot = "Loot", quest = "Quest"}
