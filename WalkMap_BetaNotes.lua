@@ -12,10 +12,10 @@
 -- the page shows again to testers who already saw it for this version.
 WalkMapBetaNotes = {
     version = "1.14.29",
-    round = 4,
+    round = 5,
     items = {
         {"Replay your day",
-         "Zones > Replay your day plays your day back on the map with kills, deaths, money, XP and time played. Beta 4: it now uses the game's own sounds - footsteps, a gallop, splashes, wing beats and gryphon or wyvern calls on flights, and a sword for elites. Try the Sound button on the bar and tell us what you think."},
+         "Zones > Replay your day plays your day back on the map with kills, deaths, money, XP and time played, using the game's own sounds (try the Sound button). Beta 5: XP over a level up is counted right. Tell us if the XP gained looks wrong on a day you level."},
         {"Your own flight times",
          "Fly a few routes, also from Gadgetzan. The next time you open the flight master's map, the tooltip shows your own time. Guildmates and friends with this beta get your times for routes ForeverDB.net lacks."},
         {"Your own setup on each screen",
