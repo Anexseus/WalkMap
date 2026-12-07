@@ -12,10 +12,10 @@
 -- the page shows again to testers who already saw it for this version.
 WalkMapBetaNotes = {
     version = "1.14.29",
-    round = 5,
+    round = 6,
     items = {
         {"Replay your day",
-         "Zones > Replay your day plays your day back on the map with kills, deaths, money, XP and time played, using the game's own sounds (try the Sound button). Beta 5: XP over a level up is counted right. Tell us if the XP gained looks wrong on a day you level."},
+         "Zones > Replay your day plays your day back on the map with the game's own sounds. Beta 6: the bar counts only time played (a thin mark where you logged out), LB/RB jump 5 minutes back or forward, and the hooves stay calm at high speed. XP over a level up is counted right."},
         {"Your own flight times",
          "Fly a few routes, also from Gadgetzan. The next time you open the flight master's map, the tooltip shows your own time. Guildmates and friends with this beta get your times for routes ForeverDB.net lacks."},
         {"Your own setup on each screen",
