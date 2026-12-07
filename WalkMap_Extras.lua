@@ -21,7 +21,7 @@ local CHARACTER_ONLY = {
     lastNativeCombatAction = true, questFocusID = true, questSolo = true,
     questLogCollapsed = true, trackerHidden = true, trackerNearbySeen = true, mapReleased = true,
     lastInterface = true,
-    waypoint = true, walkmapNativeFirstButton = true,
+    waypoint = true, walkmapNativeFirstButton = true, replayDays = true,
 }
 local function deepCopy(value)
     if type(value) ~= "table" then return value end
@@ -64,6 +64,71 @@ if type(WalkMapCharacterSettings) ~= "table" then
     end
 end
 local settings = WalkMapCharacterSettings
+
+-- Window places per screen: the map's place and width, the tracker's layouts
+-- and the Settings window's place are kept for each screen size (and UI
+-- scale), so a PC, a handheld and a TV each keep their own setup when the
+-- saved files are shared between them. Loaded here, before WalkMap.lua places
+-- the map; saved again as you log out or reload.
+local SCREEN_FIELDS = {"mapX", "mapY", "mapWidth", "trackerLayouts"}
+local function screenKey()
+    local w, h
+    if GetPhysicalScreenSize then
+        local ok, pw, ph = pcall(GetPhysicalScreenSize)
+        if ok then w, h = pw, ph end
+    end
+    if not (w and h) and UIParent and UIParent.GetWidth then w, h = UIParent:GetWidth(), UIParent:GetHeight() end
+    if not (w and h) then return nil end
+    local scale = UIParent and UIParent.GetScale and UIParent:GetScale() or 1
+    return string.format("%dx%d@%d", math.floor(w + 0.5), math.floor(h + 0.5), math.floor((scale or 1) * 100 + 0.5))
+end
+local screenAtLoad = screenKey()
+local function screenStore(saved)
+    if type(saved.screenLayouts) ~= "table" then saved.screenLayouts = {} end
+    return saved.screenLayouts
+end
+do
+    local layouts, key = screenStore(settings), screenAtLoad
+    local mine = key and layouts[key]
+    if type(mine) == "table" then
+        for _, field in ipairs(SCREEN_FIELDS) do settings[field] = deepCopy(mine[field]) end
+    elseif key and next(layouts) ~= nil then
+        -- A screen this character has not used yet: the map starts centred
+        -- at its usual size and the tracker in its usual place.
+        for _, field in ipairs(SCREEN_FIELDS) do settings[field] = nil end
+    end
+    if type(WalkMapSettings) == "table" and key then
+        local account = screenStore(WalkMapSettings)
+        if type(account[key]) == "table" then
+            WalkMapSettings.settingsWindowPos = deepCopy(account[key].settingsWindowPos)
+        elseif next(account) ~= nil then
+            WalkMapSettings.settingsWindowPos = nil
+        end
+    end
+end
+-- Kept under the screen in use now (also when it changed while playing).
+local function saveScreen()
+    local key = screenKey() or screenAtLoad
+    if not key then return end
+    local entry = {}
+    for _, field in ipairs(SCREEN_FIELDS) do entry[field] = deepCopy(settings[field]) end
+    screenStore(settings)[key] = entry
+    if type(WalkMapSettings) == "table" then
+        screenStore(WalkMapSettings)[key] = {settingsWindowPos = deepCopy(WalkMapSettings.settingsWindowPos)}
+    end
+end
+if CreateFrame then
+    local saver = WalkMapProfile.CreateFrame("Frame")
+    pcall(saver.RegisterEvent, saver, "PLAYER_LOGOUT")
+    saver:SetScript("OnEvent", saveScreen)
+end
+WalkMapExtras.ScreenKey = screenKey
+WalkMapExtras.SaveScreen = saveScreen
+function WalkMapExtras.ScreenStatus()
+    local count = 0
+    for _ in pairs(type(settings.screenLayouts) == "table" and settings.screenLayouts or {}) do count = count + 1 end
+    return string.format("%s; %d screen(s) saved", tostring(screenKey() or "unknown"), count)
+end
 -- Defaults for a new character: what used to be "Use recommended settings"
 -- (the authors' own setup). Only where nothing is saved, so the old 0.x
 -- values copied above stay. Existing characters keep their settings.
@@ -1202,6 +1267,7 @@ function extras.DebugReport()
             and WalkMapNativeController.HintContext() or "none")
         .. "; news seen " .. tostring(type(WalkMapSettings) == "table" and WalkMapSettings.newsSeen or "never"))
     add("Corpse", WalkMapCorpse and WalkMapCorpse.Status and WalkMapCorpse.Status() or "unavailable")
+    add("Screen layout", WalkMapExtras.ScreenStatus and WalkMapExtras.ScreenStatus() or "unknown")
     add("Replay your day", WalkMapReplay and WalkMapReplay.Status and WalkMapReplay.Status() or "unavailable")
     add("Group announcements", WalkMapAnnounce and WalkMapAnnounce.Status and WalkMapAnnounce.Status() or "unavailable")
     add("Zone tracker", WalkMapTracker and WalkMapTracker.Status and WalkMapTracker.Status() or "unavailable")

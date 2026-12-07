@@ -474,4 +474,39 @@ return {
         Mock.ok(panel:IsShown(), "again when a beta brings something new (round 2)")
         Mock.eq(env.WalkMapSettings.betaSeen, "1.14.21#2", "seen for round 2")
     end},
+    {"Each screen keeps its own map and tracker place; a new screen starts from the defaults", function(Mock)
+        local function boot(w, h, account, character)
+            local env = Mock.new({playerMap = 1436})
+            env.GetPhysicalScreenSize = function() return w, h end
+            env.loadAddon(account, character)
+            env.fire("PLAYER_LOGIN")
+            env.fire("PLAYER_ENTERING_WORLD")
+            return env
+        end
+        -- First run after the update on the PC: its place is kept for its screen.
+        local account = {welcomeSeen = true, newsSeen = "1.14.26", settingsWindowPos = {x = 5, y = 6}}
+        local character = {mapX = 100, mapY = -50, mapWidth = 900, trackerLayouts = {mouse = {point = "TOPRIGHT", x = -10, y = -200}}}
+        local pc = boot(2560, 1440, account, character)
+        Mock.eq(pc.WalkMapCharacterSettings.mapX, 100, "the PC keeps its place")
+        pc.fire("PLAYER_LOGOUT")
+        local key = pc.WalkMapExtras.ScreenKey()
+        Mock.ok(key and key:find("^2560x1440@"), tostring(key))
+        Mock.eq(pc.WalkMapCharacterSettings.screenLayouts[key].mapX, 100, "saved for the PC's screen")
+        -- The handheld shares the files: it starts centred, then keeps its own.
+        local hand = boot(1920, 1080, pc.WalkMapSettings, pc.WalkMapCharacterSettings)
+        Mock.eq(hand.WalkMapCharacterSettings.mapX, nil, "not the PC's place")
+        local layouts = hand.WalkMapCharacterSettings.trackerLayouts or {}
+        Mock.ok(not (layouts.mouse and layouts.mouse.y == -200), "nor its tracker")
+        Mock.eq(hand.WalkMapSettings.settingsWindowPos, nil, "nor its Settings window place")
+        hand.WalkMapCharacterSettings.mapX, hand.WalkMapCharacterSettings.mapY = -300, 20
+        hand.fire("PLAYER_LOGOUT")
+        -- Back on the PC: its own place again.
+        local back = boot(2560, 1440, hand.WalkMapSettings, hand.WalkMapCharacterSettings)
+        Mock.eq(back.WalkMapCharacterSettings.mapX, 100, "the PC's place")
+        Mock.eq(back.WalkMapCharacterSettings.mapWidth, 900, "and width")
+        Mock.eq(back.WalkMapCharacterSettings.trackerLayouts.mouse.y, -200, "and tracker")
+        Mock.eq(back.WalkMapSettings.settingsWindowPos.x, 5, "and Settings window")
+        local again = boot(1920, 1080, back.WalkMapSettings, back.WalkMapCharacterSettings)
+        Mock.eq(again.WalkMapCharacterSettings.mapX, -300, "the handheld's place")
+    end},
 }
