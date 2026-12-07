@@ -226,4 +226,42 @@ return {
         Mock.eq(shown(), 3, "then the next ones, one by one")
         Mock.eq(sounds, 2, "the coin sound, not three times in a row")
     end},
+    {"The running list: time played, XP (across a level up), gold, and the final result", function(Mock)
+        local env = start(Mock)
+        local xp, max, lvl = 100, 1000, 20
+        env.UnitXP = function() return xp end
+        env.UnitXPMax = function() return max end
+        env.UnitLevel = function() return lvl end
+        env.fire("PLAYER_ENTERING_WORLD")
+        go(env, 1436, 0.40, 0.5, 3)
+        xp = 400 env.fire("PLAYER_XP_UPDATE")
+        go(env, 1436, 0.45, 0.5, 3)
+        xp, max, lvl = 200, 1200, 21 env.fire("PLAYER_XP_UPDATE")
+        env.fire("LOOT_OPENED")
+        env.__money = env.__money + 250 env.fire("PLAYER_MONEY")
+        env.fire("LOOT_CLOSED")
+        for _ = 1, 20 do go(env, 1436, 0.45 + _ * 0.005, 0.5, 3) end
+        local totals = env.WalkMapReplay.Totals("2026-12-07")
+        Mock.eq(totals.xp, 300 + 600 + 200, "300, then 600 to level up and 200 into level 21")
+        Mock.eq(totals.levels, 1, "one level up")
+        Mock.eq(totals.gained, 250, "money is not mixed with XP")
+        Mock.ok(totals.played >= 60 and totals.played <= 70, "time played: " .. totals.played)
+        local e = today(env).e
+        for _, entry in ipairs(e) do Mock.ok(entry[2] ~= "vendor", "no stray money") end
+        env.WalkMapReplay.Open()
+        local list = env.WalkMapReplay.List()
+        Mock.eq(list.heading:GetText(), "So far", "running")
+        env.tick(10, 100)
+        Mock.eq(list.heading:GetText(), "Final result", "at the end")
+        Mock.eq(list.rows[2][2]:GetText(), "1,100  (+1 levels)", "XP")
+        Mock.ok(list.rows[1][2]:GetText():find("^0:01:"), "time played " .. list.rows[1][2]:GetText())
+        local log = {}
+        for _, line in ipairs(list.log) do log[#log + 1] = line:GetText() end
+        log = table.concat(log, "|")
+        Mock.ok(log:find("Level up 21", 1, true) and log:find("Loot", 1, true), log)
+        -- XP does not float up as money.
+        for _, f in ipairs(env.WalkMapReplay.Floats()) do
+            Mock.ok(not (f:GetText() or ""):find("1100"), "no XP float")
+        end
+    end},
 }

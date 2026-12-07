@@ -15,7 +15,7 @@ local replay = WalkMapReplay
 
 local DAYS = 7            -- days kept, besides the ones you keep
 local MAX_POINTS = 20000  -- per day
-local MAX_EVENTS = 2000   -- per day
+local MAX_EVENTS = 5000   -- per day
 local EVERY = 3           -- seconds between position checks
 local MOVE = 40           -- smallest step noted (0.4 % of the map; map units are 0-10000)
 local GAP = 180           -- seconds without a point: the route breaks there
@@ -56,7 +56,9 @@ end
 -- A day: p = {t, map, x, y, t, map, x, y, ...} (flat, x/y 0-10000),
 -- e = {{t, kind, map, x, y, copper}, ...}, d = yards walked or ridden,
 -- m = {[point number] = "fly" or "ghost"} for points noted on a flight path
--- or as a ghost, keep = true when you keep it.
+-- or as a ghost, s = {{from, to}, ...} the times you were logged in,
+-- keep = true when you keep it. Events also hold "xp" (amount) and "level"
+-- (the new level).
 local function day(key)
     local list = days()
     if not list then return nil end
@@ -66,6 +68,7 @@ local function day(key)
         list[key] = entry
     end
     entry.p, entry.e, entry.d, entry.m = entry.p or {}, entry.e or {}, entry.d or 0, entry.m or {}
+    entry.s = entry.s or {}
     return entry
 end
 
@@ -213,16 +216,51 @@ local GRACE = {flight = 3}
 
 local watcher = WalkMapProfile.CreateFrame("Frame")
 local wait = 0
+-- Time played: stretches of the day you were logged in.
+function replay.Played()
+    if not on() then return end
+    local key, t = today()
+    local entry = day(key)
+    if not entry then return end
+    local s = entry.s
+    local stretch = s[#s]
+    if stretch and stretch[2] <= t and t - stretch[2] <= 3 * EVERY + 1 then stretch[2] = t
+    else s[#s + 1] = {t, t} end
+end
+
 watcher:SetScript("OnUpdate", function(_, elapsed)
     wait = wait - (elapsed or 0)
     if wait > 0 then return end
     wait = EVERY
+    replay.Played()
     replay.Note()
 end)
+
+-- XP: what you gained since the last update (across a level up too).
+local xp, xpMax, level
+local function readXP()
+    if not (UnitXP and UnitXPMax and UnitLevel) then return nil end
+    return UnitXP("player"), UnitXPMax("player"), UnitLevel("player")
+end
+function replay.XPChanged()
+    local current, max, lvl = readXP()
+    if type(current) ~= "number" or type(lvl) ~= "number" then return end
+    if xp and level then
+        local gained
+        if lvl > level then
+            gained = math.max(0, (xpMax or 0) - xp) + current
+            event("level", lvl)
+        else
+            gained = current - xp
+        end
+        if gained and gained > 0 then event("xp", gained) end
+    end
+    xp, xpMax, level = current, max, lvl
+end
 for _, event in ipairs({"PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_DEAD", "PLAYER_MONEY",
     "QUEST_TURNED_IN", "MERCHANT_SHOW", "MERCHANT_CLOSED", "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED",
     "MAIL_SHOW", "MAIL_CLOSED", "LOOT_OPENED", "LOOT_CLOSED", "QUEST_COMPLETE", "QUEST_FINISHED",
-    "TRAINER_SHOW", "TRAINER_CLOSED", "TAXIMAP_OPENED", "TAXIMAP_CLOSED", "PARTY_KILL"}) do
+    "TRAINER_SHOW", "TRAINER_CLOSED", "TAXIMAP_OPENED", "TAXIMAP_CLOSED", "PARTY_KILL", "PLAYER_XP_UPDATE"}) do
     pcall(watcher.RegisterEvent, watcher, event)
 end
 -- A monster you (or your pet) dealt the killing blow to. The game's own
@@ -240,8 +278,14 @@ watcher:SetScript("OnEvent", function(_, name, ...)
         if on() then killed(...) end
         return
     end
+    if name == "PLAYER_XP_UPDATE" then
+        if on() then replay.XPChanged() end
+        return
+    end
     if name == "PLAYER_LOGIN" or name == "PLAYER_ENTERING_WORLD" then
         if GetMoney then money = GetMoney() end
+        xp, xpMax, level = readXP()
+        replay.Played()
         if name == "PLAYER_LOGIN" then replay.Prune() end
         if on() then replay.Note() end
     elseif name == "PLAYER_DEAD" then
@@ -269,11 +313,35 @@ function replay.Summary(key)
     for _, e in ipairs(entry.e or {}) do
         if e[2] == "death" then summary.deaths = summary.deaths + 1
         elseif e[2] == "kill" then summary.kills = summary.kills + 1
-        elseif type(e[6]) == "number" then
+        elseif e[2] ~= "xp" and e[2] ~= "level" and type(e[6]) == "number" then
             if e[6] > 0 then summary.gained = summary.gained + e[6] else summary.spent = summary.spent - e[6] end
         end
     end
     return summary
+end
+
+-- Everything up to a time of the day (all of it without one): time played,
+-- XP, money in and out, kills, deaths, level ups.
+function replay.Totals(key, upTo)
+    local entry = replay.Day(key)
+    local totals = {played = 0, xp = 0, gained = 0, spent = 0, kills = 0, deaths = 0, levels = 0}
+    if not entry then return totals end
+    upTo = upTo or math.huge
+    for _, stretch in ipairs(entry.s or {}) do
+        totals.played = totals.played + math.max(0, math.min(stretch[2], upTo) - stretch[1])
+    end
+    for _, e in ipairs(entry.e or {}) do
+        if e[1] > upTo then break end
+        local kind, amount = e[2], e[6]
+        if kind == "xp" then totals.xp = totals.xp + (amount or 0)
+        elseif kind == "level" then totals.levels = totals.levels + 1
+        elseif kind == "kill" then totals.kills = totals.kills + 1
+        elseif kind == "death" then totals.deaths = totals.deaths + 1
+        elseif type(amount) == "number" then
+            if amount > 0 then totals.gained = totals.gained + amount else totals.spent = totals.spent - amount end
+        end
+    end
+    return totals
 end
 
 function replay.Status()
@@ -445,7 +513,8 @@ local function drawEvents(map, passedFrom)
                 local skull = skullAt(count)
                 place(skull, c, e[4], e[5])
                 skull:Show()
-            elseif passedFrom and e[1] > passedFrom and type(e[6]) == "number" and e[6] ~= 0 then
+            elseif passedFrom and e[1] > passedFrom and e[2] ~= "xp" and e[2] ~= "level"
+                and type(e[6]) == "number" and e[6] ~= 0 then
                 waiting[#waiting + 1] = {(e[6] > 0 and "|cff40ff40+" or "|cffff5050-") .. coins(e[6]) .. "|r",
                     e[4], e[5]}
                 -- Played back fast, only the newest few wait.
@@ -557,10 +626,12 @@ local function render(passedFrom)
     if updatePanel then updatePanel() end
 end
 
+local updateList
 function replay.Seek(t)
     state.t = t
     hideDrawing()
     render(nil)
+    if updateList then updateList(true) end
 end
 
 local function tick(_, elapsed)
@@ -587,6 +658,7 @@ local function tick(_, elapsed)
     if after >= final then after, state.playing = final, false end
     state.t = after
     render(before)
+    if not state.playing and updateList then updateList(true) end
 end
 
 local function makeButton(parent, width, text, onClick)
@@ -701,6 +773,37 @@ local function createPanel()
     frame.clock = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     frame.clock:SetPoint("LEFT", bar, "RIGHT", 8, 0)
 
+    -- The running list (top right): totals so far, then the final result.
+    local list = WalkMapProfile.CreateFrame("Frame", nil, frame)
+    list:SetSize(236, 262)
+    list:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -8, -8)
+    list:SetFrameLevel(frame:GetFrameLevel())
+    list:EnableMouse(true)
+    if WalkMapUI and WalkMapUI.Menu then pcall(WalkMapUI.Menu, list) end
+    list.heading = list:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    list.heading:SetPoint("TOPLEFT", list, "TOPLEFT", 12, -10)
+    list.rows = {}
+    for i = 1, 7 do
+        local label = list:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        label:SetPoint("TOPLEFT", list, "TOPLEFT", 12, -12 - i * 16)
+        label:SetJustifyH("LEFT")
+        local value = list:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        value:SetPoint("TOPRIGHT", list, "TOPRIGHT", -12, -12 - i * 16)
+        value:SetJustifyH("RIGHT")
+        list.rows[i] = {label, value}
+    end
+    list.recent = list:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    list.recent:SetPoint("TOPLEFT", list, "TOPLEFT", 12, -12 - 8 * 16 - 4)
+    list.log = {}
+    for i = 1, 6 do
+        local line = list:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        line:SetPoint("TOPLEFT", list, "TOPLEFT", 12, -12 - 9 * 16 - (i - 1) * 15 - 4)
+        line:SetPoint("RIGHT", list, "RIGHT", -10, 0)
+        line:SetJustifyH("LEFT")
+        list.log[i] = line
+    end
+    frame.list = list
+
     frame:SetScript("OnUpdate", tick)
     -- The map closed (or the panel did): back to where you are next time.
     frame:SetScript("OnHide", function()
@@ -715,15 +818,76 @@ local function createPanel()
     return frame
 end
 
+local function played(seconds)
+    seconds = math.floor(seconds or 0)
+    return string.format("%d:%02d:%02d", math.floor(seconds / 3600), math.floor(seconds / 60) % 60, seconds % 60)
+end
+local function thousands(n)
+    local text = tostring(math.floor(n or 0))
+    while true do
+        local changed
+        text, changed = text:gsub("^(-?%d+)(%d%d%d)", "%1,%2")
+        if changed == 0 then return text end
+    end
+end
+local KINDS = {vendor = "Vendor", auction = "Auction house", mail = "Mail", trainer = "Trainer",
+    flight = "Flight", loot = "Loot", quest = "Quest"}
+
+-- The running list: what happened up to the playback time.
+local listAt = -100
+updateList = function(force)
+    local list = panel and panel.list
+    if not (list and state.key) then return end
+    local at = clock()
+    if not force and at - listAt < 0.2 then return end
+    listAt = at
+    local _, final = firstLast()
+    local done = state.t >= final and not state.playing
+    local totals = replay.Totals(state.key, state.t)
+    list.heading:SetText(WalkMapL(done and "Final result" or "So far"))
+    local net = totals.gained - totals.spent
+    local rows = {
+        {"Time played", played(totals.played)},
+        {"XP gained", thousands(totals.xp) .. (totals.levels > 0 and ("  (+" .. totals.levels .. " " .. WalkMapL("levels") .. ")") or "")},
+        {"Gold gained", "|cff40ff40+" .. coins(totals.gained) .. "|r"},
+        {"Gold spent", "|cffff5050-" .. coins(totals.spent) .. "|r"},
+        {"Net", (net >= 0 and "|cff40ff40+" or "|cffff5050-") .. coins(net) .. "|r"},
+        {"Kills", tostring(totals.kills)},
+        {"Deaths", tostring(totals.deaths)},
+    }
+    for i, row in ipairs(rows) do
+        list.rows[i][1]:SetText(WalkMapL(row[1]))
+        list.rows[i][2]:SetText(row[2])
+    end
+    -- The latest money, level ups and deaths.
+    list.recent:SetText(WalkMapL("Latest"))
+    local latest = {}
+    for _, e in ipairs(eventsOf()) do
+        if e[1] > state.t then break end
+        local kind, amount, text = e[2], e[6], nil
+        if KINDS[kind] and type(amount) == "number" then
+            text = WalkMapL(KINDS[kind]) .. " " .. (amount >= 0 and "|cff40ff40+" or "|cffff5050-") .. coins(amount) .. "|r"
+        elseif kind == "level" then
+            text = "|cffffd100" .. WalkMapL("Level up") .. " " .. tostring(amount or "") .. "|r"
+        elseif kind == "death" then
+            text = "|cffff5050" .. WalkMapL("Died") .. "|r"
+        end
+        if text then
+            latest[#latest + 1] = "|cff9a9a9a" .. fmtTime(e[1]) .. "|r  " .. text
+            if #latest > #list.log then table.remove(latest, 1) end
+        end
+    end
+    for i, line in ipairs(list.log) do line:SetText(latest[i] or "") end
+end
+replay.UpdateList = updateList
+
 updatePanel = function()
     if not panel then return end
+    updateList()
     local entry = replay.Day(state.key)
     panel.title:SetText(WalkMapL("Your day") .. ": " .. dayName(state.key))
     local s = replay.Summary(state.key)
-    local text = string.format("%s %d yd   %s %d   %s %d", WalkMapL("Distance"), s.yards,
-        WalkMapL("Kills"), s.kills, WalkMapL("Deaths"), s.deaths)
-    text = text .. "   |cff40ff40+" .. coins(s.gained) .. "|r   |cffff5050-" .. coins(s.spent) .. "|r"
-    panel.summary:SetText(text)
+    panel.summary:SetText(string.format("%s %s yd", WalkMapL("Distance"), thousands(s.yards)))
     setLabel(panel.play, state.playing and "Pause" or "Play")
     panel.speed.label:SetText(SPEEDS[state.speed] .. "x")
     setLabel(panel.keep, entry and entry.keep and "Kept" or "Keep this day")
@@ -775,6 +939,7 @@ function replay.Drawn()
 end
 function replay.Floats() return floats end
 function replay.Waiting() return #waiting end
+function replay.List() return panel and panel.list end
 function replay.Lines() return lines end
 
 function replay.SettingChanged()
