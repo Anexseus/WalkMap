@@ -1473,7 +1473,22 @@ function replay.Step(direction)
     if not (panel and panel:IsShown() and state.key) then return false end
     local first, final = firstLast()
     local playing = state.playing
-    replay.Seek(math.max(first, math.min(final, state.t + direction * STEP)))
+    local target = state.t + direction * STEP
+    -- Logged out (or AFK) in between: nothing happened there, so a jump
+    -- into such a gap goes on to where you played again.
+    local p, inside, nearest = points(), false, nil
+    local from, to = math.min(state.t, target), math.max(state.t, target)
+    for i = 1, #p, 4 do
+        local t = p[i]
+        if t > from and t < to then inside = true break end
+        if direction > 0 and t >= to then nearest = nearest or t end
+        if direction < 0 and t <= from then nearest = t end
+    end
+    if not inside and nearest then
+        if direction > 0 and nearest > target then target = nearest end
+        if direction < 0 and nearest < target then target = nearest end
+    end
+    replay.Seek(math.max(first, math.min(final, target)))
     state.playing = playing and state.t < final
     updatePanel()
     return true

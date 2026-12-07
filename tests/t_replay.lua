@@ -523,4 +523,19 @@ return {
         env.WalkMapReplay.Close()
         Mock.eq(env.WalkMapReplay.Step(1), false, "nothing when the player is closed")
     end},
+    {"LB/RB skip the time you were logged out", function(Mock)
+        local env = start(Mock)
+        for i = 1, 5 do go(env, 1436, 0.10 + i * 0.01, 0.5, 60) end
+        local before = env.__clock.seconds
+        env.__clock.seconds = env.__clock.seconds + 3600 -- an hour logged out
+        for i = 1, 5 do go(env, 1436, 0.20 + i * 0.01, 0.5, 60) end
+        env.WalkMapReplay.Open()
+        local state = env.WalkMapReplay.State()
+        env.WalkMapReplay.Seek(before)
+        env.WalkMapReplay.Step(1)
+        Mock.ok(state.t >= before + 3600, "on to where you played again")
+        local back = state.t
+        env.WalkMapReplay.Step(-1)
+        Mock.ok(state.t <= before, "and back to before the gap")
+    end},
 }
