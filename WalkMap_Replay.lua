@@ -222,21 +222,22 @@ end)
 for _, event in ipairs({"PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_DEAD", "PLAYER_MONEY",
     "QUEST_TURNED_IN", "MERCHANT_SHOW", "MERCHANT_CLOSED", "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED",
     "MAIL_SHOW", "MAIL_CLOSED", "LOOT_OPENED", "LOOT_CLOSED", "QUEST_COMPLETE", "QUEST_FINISHED",
-    "TRAINER_SHOW", "TRAINER_CLOSED", "TAXIMAP_OPENED", "TAXIMAP_CLOSED", "COMBAT_LOG_EVENT_UNFILTERED"}) do
+    "TRAINER_SHOW", "TRAINER_CLOSED", "TAXIMAP_OPENED", "TAXIMAP_CLOSED", "PARTY_KILL"}) do
     pcall(watcher.RegisterEvent, watcher, event)
 end
--- A monster you (or your pet) dealt the killing blow to.
-local function killed()
-    if not (CombatLogGetCurrentEventInfo and UnitGUID) then return end
-    local _, sub, _, source, _, _, _, target = CombatLogGetCurrentEventInfo()
-    if sub ~= "PARTY_KILL" or type(target) ~= "string" then return end
+-- A monster you (or your pet) dealt the killing blow to. The game's own
+-- PARTY_KILL event: the combat log event is protected in this client.
+local function secret(value) return issecretvalue and issecretvalue(value) or false end
+local function killed(source, target)
+    if not UnitGUID or type(source) ~= "string" or type(target) ~= "string" then return end
+    if secret(source) or secret(target) then return end
     if source ~= UnitGUID("player") and source ~= UnitGUID("pet") then return end
     if target:find("^Creature") or target:find("^Vehicle") then event("kill") end
 end
 
-watcher:SetScript("OnEvent", function(_, name)
-    if name == "COMBAT_LOG_EVENT_UNFILTERED" then
-        if on() then killed() end
+watcher:SetScript("OnEvent", function(_, name, ...)
+    if name == "PARTY_KILL" then
+        if on() then killed(...) end
         return
     end
     if name == "PLAYER_LOGIN" or name == "PLAYER_ENTERING_WORLD" then
