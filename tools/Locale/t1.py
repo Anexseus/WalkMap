@@ -431,4 +431,11 @@ T = [
     ('Flight', 'Flug', 'Vol'),
     ('Loot', 'Beute', 'Butin'),
     ('Click to choose a day.', 'Klicken, um einen Tag zu wählen.', 'Cliquez pour choisir un jour.'),
+    ('On foot', 'Zu Fuß', 'À pied'),
+    ('Mounted', 'Beritten', 'Monté'),
+    ('Swimming', 'Schwimmend', 'À la nage'),
+    ('Flight path', 'Flugroute', 'Trajet aérien'),
+    ('Boat', 'Schiff', 'Bateau'),
+    ('Ghost', 'Geist', 'Fantôme'),
+    ('In combat', 'Im Kampf', 'En combat'),
 ]

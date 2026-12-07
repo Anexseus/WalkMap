@@ -55,8 +55,9 @@ end
 
 -- A day: p = {t, map, x, y, t, map, x, y, ...} (flat, x/y 0-10000),
 -- e = {{t, kind, map, x, y, copper}, ...}, d = yards walked or ridden,
--- m = {[point number] = "fly" or "ghost"} for points noted on a flight path
--- or as a ghost, s = {{from, to}, ...} the times you were logged in,
+-- m = {[point number] = how you travelled} for points not on foot,
+-- g = {t, copper, level, ...} what you had (money and level) as it changed,
+-- s = {{from, to}, ...} the times you were logged in,
 -- keep = true when you keep it. Events also hold "xp" (amount) and "level"
 -- (the new level).
 local function day(key)
@@ -69,6 +70,7 @@ local function day(key)
     end
     entry.p, entry.e, entry.d, entry.m = entry.p or {}, entry.e or {}, entry.d or 0, entry.m or {}
     entry.s = entry.s or {}
+    entry.g = entry.g or {}
     return entry
 end
 
@@ -147,11 +149,33 @@ local function yards(map, x1, y1, x2, y2)
 end
 
 -- On a flight path, a ghost, or neither.
-local function mode()
-    if UnitOnTaxi and UnitOnTaxi("player") then return "fly" end
-    if UnitIsGhost and UnitIsGhost("player") then return "ghost" end
+-- How you travelled: on a flight path, carried by a boat or zeppelin, as a
+-- ghost, in combat, swimming, mounted, or on foot (nil). Idea from
+-- Travelogue: something carries you when you move clearly faster than your
+-- own speed (GetUnitSpeed, hidden in combat).
+local function flag(fn, ...)
+    if not fn then return false end
+    local ok, value = pcall(fn, ...)
+    if not ok or (issecretvalue and issecretvalue(value)) then return false end
+    return value and true or false
+end
+local function mode(observed)
+    if flag(UnitOnTaxi, "player") then return "fly" end
+    if flag(UnitIsGhost, "player") then return "ghost" end
+    local combat = flag(UnitAffectingCombat, "player")
+    if observed and not combat and GetUnitSpeed then
+        local ok, own = pcall(GetUnitSpeed, "player")
+        if ok and type(own) == "number" and not (issecretvalue and issecretvalue(own))
+            and observed >= 5 and observed > own + 3 then
+            return "boat"
+        end
+    end
+    if combat then return "combat" end
+    if flag(IsSwimming) then return "swim" end
+    if flag(IsMounted) then return "mount" end
     return nil
 end
+replay.Mode = mode
 
 local last -- {key, t, map, x, y}
 function replay.Note()
@@ -161,18 +185,21 @@ function replay.Note()
     local key, t = today()
     local entry = day(key)
     if not entry then return false end
+    local observed, distance
     if last and last[1] == key and last[3] == map then
         local dx, dy = x - last[4], y - last[5]
         if dx * dx + dy * dy < MOVE * MOVE then return false end
-        local walked = not (UnitOnTaxi and UnitOnTaxi("player")) and t - last[2] <= GAP
-            and dx * dx + dy * dy <= JUMP * JUMP
-        local distance = walked and yards(map, last[4], last[5], x, y)
-        if distance and distance < 2000 then entry.d = entry.d + distance end
+        if t - last[2] <= GAP and dx * dx + dy * dy <= JUMP * JUMP then
+            distance = yards(map, last[4], last[5], x, y)
+            if distance and t > last[2] then observed = distance / (t - last[2]) end
+        end
     end
     if #entry.p >= MAX_POINTS * 4 then return false end
+    local how = mode(observed)
+    -- Distance walked or ridden: not on a flight path or a boat.
+    if distance and distance < 2000 and how ~= "fly" and how ~= "boat" then entry.d = entry.d + distance end
     local p = entry.p
     p[#p + 1], p[#p + 2], p[#p + 3], p[#p + 4] = t, map, x, y
-    local how = mode()
     if how then entry.m[#p / 4] = how end
     last = {key, t, map, x, y}
     return true
@@ -208,12 +235,28 @@ local function event(kind, copper)
     list[#list + 1] = {t, kind, map, x, y, copper}
 end
 
+-- What you have now (money and level), for the route's tooltip.
+local function snapshot()
+    if not on() then return end
+    local copper = GetMoney and GetMoney()
+    local lvl = UnitLevel and UnitLevel("player")
+    if type(copper) ~= "number" or type(lvl) ~= "number" then return end
+    local key, t = today()
+    local entry = day(key)
+    if not entry or #entry.g >= 9000 then return end
+    local g = entry.g
+    if g[#g - 1] == copper and g[#g] == lvl then return end
+    g[#g + 1], g[#g + 2], g[#g + 3] = t, copper, lvl
+end
+replay.Snapshot = snapshot
+
 local money
 local function moneyChanged()
     local current = GetMoney and GetMoney()
     if type(current) ~= "number" then return end
     local before = money
     money = current
+    snapshot()
     if not before or current == before then return end
     local kind = source()
     if kind then event(kind, current - before) end
@@ -263,6 +306,7 @@ function replay.XPChanged()
         if lvl > level then
             gained = math.max(0, (xpMax or 0) - xp) + current
             event("level", lvl)
+            snapshot()
         else
             gained = current - xp
         end
@@ -299,6 +343,7 @@ watcher:SetScript("OnEvent", function(_, name, ...)
         if GetMoney then money = GetMoney() end
         xp, xpMax, level = readXP()
         replay.Played()
+        snapshot()
         if name == "PLAYER_LOGIN" then replay.Prune() end
         if on() then replay.Note() end
     elseif name == "PLAYER_DEAD" then
@@ -371,6 +416,7 @@ end
 -- ------------------------------------------------------------ playback
 
 local panel, lines, skulls, floats, dot, kills = nil, {}, {}, {}, nil, {}
+local arrows, arrowCount = {}, 0
 -- Money waits its turn: one rises at a time, a little after the last one.
 local waiting, nextFloat, lastSound = {}, 0, -100
 local FLOAT_GAP, SOUND_GAP, MAX_WAITING = 0.7, 1.5, 8
@@ -414,15 +460,20 @@ local function hideDrawing()
     for _, line in ipairs(lines) do line:Hide() end
     for _, skull in ipairs(skulls) do skull:Hide() end
     for _, mark in ipairs(kills) do mark:Hide() end
+    for _, arrow in ipairs(arrows) do for _, part in ipairs(arrow) do part:Hide() end end
+    arrowCount = 0
     for _, float in ipairs(floats) do float:Hide() float.left = nil end
     waiting, nextFloat = {}, 0
     if dot then dot:Hide() end
     state.drawnMap, state.drawn, state.shown = nil, 0, 0
 end
 
--- Walking and riding: gold. On a flight path: sky blue. As a ghost: pale.
-local STYLES = {walk = {1, 0.82, 0.25, 0.85, 3}, fly = {0.35, 0.75, 1, 0.9, 2},
-    ghost = {0.85, 0.9, 1, 0.55, 2}}
+-- On foot gold, mounted orange, swimming teal, on a flight path sky blue,
+-- on a boat violet-blue, as a ghost pale, in combat red.
+local STYLES = {walk = {1, 0.82, 0.25, 0.85, 3}, mount = {1, 0.5, 0.15, 0.9, 3},
+    swim = {0.25, 0.85, 0.85, 0.9, 3}, fly = {0.35, 0.75, 1, 0.9, 2}, boat = {0.55, 0.45, 1, 0.9, 2},
+    ghost = {0.85, 0.9, 1, 0.55, 2}, combat = {0.95, 0.2, 0.2, 0.9, 3}}
+replay.STYLE_ORDER = {"walk", "mount", "swim", "fly", "boat", "ghost", "combat"}
 replay.STYLES = STYLES
 local function lineAt(index, how)
     local c = canvas()
@@ -444,6 +495,51 @@ local function place(region, c, x, y)
     region:ClearAllPoints()
     region:SetPoint("CENTER", c, "TOPLEFT", x / 10000 * c:GetWidth(), -y / 10000 * c:GetHeight())
 end
+
+-- An arrow from where a run ended towards where it took up again (a
+-- hearthstone, portal or loading screen on the same map): the shaft and the
+-- two sides of the head, as in Deedlog (MIT, PBast6).
+local function arrowAt(index)
+    local arrow = arrows[index]
+    if arrow then return arrow end
+    arrow = {}
+    local c = canvas()
+    for part = 1, 3 do
+        local line = c.CreateLine and c:CreateLine(nil, "OVERLAY") or c:CreateTexture(nil, "OVERLAY")
+        if line.SetThickness then line:SetThickness(2) end
+        line:SetColorTexture(1, 1, 1, 0.85)
+        arrow[part] = line
+    end
+    arrows[index] = arrow
+    return arrow
+end
+local function join(line, c, x1, y1, x2, y2)
+    if not line.SetStartPoint then return end
+    line:SetStartPoint("TOPLEFT", c, x1, -y1)
+    line:SetEndPoint("TOPLEFT", c, x2, -y2)
+    line:Show()
+end
+local function drawArrow(c, x1, y1, x2, y2)
+    local w, h = c:GetWidth(), c:GetHeight()
+    local ax, ay, bx, by = x1 / 10000 * w, y1 / 10000 * h, x2 / 10000 * w, y2 / 10000 * h
+    local dx, dy = bx - ax, by - ay
+    local length = math.sqrt(dx * dx + dy * dy)
+    if length < 4 then return end
+    local size = math.min(36, length)
+    local ux, uy = dx / length, dy / length
+    local tipX, tipY = ax + ux * size, ay + uy * size
+    arrowCount = arrowCount + 1
+    local arrow = arrowAt(arrowCount)
+    join(arrow[1], c, ax, ay, tipX, tipY)
+    -- The head: two short lines back from the tip, 30 degrees off the shaft.
+    for side = 2, 3 do
+        local turn = side == 2 and 0.52 or -0.52
+        local cx, cy = math.cos(turn), math.sin(turn)
+        local hx, hy = -(ux * cx - uy * cy), -(ux * cy + uy * cx)
+        join(arrow[side], c, tipX, tipY, tipX + hx * 9, tipY + hy * 9)
+    end
+end
+function replay.Arrows() return arrowCount end
 
 -- The route on the shown map up to the playback time, drawn as it goes.
 local function drawRoute(map)
@@ -473,11 +569,16 @@ local function drawRoute(map)
                 place(line, c, p[j - 1], p[j])
             end
             line:Show()
+        elseif i >= 4 and p[i - 2] == map and p[j - 2] == map
+            and (p[j - 1] - p[i - 1]) ^ 2 + (p[j] - p[i]) ^ 2 > JUMP * JUMP then
+            -- Carried off on this map: an arrow shows where the route goes on.
+            drawArrow(c, p[i - 1], p[i], p[j - 1], p[j])
         end
         i = j
     end
     state.drawn, state.shown = i, used
 end
+
 
 local function skullAt(index)
     local skull = skulls[index]
@@ -648,8 +749,118 @@ local function render(passedFrom)
     if updatePanel then updatePanel() end
 end
 
+local KINDS_MONEY = {vendor = true, auction = true, mail = true, trainer = true, flight = true, loot = true, quest = true}
+-- ---------- Big moments: the dot stops while they swell (idea from Deedlog)
+local BIG_MONEY = 50000 -- 5 gold
+local HOLD = 1.6
+local banner
+local function isBig(e)
+    if e[2] == "level" or e[2] == "death" then return true end
+    return KINDS_MONEY and KINDS_MONEY[e[2]] and type(e[6]) == "number" and math.abs(e[6]) >= BIG_MONEY or false
+end
+local function bannerText(e)
+    if e[2] == "level" then return "|cffffd100" .. WalkMapL("Level up") .. " " .. tostring(e[6]) .. "!|r" end
+    if e[2] == "death" then return "|cffff5050" .. WalkMapL("Died") .. "|r" end
+    return (e[6] > 0 and "|cff40ff40+" or "|cffff5050-") .. coins(e[6]) .. "|r"
+end
+local function showBanner(e)
+    local c = canvas()
+    if not banner then
+        banner = WalkMapProfile.CreateFrame("Frame", nil, top())
+        banner:SetSize(10, 10)
+        banner:SetFrameLevel(top():GetFrameLevel() + 5)
+        banner.text = banner:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
+        banner.text:SetPoint("BOTTOM", banner, "CENTER", 0, 10)
+        if banner.text.SetShadowOffset then banner.text:SetShadowOffset(2, -2) end
+    end
+    banner.text:SetText(bannerText(e))
+    banner:ClearAllPoints()
+    banner:SetPoint("CENTER", c, "TOPLEFT", e[4] / 10000 * c:GetWidth(), -e[5] / 10000 * c:GetHeight())
+    banner.left = HOLD
+    banner:SetAlpha(0)
+    banner:Show()
+end
+-- Swell in, stay, fade out.
+local function swell(elapsed)
+    if not (banner and banner.left) then return false end
+    banner.left = banner.left - elapsed
+    if banner.left <= 0 then banner.left = nil banner:Hide() return false end
+    local passed = HOLD - banner.left
+    local grow = math.min(1, passed / 0.25)
+    banner:SetScale(0.6 + 0.6 * grow - 0.2 * math.max(0, math.min(1, (passed - 0.25) / 0.2)))
+    banner:SetAlpha(math.min(grow, banner.left / 0.4, 1))
+    return true
+end
+replay.Banner = function() return banner end
+
 local updateList
+-- Hovering the route: when you were there, how you travelled, your level
+-- and your money then (idea from Travelogue).
+local MODE_NAMES = {walk = "On foot", mount = "Mounted", swim = "Swimming", fly = "Flight path",
+    boat = "Boat", ghost = "Ghost", combat = "In combat"}
+replay.MODE_NAMES = MODE_NAMES
+local hoverWait, hovering = 0, false
+local function hideHover()
+    if hovering and GameTooltip and GameTooltip:GetOwner() == top() then GameTooltip:Hide() end
+    hovering = false
+end
+function replay.HoverAt(cx, cy)
+    local c = canvas()
+    local shown = WalkMapCore.CurrentMap and WalkMapCore.CurrentMap()
+    if not (c and shown and state.key) then return nil end
+    local w, h = c:GetWidth(), c:GetHeight()
+    local p = points()
+    local best, bestD = nil, 12 * 12
+    for i = 1, #p, 4 do
+        if p[i] > state.t then break end
+        if p[i + 1] == shown then
+            local dx, dy = p[i + 2] / 10000 * w - cx, p[i + 3] / 10000 * h - cy
+            local d = dx * dx + dy * dy
+            if d <= bestD then best, bestD = i, d end
+        end
+    end
+    if not best then return nil end
+    local entry = replay.Day(state.key)
+    local how = entry and entry.m and entry.m[(best + 3) / 4] or "walk"
+    local copper, lvl
+    local g = entry and entry.g or {}
+    for k = 1, #g, 3 do
+        if g[k] > p[best] then break end
+        copper, lvl = g[k + 1], g[k + 2]
+    end
+    return {t = p[best], mode = how, money = copper, level = lvl}
+end
+replay.HideHover = function() hideHover() end
+function replay.Hover(elapsed)
+    hoverWait = hoverWait - elapsed
+    if hoverWait > 0 then return end
+    hoverWait = 0.1
+    local c = canvas()
+    if not (c and GameTooltip and GetCursorPosition and c.IsMouseOver and c:IsMouseOver()) then
+        hideHover()
+        return
+    end
+    local x, y = GetCursorPosition()
+    local scale = c:GetEffectiveScale() or 1
+    local left, topY = c:GetLeft(), c:GetTop()
+    if not (x and y and left and topY) then hideHover() return end
+    local info = replay.HoverAt(x / scale - left, topY - y / scale)
+    if not info then hideHover() return end
+    -- Leave the map markers' own tooltips alone.
+    local owner = GameTooltip:IsShown() and GameTooltip:GetOwner()
+    if owner and owner ~= top() then return end
+    GameTooltip:SetOwner(top(), "ANCHOR_CURSOR")
+    GameTooltip:SetText(fmtTime(info.t))
+    local style = STYLES[info.mode] or STYLES.walk
+    GameTooltip:AddLine(WalkMapL(MODE_NAMES[info.mode] or "On foot"), style[1], style[2], style[3])
+    if info.level then GameTooltip:AddLine(WalkMapL("Level") .. " " .. info.level, 1, 1, 1) end
+    if info.money then GameTooltip:AddLine(coins(info.money), 1, 1, 1) end
+    GameTooltip:Show()
+    hovering = true
+end
+
 function replay.Seek(t)
+    if banner then banner.left = nil banner:Hide() end
     state.t = t
     hideDrawing()
     render(nil)
@@ -659,13 +870,15 @@ end
 local function tick(_, elapsed)
     if not (panel and panel:IsShown()) then return end
     moveFloats(elapsed or 0)
+    replay.Hover(elapsed or 0)
+    local holding = swell(elapsed or 0)
     local shown = WalkMapCore.CurrentMap and WalkMapCore.CurrentMap()
     local c = canvas()
     if shown ~= state.drawnMap or (c and c:GetWidth() ~= state.width) then
         hideDrawing()
         render(nil)
     end
-    if not state.playing then return end
+    if not state.playing or holding then return end
     local before = state.t
     local _, final = firstLast()
     local after = before + (elapsed or 0) * SPEEDS[state.speed]
@@ -678,6 +891,15 @@ local function tick(_, elapsed)
         end
     end
     if after >= final then after, state.playing = final, false end
+    -- A big moment on the way: stop there while it swells.
+    for _, e in ipairs(eventsOf()) do
+        if e[1] > after then break end
+        if e[1] > before and isBig(e) then
+            after = e[1]
+            if state.playing then showBanner(e) end
+            break
+        end
+    end
     state.t = after
     render(before)
     if not state.playing and updateList then updateList(true) end
@@ -922,6 +1144,9 @@ local function createPanel()
     frame:SetScript("OnHide", function(self)
         state.playing = false
         hideDrawing()
+        local big = replay.Banner and replay.Banner()
+        if big then big.left = nil big:Hide() end
+        if replay.HideHover then replay.HideHover() end
         if state.key then
             state.key, state.dotMap = nil, nil
             if WalkMapMaps and WalkMapMaps.Choose then WalkMapMaps.Choose(nil) end
@@ -995,7 +1220,15 @@ updatePanel = function()
     local entry = replay.Day(state.key)
     panel.title:SetText(WalkMapL("Your day") .. ": " .. dayName(state.key))
     local s = replay.Summary(state.key)
-    panel.summary:SetText(string.format("%s %s yd", WalkMapL("Distance"), thousands(s.yards)))
+    -- Distance, and what the route's colours mean.
+    local legend = {}
+    for _, name in ipairs(replay.STYLE_ORDER) do
+        local style = STYLES[name]
+        legend[#legend + 1] = string.format("|cff%02x%02x%02x%s|r", math.floor(style[1] * 255), math.floor(style[2] * 255), math.floor(style[3] * 255),
+            WalkMapL(replay.MODE_NAMES and replay.MODE_NAMES[name] or name))
+    end
+    panel.summary:SetText(string.format("%s %s yd     ", WalkMapL("Distance"), thousands(s.yards))
+        .. table.concat(legend, "  "))
     setLabel(panel.play, state.playing and "Pause" or "Play")
     panel.speed.label:SetText(SPEEDS[state.speed] .. "x")
     setLabel(panel.keep, entry and entry.keep and "Kept" or "Keep this day")

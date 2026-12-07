@@ -7,7 +7,11 @@ New
   the monsters you kill, where you die, the money you get or spend
   (vendors, auction house, mail, trainers, flights, loot, quests), your XP
   and time played, and plays it back on the map. The route is drawn as
-  you went (flights and ghost runs in their own colour), the map follows
+  you went, coloured by how you travelled (on foot, mounted, swimming,
+  flight path, boat, ghost, in combat), with an arrow where a hearthstone
+  or portal carried you off. The dot stops for a moment at a level up, a
+  death or a big sum, and hovering the route shows the time, how you
+  travelled, your level and your money then. The map follows
   you into the next zone, a red dot marks each kill, a skull each death,
   and the money floats up where it happened with the coin sound. A list
   next to the map counts time played, XP, gold, kills and deaths as it

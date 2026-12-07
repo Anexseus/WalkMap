@@ -310,4 +310,79 @@ return {
         Mock.ok(not panel:IsShown(), "closed with the map")
         Mock.eq(env.WalkMapMaps.Selected(), nil, "map back on your zone")
     end},
+    {"Mounted, swimming, in combat and on a boat get their own line; an arrow where you were carried off", function(Mock)
+        local env = start(Mock)
+        env.CreateVector2D = function(x, y) return {x = x, y = y} end
+        -- 1000 yards across the map.
+        env.C_Map.GetWorldPosFromMapPos = function(_, v)
+            return 0, {GetXY = function() return v.x * 1000, v.y * 1000 end}
+        end
+        local speed = 7
+        env.GetUnitSpeed = function() return speed end
+        go(env, 1436, 0.40, 0.5, 10)
+        env.IsMounted = function() return true end
+        go(env, 1436, 0.45, 0.5, 10)
+        env.IsMounted = function() return false end
+        env.IsSwimming = function() return true end
+        go(env, 1436, 0.46, 0.5, 10)
+        env.IsSwimming = function() return false end
+        env.UnitAffectingCombat = function() return true end
+        go(env, 1436, 0.47, 0.5, 10)
+        env.UnitAffectingCombat = function() return false end
+        -- Standing still on a boat: 100 yards in 10 s, own speed 0.
+        speed = 0
+        go(env, 1436, 0.57, 0.5, 10)
+        speed = 7
+        go(env, 1436, 0.58, 0.5, 10)
+        -- Hearthstone across the map.
+        go(env, 1436, 0.10, 0.1, 10)
+        go(env, 1436, 0.11, 0.1, 10)
+        local m, n = today(env).m, #today(env).p / 4
+        Mock.eq(m[n - 6], "mount", "mounted")
+        Mock.eq(m[n - 5], "swim", "swimming")
+        Mock.eq(m[n - 4], "combat", "in combat")
+        Mock.eq(m[n - 3], "boat", "carried by a boat")
+        Mock.eq(m[n - 2], nil, "on foot again")
+        env.WalkMapReplay.Open()
+        env.WalkMapReplay.Seek(env.__clock.seconds)
+        Mock.eq(env.WalkMapReplay.Arrows(), 1, "one arrow for the hearthstone")
+        local seen = {}
+        for _, line in ipairs(env.WalkMapReplay.Lines()) do
+            if line:IsShown() then
+                for name, style in pairs(env.WalkMapReplay.STYLES) do if line.walkmapStyle == style then seen[name] = true end end
+            end
+        end
+        Mock.ok(seen.walk and seen.mount and seen.swim and seen.combat and seen.boat, "five kinds of line")
+    end},
+    {"The dot stops while a level up swells; hovering the route tells time, travel, level and money", function(Mock)
+        local env = start(Mock)
+        local xp, lvl = 100, 20
+        env.UnitXP = function() return xp end
+        env.UnitXPMax = function() return 1000 end
+        env.UnitLevel = function() return lvl end
+        env.fire("PLAYER_ENTERING_WORLD")
+        go(env, 1436, 0.40, 0.5, 30)
+        go(env, 1436, 0.45, 0.5, 30)
+        xp, lvl = 50, 21 env.fire("PLAYER_XP_UPDATE")
+        env.__money = env.__money + 999 env.fire("PLAYER_MONEY")
+        go(env, 1436, 0.50, 0.5, 30)
+        go(env, 1436, 0.55, 0.5, 30)
+        env.WalkMapReplay.Open()
+        local levelAt
+        for _, e in ipairs(today(env).e) do if e[2] == "level" then levelAt = e[1] end end
+        env.tick(2, 20)
+        Mock.eq(env.WalkMapReplay.State().t, levelAt, "stopped at the level up")
+        local banner = env.WalkMapReplay.Banner()
+        Mock.ok(banner and banner:IsShown() and banner.text:GetText():find("Level up 21", 1, true), "it swells")
+        env.tick(2, 20)
+        Mock.ok(env.WalkMapReplay.State().t > levelAt, "and walks on")
+        env.WalkMapReplay.Seek(env.__clock.seconds)
+        local c = env.WalkMapCore.canvas
+        local info = env.WalkMapReplay.HoverAt(0.50 * c:GetWidth(), 0.5 * c:GetHeight())
+        Mock.ok(info, "a point under the mouse")
+        Mock.eq(info.level, 21, "level then")
+        Mock.eq(info.money, 10999, "money then")
+        Mock.eq(info.mode, "walk", "on foot")
+        Mock.eq(env.WalkMapReplay.HoverAt(5, 5), nil, "nothing far from the route")
+    end},
 }
