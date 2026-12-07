@@ -299,4 +299,15 @@ return {
         for _ = 1, 40 do env.tick(0.1, 1) maps[env.WalkMapCore.CurrentMap()] = true end
         Mock.ok(not maps[1415], "never the continent")
     end},
+    {"Closing the map closes the player; it stays closed when the map opens again", function(Mock)
+        local env = start(Mock)
+        go(env, 1436, 0.40, 0.5, 30)
+        env.WalkMapReplay.Open()
+        Mock.ok(env.WalkMapReplay.IsOpen(), "open")
+        local panel = env.WalkMapReplay.List():GetParent()
+        -- What the game does when the parent (the map window) hides.
+        panel:GetScript("OnHide")(panel)
+        Mock.ok(not panel:IsShown(), "closed with the map")
+        Mock.eq(env.WalkMapMaps.Selected(), nil, "map back on your zone")
+    end},
 }

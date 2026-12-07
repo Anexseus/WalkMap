@@ -919,13 +919,16 @@ local function createPanel()
 
     frame:SetScript("OnUpdate", tick)
     -- The map closed (or the panel did): back to where you are next time.
-    frame:SetScript("OnHide", function()
+    frame:SetScript("OnHide", function(self)
         state.playing = false
         hideDrawing()
         if state.key then
             state.key, state.dotMap = nil, nil
             if WalkMapMaps and WalkMapMaps.Choose then WalkMapMaps.Choose(nil) end
         end
+        -- The map closed: the player stays closed when the map opens again
+        -- (it is already out of sight, so this hides nothing on screen).
+        if self:IsShown() then self:Hide() end
     end)
     frame:Hide()
     return frame
