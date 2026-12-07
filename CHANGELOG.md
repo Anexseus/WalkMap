@@ -16,7 +16,7 @@ New
   and the money floats up where it happened with the coin sound. You hear
   it too: the game's own footsteps, hooves, splashes, waves and ghost
   sound, wind with wing beats and gryphon or wyvern calls on flights, a
-  thud for each kill, a toll when you die and the game's fanfares at a
+  sword's swing for each elite you kill, a toll when you die and the game's fanfares at a
   level up or a quest (Sound button on
   the player, or Settings > Map > Sounds in Replay your day). A list
   next to the map counts time played, XP, gold, kills and deaths as it

@@ -105,14 +105,6 @@ def ghost():
     return fade(norm((tone + airy) * shape, 0.4), 0.2)
 
 
-def kill():
-    n = int(0.25 * RATE)
-    k = t(0.25)
-    body = np.sin(2 * np.pi * (70 + 90 * np.exp(-k * 30)) * k) * env(n, 0.001, 0.06)
-    hit = lowpass(rng.standard_normal(n), 1500) * env(n, 0.001, 0.015) * 0.6
-    return fade(norm(body + hit, 0.75), 0.005)
-
-
 def death():
     k = t(2.2)
     n = len(k)
@@ -127,7 +119,6 @@ SOUNDS = {
     "Wind": wind,
     "Waves": waves,
     "Ghost": ghost,
-    "Kill": kill,
     "Death": death,
 }
 

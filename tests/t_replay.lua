@@ -385,7 +385,7 @@ return {
         Mock.eq(info.mode, "walk", "on foot")
         Mock.eq(env.WalkMapReplay.HoverAt(5, 5), nil, "nothing far from the route")
     end},
-    {"Sounds: the game's steps on foot, a gallop of hooves when mounted, a thud per kill, the fanfare at a level up; the Sound button mutes", function(Mock)
+    {"Sounds: the game's steps on foot, a gallop of hooves when mounted, a sword for an elite (not for others), the fanfare at a level up; the Sound button mutes", function(Mock)
         local env = start(Mock)
         local files, kits = {}, {}
         env.PlaySoundFile = function(path) files[#files + 1] = path return true, #files end
@@ -397,7 +397,16 @@ return {
         env.UnitLevel = function() return lvl end
         env.fire("PLAYER_ENTERING_WORLD")
         for i = 1, 10 do go(env, 1436, 0.30 + i * 0.01, 0.5, 3) end
+        -- Four ordinary kills and an elite (the target).
+        env.UnitGUID = function(unit)
+            if unit == "player" then return "Player-1-AAA" end
+            if unit == "target" then return "Creature-0-1-2-3-299-0005" end
+        end
+        env.UnitClassification = function(unit) return unit == "target" and "elite" or "normal" end
         for i = 1, 5 do env.fire("PARTY_KILL", "Player-1-AAA", "Creature-0-1-2-3-299-000" .. i) end
+        local elites = 0
+        for _, e in ipairs(today(env).e) do if e[2] == "kill" and e[7] == "elite" then elites = elites + 1 end end
+        Mock.eq(elites, 1, "the elite is noted as one")
         for i = 1, 10 do go(env, 1436, 0.40 + i * 0.01, 0.5, 3) end
         xp, lvl = 50, 21 env.fire("PLAYER_XP_UPDATE")
         for i = 1, 4 do go(env, 1436, 0.50 + i * 0.01, 0.5, 3) end
@@ -414,10 +423,9 @@ return {
         env.WalkMapReplay.Open()
         env.WalkMapReplay.State().speed = 1 -- 30x
         env.tick(3, 30)
-        local kills = 0
-        for _, f in ipairs(files) do if tostring(f):match("Kill%.ogg$") then kills = kills + 1 end end
         Mock.ok(count(G.Step) >= 2, "the game's footsteps on foot")
-        Mock.ok(kills >= 1 and kills < 5, "a thud, not five at once")
+        Mock.eq(count(G.Swing), 1, "one sword swing: for the elite only")
+        Mock.eq(count(G.Strike), 1, "and its strike")
         env.tick(6, 60)
         Mock.ok(count(G.Hoof) >= 3, "hooves in a gallop when mounted")
         local level = false

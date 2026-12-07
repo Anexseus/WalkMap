@@ -217,7 +217,7 @@ local function source()
 end
 replay.Source = source
 
-local function event(kind, copper)
+local function event(kind, copper, extra)
     if not on() then return end
     local map, x, y = position()
     local key, t = today()
@@ -232,7 +232,7 @@ local function event(kind, copper)
         previous[6] = previous[6] + copper
         return
     end
-    list[#list + 1] = {t, kind, map, x, y, copper}
+    list[#list + 1] = {t, kind, map, x, y, copper, extra}
 end
 
 -- What you have now (money and level), for the route's tooltip.
@@ -323,11 +323,26 @@ end
 -- A monster you (or your pet) dealt the killing blow to. The game's own
 -- PARTY_KILL event: the combat log event is protected in this client.
 local function secret(value) return issecretvalue and issecretvalue(value) or false end
+-- An elite (rare elite, boss) you can still see: your target, focus, mouseover
+-- or your pet's target. "elite", or nil.
+local ELITE = {elite = true, rareelite = true, worldboss = true}
+local function eliteOf(guid)
+    if not (UnitGUID and UnitClassification) then return nil end
+    for _, unit in ipairs({"target", "focus", "mouseover", "pettarget"}) do
+        local ok, same = pcall(function() return UnitGUID(unit) == guid end)
+        if ok and same then
+            local done, class = pcall(UnitClassification, unit)
+            if done and not secret(class) and ELITE[class] then return "elite" end
+            return nil
+        end
+    end
+    return nil
+end
 local function killed(source, target)
     if not UnitGUID or type(source) ~= "string" or type(target) ~= "string" then return end
     if secret(source) or secret(target) then return end
     if source ~= UnitGUID("player") and source ~= UnitGUID("pet") then return end
-    if target:find("^Creature") or target:find("^Vehicle") then event("kill") end
+    if target:find("^Creature") or target:find("^Vehicle") then event("kill", nil, eliteOf(target)) end
 end
 
 watcher:SetScript("OnEvent", function(_, name, ...)
@@ -618,7 +633,7 @@ local function drawEvents(map, passedFrom)
     local count, killCount = 0, 0
     for _, e in ipairs(eventsOf()) do
         if e[1] <= state.t and e[3] == map then
-            if passedFrom and e[1] > passedFrom and momentSound then momentSound(e[2]) end
+            if passedFrom and e[1] > passedFrom and momentSound then momentSound(e) end
             if e[2] == "kill" then
                 killCount = killCount + 1
                 local mark = killAt(killCount)
@@ -643,12 +658,12 @@ local function drawEvents(map, passedFrom)
 end
 
 -- ---------- Sounds. Footsteps, hooves, splashes, the ghost's sound, waves,
--- wing beats and gryphon/wyvern calls are the game's own files, played by
--- file id (nothing of Blizzard's is shipped). Wind, the kill thud and the
+-- wing beats, gryphon/wyvern calls and an elite's sword are the game's own
+-- files, played by file id (nothing of Blizzard's is shipped). Wind and the
 -- death toll are WalkMap's own (Media\Sound, made by
--- tools/Sound/make_sounds.py), and stand in when a game file is missing.
--- Coins, level up and quest complete are the game's sound kits. All on the
--- game's sound effects volume.
+-- tools/Sound/make_sounds.py); splash, ghost and waves stand in when the
+-- game's file is missing. Coins, level up and quest complete are the
+-- game's sound kits. All on the game's sound effects volume.
 local SOUND_DIR = "Interface\\AddOns\\WalkMap\\Media\\Sound\\"
 local GAME_SOUNDS = {
     Coin = function() return SOUNDKIT and SOUNDKIT.LOOT_WINDOW_COIN_SOUND or 120 end,
@@ -661,7 +676,9 @@ local GAME_FILES = {
     Splash = {540252, 540251, 540254, 540250, own = "Splash"}, -- FootstepsMediumWater
     Ghost = {538967, own = "Ghost"},                      -- GhostState
     Waves = {839242, own = "Waves"},                      -- fx_OceanWave_01
-    Flap = {547602, 547598, 547603},                      -- HugeWingFlap 1-3
+    Flap = {547602, 547598, 547603},
+    Swing = {567940},                                     -- mWooshLargeCrit
+    Strike = {567894},                                    -- m2hSwordHitFleshCrit                      -- HugeWingFlap 1-3
     Gryphon = {551343, 551350},                           -- GryphonStand2, GryphonPreAggro
     Wyvern = {564752, 564758},                            -- mWyvernFidget 3a, 2a
 }
@@ -731,10 +748,16 @@ replay.StopSounds = stopLong
 local function coinSound() sound("Coin", SOUND_GAP) end
 replay.CoinSound = coinSound
 
--- Moments passed in playback: a thud per kill (a few a second at most),
--- the toll at a death, the game's fanfares at a level up and a quest.
-momentSound = function(kind)
-    if kind == "kill" then sound("Kill", 0.3)
+-- Moments passed in playback: a sword's swing and strike for an elite (no
+-- sound for ordinary kills), the toll at a death, the game's fanfares at a
+-- level up and a quest.
+local later = {}
+local function soundLater(seconds, name) later[#later + 1] = {clock() + seconds, name} end
+replay.Later = function() return later end
+momentSound = function(e)
+    local kind = e[2]
+    if kind == "kill" then
+        if e[7] == "elite" and sound("Swing", 0.5) then soundLater(0.14, "Strike") end
     elseif kind == "death" then sound("Death", 1)
     elseif kind == "level" then sound("LevelUp", 1)
     elseif kind == "quest" then sound("Quest", 1) end
@@ -967,16 +990,20 @@ local TRAVEL_SOUNDS = {
 }
 replay.TRAVEL_SOUNDS = TRAVEL_SOUNDS
 local GALLOP = {0, 0.1, 0.2} -- three hooves: the beat of a canter
-local travel = {left = 0, moved = -100, queue = {}}
+local travel = {left = 0, moved = -100}
 local function flier()
     local faction = UnitFactionGroup and UnitFactionGroup("player")
     return faction == "Horde" and "Wyvern" or "Gryphon"
 end
 local function travelSound(elapsed)
     local at = clock()
-    -- Hooves still to come in this beat.
-    for i = #travel.queue, 1, -1 do
-        if travel.queue[i] <= at then table.remove(travel.queue, i) sound("Hoof") end
+    -- Hooves still to come in this beat, a sword's strike after its swing.
+    for i = #later, 1, -1 do
+        if later[i][1] <= at then
+            local name = later[i][2]
+            table.remove(later, i)
+            sound(name)
+        end
     end
     local map, x, y, index = spot()
     if map and (map ~= travel.map or x ~= travel.x or y ~= travel.y) then
@@ -1004,7 +1031,7 @@ local function travelSound(elapsed)
     travel.left = kind[2]
     if kind[1] == "Gallop" then
         if not soundsOn() then return end
-        for i = 2, #GALLOP do travel.queue[#travel.queue + 1] = at + GALLOP[i] end
+        for i = 2, #GALLOP do soundLater(GALLOP[i], "Hoof") end
         sound("Hoof")
         return
     end
