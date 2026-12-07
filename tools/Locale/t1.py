@@ -438,4 +438,7 @@ T = [
     ('Boat', 'Schiff', 'Bateau'),
     ('Ghost', 'Geist', 'Fantôme'),
     ('In combat', 'Im Kampf', 'En combat'),
+    ('Sound on', 'Ton an', 'Son activé'),
+    ('Sound off', 'Ton aus', 'Son coupé'),
+    ('Sounds in Replay your day', 'Töne beim Abspielen des Tages', 'Sons pour Rejouer votre journée'),
 ]

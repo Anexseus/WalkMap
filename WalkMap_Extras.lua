@@ -240,6 +240,7 @@ if settings.shareLearned == nil then settings.shareLearned = true end
 if settings.zoneCrossingsAsked then settings.zoneCrossings, settings.zoneCrossingsAsked = true, nil end
 if settings.zoneCrossings == nil then settings.zoneCrossings = true end
 if settings.dayReplay == nil then settings.dayReplay = true end
+if settings.replaySounds == nil then settings.replaySounds = true end
 if settings.crossingShare == nil then settings.crossingShare = true end
 if settings.crossingReceive == nil then settings.crossingReceive = true end
 settings.rightClickUp = settings.rightClickUp == true
@@ -2243,6 +2244,9 @@ local function setOption(field, value)
     if field == "addonPins" and WalkMapAddonPins and WalkMapCore and WalkMapCore.CurrentMap then
         pcall(WalkMapAddonPins.Refresh, WalkMapCore.CurrentMap(), true)
     end
+    if field == "replaySounds" and WalkMapReplay and WalkMapReplay.SetSounds then
+        WalkMapReplay.SetSounds(settings.replaySounds)
+    end
     if field == "dayReplay" and WalkMapReplay and WalkMapReplay.SettingChanged then
         WalkMapReplay.SettingChanged()
     end
@@ -3673,6 +3677,8 @@ local settingsPages = {
         {"unexplored", nil, "Unexplored areas", "Show the parts of a zone you have not explored yet, dimmed in red."},
         {"flightTimes", nil, "Flight times", "On the flight master's map, each destination's tooltip says how long the flight takes, and a bar at the top of the screen shows the time left while you fly. Your own measured time comes first, then ForeverDB.net's, then one shared by your guild, group or friends."},
         {"dayReplay", nil, "Replay your day", "WalkMap notes where you go, the monsters you kill, where you die and the money you get or spend (vendors, auction house, mail, trainers, flights, loot, quests), your XP and time played. Zones > Replay your day plays it back on the map with a running list of the totals, with flights and ghost runs in their own colour. Kept for 7 days, or longer for a day you keep. Off: nothing is noted."},
+        {"replaySounds", nil, "Sounds in Replay your day", "Footsteps, a gallop when mounted, splashes, wind on flights, waves on boats and a ghostly tone while the dot moves, a thud for each kill, a toll when you die, and the game's sounds for money, level ups and quests. Follows the game's sound effects volume. Also on the player's Sound button.",
+            when = function() return settings.dayReplay ~= false end},
         {"zoneCrossings", nil, "Learn zone crossings", "WalkMap learns where you walk, ride or swim (not fly) into the next zone and puts an arrow there on the zone map, so the arrows sit on the natural paths. Hover it for the name, click it (A in map control) to open that zone's map. Drag it to move it, scroll over it to turn it, Shift-click hides it."},
         {"crossingShare", nil, "Share zone crossings", "Arrows you learn are sent to guild and group members who use WalkMap. Only the place is sent, not who found it.",
             when = function() return settings.zoneCrossings == true end},

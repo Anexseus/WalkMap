@@ -385,4 +385,53 @@ return {
         Mock.eq(info.mode, "walk", "on foot")
         Mock.eq(env.WalkMapReplay.HoverAt(5, 5), nil, "nothing far from the route")
     end},
+    {"Sounds: steps on foot, gallop when mounted, a thud per kill, the fanfare at a level up; the Sound button mutes", function(Mock)
+        local env = start(Mock)
+        local files, kits = {}, {}
+        env.PlaySoundFile = function(path) files[#files + 1] = path:match("([^\\]+)%.ogg$") return true, #files end
+        env.PlaySound = function(kit) kits[#kits + 1] = kit return true, 100 + #kits end
+        env.UnitGUID = function(unit) return unit == "player" and "Player-1-AAA" or nil end
+        local xp, lvl = 100, 20
+        env.UnitXP = function() return xp end
+        env.UnitXPMax = function() return 1000 end
+        env.UnitLevel = function() return lvl end
+        env.fire("PLAYER_ENTERING_WORLD")
+        for i = 1, 10 do go(env, 1436, 0.30 + i * 0.01, 0.5, 3) end
+        for i = 1, 5 do env.fire("PARTY_KILL", "Player-1-AAA", "Creature-0-1-2-3-299-000" .. i) end
+        for i = 1, 10 do go(env, 1436, 0.40 + i * 0.01, 0.5, 3) end
+        xp, lvl = 50, 21 env.fire("PLAYER_XP_UPDATE")
+        for i = 1, 4 do go(env, 1436, 0.50 + i * 0.01, 0.5, 3) end
+        -- The second half on a mount.
+        local m = today(env).m
+        local count = #today(env).p / 4
+        for k = 12, count do m[k] = "mount" end
+        env.WalkMapReplay.Open()
+        env.WalkMapReplay.State().speed = 1 -- 30x
+        env.tick(3, 30)
+        local steps, gallops, kills = 0, 0, 0
+        for _, name in ipairs(files) do
+            if name:match("^Step") then steps = steps + 1 end
+            if name == "Gallop" then gallops = gallops + 1 end
+            if name == "Kill" then kills = kills + 1 end
+        end
+        Mock.ok(steps >= 2, "footsteps on foot")
+        Mock.ok(kills >= 1 and kills < 5, "a thud, not five at once")
+        env.tick(6, 60)
+        gallops = 0
+        for _, name in ipairs(files) do if name == "Gallop" then gallops = gallops + 1 end end
+        Mock.ok(gallops >= 1, "a gallop when mounted")
+        local level = false
+        for _, kit in ipairs(kits) do if kit == 888 then level = true end end
+        Mock.ok(level, "the level up fanfare")
+        -- Mute on the player.
+        local panel = env.WalkMapReplay.List():GetParent()
+        panel.sound:GetScript("OnClick")(panel.sound)
+        Mock.eq(env.WalkMapCharacterSettings.replaySounds, false, "the setting follows the button")
+        Mock.eq(panel.sound.label:GetText(), "Sound off", "the button says so")
+        local before = #files + #kits
+        env.WalkMapReplay.Seek((env.WalkMapReplay.State().t) - 60)
+        env.WalkMapReplay.State().playing = true
+        env.tick(3, 30)
+        Mock.eq(#files + #kits, before, "quiet")
+    end},
 }

@@ -418,7 +418,8 @@ end
 local panel, lines, skulls, floats, dot, kills = nil, {}, {}, {}, nil, {}
 local arrows, arrowCount = {}, 0
 -- Money waits its turn: one rises at a time, a little after the last one.
-local waiting, nextFloat, lastSound = {}, 0, -100
+local waiting, nextFloat = {}, 0
+local momentSound
 local FLOAT_GAP, SOUND_GAP, MAX_WAITING = 0.7, 1.5, 8
 local state = {key = nil, t = 0, playing = false, speed = 2, drawnMap = nil, drawn = 0, shown = 0,
     width = 0, events = 0, dotMap = nil}
@@ -617,6 +618,7 @@ local function drawEvents(map, passedFrom)
     local count, killCount = 0, 0
     for _, e in ipairs(eventsOf()) do
         if e[1] <= state.t and e[3] == map then
+            if passedFrom and e[1] > passedFrom and momentSound then momentSound(e[2]) end
             if e[2] == "kill" then
                 killCount = killCount + 1
                 local mark = killAt(killCount)
@@ -640,15 +642,70 @@ local function drawEvents(map, passedFrom)
     for i = killCount + 1, #kills do kills[i]:Hide() end
 end
 
--- The shop's coin sound, at most every SOUND_GAP seconds.
-local function coinSound()
-    local at = clock()
-    if at - lastSound < SOUND_GAP or not PlaySound then return end
-    lastSound = at
-    local sound = SOUNDKIT and SOUNDKIT.LOOT_WINDOW_COIN_SOUND or 120
-    pcall(PlaySound, sound, "SFX")
+-- ---------- Sounds. Footsteps, gallop, splash, wind, waves, the ghost's
+-- tone, the kill thud and the death toll are WalkMap's own (Media\Sound,
+-- made by tools/Sound/make_sounds.py); coins, level up and quest
+-- complete are the game's. All on the game's sound effects volume.
+local SOUND_DIR = "Interface\\AddOns\\WalkMap\\Media\\Sound\\"
+local GAME_SOUNDS = {
+    Coin = function() return SOUNDKIT and SOUNDKIT.LOOT_WINDOW_COIN_SOUND or 120 end,
+    LevelUp = function() return SOUNDKIT and SOUNDKIT.LEVELUP or 888 end,
+    Quest = function() return SOUNDKIT and SOUNDKIT.IG_QUEST_LIST_COMPLETE or 878 end,
+}
+local soundAt, soundLog, longHandles = {}, {}, {}
+local function soundsOn()
+    return on() and not (type(WalkMapCharacterSettings) == "table" and WalkMapCharacterSettings.replaySounds == false)
 end
+replay.SoundsOn = soundsOn
+function replay.SetSounds(value)
+    if type(WalkMapCharacterSettings) == "table" then WalkMapCharacterSettings.replaySounds = value and true or false end
+    if not value then for i = #longHandles, 1, -1 do
+        if StopSound then pcall(StopSound, longHandles[i], 300) end
+        longHandles[i] = nil
+    end end
+end
+-- Play one sound, at most every `gap` seconds; `long` ones stop on pause.
+local function sound(name, gap, long)
+    if not soundsOn() then return false end
+    local at = clock()
+    if gap and soundAt[name] and at - soundAt[name] < gap then return false end
+    soundAt[name] = at
+    soundLog[#soundLog + 1] = name
+    if #soundLog > 50 then table.remove(soundLog, 1) end
+    local ok, willPlay, handle
+    if GAME_SOUNDS[name] then
+        if PlaySound then ok, willPlay, handle = pcall(PlaySound, GAME_SOUNDS[name](), "SFX") end
+    elseif PlaySoundFile then
+        ok, willPlay, handle = pcall(PlaySoundFile, SOUND_DIR .. name .. ".ogg", "SFX")
+    end
+    if long and ok and handle then
+        longHandles[#longHandles + 1] = handle
+        if #longHandles > 4 then table.remove(longHandles, 1) end
+    end
+    return true
+end
+replay.Sound = sound
+replay.SoundLog = function() return soundLog end
+local function stopLong()
+    for i = #longHandles, 1, -1 do
+        if StopSound then pcall(StopSound, longHandles[i], 400) end
+        longHandles[i] = nil
+    end
+end
+replay.StopSounds = stopLong
+
+-- The shop's coin sound, at most every SOUND_GAP seconds.
+local function coinSound() sound("Coin", SOUND_GAP) end
 replay.CoinSound = coinSound
+
+-- Moments passed in playback: a thud per kill (a few a second at most),
+-- the toll at a death, the game's fanfares at a level up and a quest.
+momentSound = function(kind)
+    if kind == "kill" then sound("Kill", 0.3)
+    elseif kind == "death" then sound("Death", 1)
+    elseif kind == "level" then sound("LevelUp", 1)
+    elseif kind == "quest" then sound("Quest", 1) end
+end
 
 local function moveFloats(elapsed)
     local c = canvas()
@@ -689,7 +746,7 @@ local function spot()
         if isZone(p[i + 1]) then best = i end
     end
     if not best then return nil end
-    return p[best + 1], p[best + 2], p[best + 3]
+    return p[best + 1], p[best + 2], p[best + 3], best
 end
 
 local function showDot(map, x, y)
@@ -867,6 +924,37 @@ function replay.Seek(t)
     if updateList then updateList(true) end
 end
 
+-- How you travel, heard while the dot moves: steps, gallop, splash, wind,
+-- waves or the ghost's tone. In real time, whatever the speed, so 600x
+-- is not a buzz.
+local TRAVEL_SOUNDS = {
+    walk = {"Step", 0.42}, combat = {"Step", 0.34}, mount = {"Gallop", 0.62},
+    swim = {"Splash", 1.1}, fly = {"Wind", 2.3, true}, boat = {"Waves", 2.7, true},
+    ghost = {"Ghost", 2.5, true},
+}
+replay.TRAVEL_SOUNDS = TRAVEL_SOUNDS
+local travel = {left = 0, foot = 1, moved = -100}
+local function travelSound(elapsed)
+    local map, x, y, index = spot()
+    local at = clock()
+    if map and (map ~= travel.map or x ~= travel.x or y ~= travel.y) then
+        if travel.map then travel.moved = at end
+        travel.map, travel.x, travel.y = map, x, y
+    end
+    if not index or at - travel.moved > 0.6 then travel.left = 0 return end
+    local entry = replay.Day(state.key)
+    local how = entry and entry.m and entry.m[(index + 3) / 4] or "walk"
+    local kind = TRAVEL_SOUNDS[how] or TRAVEL_SOUNDS.walk
+    if how ~= travel.how then travel.how, travel.left = how, 0 stopLong() end
+    travel.left = travel.left - elapsed
+    if travel.left > 0 then return end
+    travel.left = kind[2]
+    local name = kind[1]
+    if name == "Step" then travel.foot = 3 - travel.foot name = "Step" .. travel.foot end
+    sound(name, nil, kind[3])
+end
+replay.Travel = function() return travel end
+
 local function tick(_, elapsed)
     if not (panel and panel:IsShown()) then return end
     moveFloats(elapsed or 0)
@@ -902,7 +990,8 @@ local function tick(_, elapsed)
     end
     state.t = after
     render(before)
-    if not state.playing and updateList then updateList(true) end
+    travelSound(elapsed or 0)
+    if not state.playing then stopLong() if updateList then updateList(true) end end
 end
 
 local function makeButton(parent, width, text, onClick)
@@ -1051,6 +1140,7 @@ local function createPanel()
         local _, final = firstLast()
         if not state.playing and state.t >= final then replay.Seek((firstLast())) end
         state.playing = not state.playing
+        if not state.playing then stopLong() end
         updatePanel()
     end)
     frame.play:SetPoint("LEFT", frame.prev, "RIGHT", 4, 0)
@@ -1067,12 +1157,18 @@ local function createPanel()
         updatePanel()
     end)
     frame.keep:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -10, 10)
+    -- Sound on or off, right here (the same as the setting).
+    frame.sound = makeButton(frame, 74, "Sound on", function()
+        replay.SetSounds(not soundsOn())
+        updatePanel()
+    end)
+    frame.sound:SetPoint("RIGHT", frame.keep, "LEFT", -6, 0)
 
     -- The timeline: click or drag to jump.
     local bar = WalkMapProfile.CreateFrame("Button", nil, frame)
     bar:SetHeight(14)
     bar:SetPoint("LEFT", frame.speed, "RIGHT", 12, 0)
-    bar:SetPoint("RIGHT", frame.keep, "LEFT", -60, 0)
+    bar:SetPoint("RIGHT", frame.sound, "LEFT", -60, 0)
     bar.back = bar:CreateTexture(nil, "BACKGROUND")
     bar.back:SetAllPoints(bar)
     bar.back:SetColorTexture(0, 0, 0, 0.55)
@@ -1143,6 +1239,7 @@ local function createPanel()
     -- The map closed (or the panel did): back to where you are next time.
     frame:SetScript("OnHide", function(self)
         state.playing = false
+        stopLong()
         hideDrawing()
         local big = replay.Banner and replay.Banner()
         if big then big.left = nil big:Hide() end
@@ -1232,6 +1329,8 @@ updatePanel = function()
     setLabel(panel.play, state.playing and "Pause" or "Play")
     panel.speed.label:SetText(SPEEDS[state.speed] .. "x")
     setLabel(panel.keep, entry and entry.keep and "Kept" or "Keep this day")
+    setLabel(panel.sound, soundsOn() and "Sound on" or "Sound off")
+    panel.sound.label:SetTextColor(1, 1, 1, soundsOn() and 1 or 0.5)
     local first, final = firstLast()
     local share = final > first and (state.t - first) / (final - first) or 0
     local width = panel.bar:GetWidth() or 0

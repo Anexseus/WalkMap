@@ -13,7 +13,11 @@ New
   death or a big sum, and hovering the route shows the time, how you
   travelled, your level and your money then. The map follows
   you into the next zone, a red dot marks each kill, a skull each death,
-  and the money floats up where it happened with the coin sound. A list
+  and the money floats up where it happened with the coin sound. You hear
+  it too: footsteps, a gallop when mounted, splashes, wind on flights,
+  waves on boats, a ghostly tone, a thud for each kill, a toll when you
+  die and the game's fanfares at a level up or a quest (Sound button on
+  the player, or Settings > Map > Sounds in Replay your day). A list
   next to the map counts time played, XP, gold, kills and deaths as it
   plays and ends with the final result. Pick a day from the list; 7 days
   are kept per character, and any day you keep stays. Settings > Map >
