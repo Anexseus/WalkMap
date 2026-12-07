@@ -493,4 +493,20 @@ return {
         Mock.eq(totals.xp, 300 + 900 + 100 + 40, "and the next level up")
         Mock.eq(totals.levels, 2, "two level ups")
     end},
+    {"Played fast, a route switching between mounted and in combat does not pile up hooves", function(Mock)
+        local env = start(Mock)
+        local files = {}
+        env.PlaySoundFile = function(path) files[#files + 1] = path return true, #files end
+        for i = 1, 80 do go(env, 1436, 0.10 + i * 0.005, 0.5, 3) end
+        local m = today(env).m
+        for k = 1, #today(env).p / 4 do m[k] = k % 2 == 0 and "mount" or "combat" end
+        env.WalkMapReplay.Open()
+        env.WalkMapReplay.State().speed = 5 -- 600x: a mode switch every tick
+        env.tick(3, 180)
+        local hooves = 0
+        for _, f in ipairs(files) do for _, id in ipairs(env.WalkMapReplay.GAME_FILES.Hoof) do if f == id then hooves = hooves + 1 end end end
+        -- 3 seconds: at most 3 hooves a beat, a beat every 0.48-0.62 s.
+        Mock.ok(hooves <= 21, "a calm beat, not a pile (" .. hooves .. ")")
+        Mock.eq(#files <= 30, true, "few sounds in all (" .. #files .. ")")
+    end},
 }

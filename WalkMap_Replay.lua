@@ -1018,10 +1018,16 @@ local function travelSound(elapsed)
     local entry = replay.Day(state.key)
     local how = entry and entry.m and entry.m[(index + 3) / 4] or "walk"
     local kind = TRAVEL_SOUNDS[how] or TRAVEL_SOUNDS.walk
+    -- A new way of travel. Played fast, the route can switch back and forth
+    -- (mounted, in combat, mounted) many times a second: the beat goes on
+    -- as it was, so a switch never starts an extra sound.
     if how ~= travel.how then
-        travel.how, travel.left = how, 0
-        travel.flap, travel.call = 0.8, 2 + math.random() * 3
-        stopLong()
+        if how == "fly" and travel.how ~= "fly" then travel.flap, travel.call = 0.8, 2 + math.random() * 3 end
+        local before = TRAVEL_SOUNDS[travel.how]
+        travel.how = how
+        travel.left = math.min(travel.left, kind[2])
+        -- A long sound (wind, waves, the ghost's) stops and the next starts now.
+        if kind[3] or (before and before[3]) then travel.left = 0 stopLong() end
     end
     -- Flying: a wing beat now and then, and now and then a call.
     if how == "fly" then
@@ -1035,6 +1041,8 @@ local function travelSound(elapsed)
     travel.left = kind[2]
     if kind[1] == "Gallop" then
         if not soundsOn() then return end
+        -- The last beat's hooves still to come: no new beat on top of them.
+        for _, entry in ipairs(later) do if entry[2] == "Hoof" then return end end
         for i = 2, #GALLOP do soundLater(GALLOP[i], "Hoof") end
         sound("Hoof")
         return
