@@ -5241,6 +5241,11 @@ frame:SetScript("OnGamePadButtonDown", function(_, button)
         end
         return
     end
+    -- Replay your day open (outside map control): LB/RB jump back and forward.
+    if (button == "PADLSHOULDER" or button == "PADRSHOULDER") and not padPanning
+        and WalkMapReplay and WalkMapReplay.Step and WalkMapReplay.Step(button == "PADLSHOULDER" and -1 or 1) then
+        return
+    end
     if button == "PADLSHOULDER" then
         -- Map control, already zoomed all the way out: one map level up.
         if not (padPanning and viewport.walkmapZoomUp and viewport.walkmapZoomUp(-1)) then zoomMap(-1) end

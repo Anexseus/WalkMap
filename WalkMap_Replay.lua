@@ -1464,6 +1464,20 @@ function replay.Close()
 end
 
 function replay.IsOpen() return panel ~= nil and panel:IsShown() end
+function replay.Panel() return panel, panel and panel.days end
+
+-- LB/RB on a controller: back or forward 5 minutes of the day, playing on
+-- if it was playing.
+local STEP = 300
+function replay.Step(direction)
+    if not (panel and panel:IsShown() and state.key) then return false end
+    local first, final = firstLast()
+    local playing = state.playing
+    replay.Seek(math.max(first, math.min(final, state.t + direction * STEP)))
+    state.playing = playing and state.t < final
+    updatePanel()
+    return true
+end
 function replay.State() return state end
 function replay.Drawn()
     local used, skullsShown, floatsShown, killsShown = 0, 0, 0, 0

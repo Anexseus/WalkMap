@@ -961,6 +961,7 @@ function native.Init(frame, handlers, ignore, firstButton, controlsButton)
                 Zoom = callbacks.Zoom,
                 NextMarker = callbacks.NextMarker,
                 QuestLog = function() if WalkMapQuestLog and WalkMapQuestLog.Toggle then WalkMapQuestLog.Toggle() end end,
+                ReplayStep = function(direction) if WalkMapReplay and WalkMapReplay.Step then WalkMapReplay.Step(direction) end end,
                 FocusMode = function()
                     local m = manager()
                     if failed or restricted() or not owner:IsVisible() or not WalkMapExtras.ControllerMode()
@@ -970,6 +971,9 @@ function native.Init(frame, handlers, ignore, firstButton, controlsButton)
                     if (active == owner or active == controls) and registered[active] then return "main" end
                     local questLog = WalkMapQuestLog and WalkMapQuestLog.Panel and WalkMapQuestLog.Panel()
                     if questLog and active == questLog and registered[active] then return "log" end
+                    local bar, days = nil, nil
+                    if WalkMapReplay and WalkMapReplay.Panel then bar, days = WalkMapReplay.Panel() end
+                    if active and (active == bar or active == days) and registered[active] then return "replay" end
                 end})
         end
     end

@@ -509,4 +509,18 @@ return {
         Mock.ok(hooves <= 21, "a calm beat, not a pile (" .. hooves .. ")")
         Mock.eq(#files <= 30, true, "few sounds in all (" .. #files .. ")")
     end},
+    {"LB/RB jump back and forward 5 minutes in the player", function(Mock)
+        local env = start(Mock)
+        for i = 1, 40 do go(env, 1436, 0.10 + i * 0.01, 0.5, 60) end
+        env.WalkMapReplay.Open()
+        local state = env.WalkMapReplay.State()
+        local start = state.t
+        Mock.ok(env.WalkMapReplay.Step(1), "forward")
+        Mock.eq(state.t, start + 300, "5 minutes on")
+        Mock.ok(state.playing, "still playing")
+        env.WalkMapReplay.Step(-1) env.WalkMapReplay.Step(-1)
+        Mock.eq(state.t, start, "not before the day's start")
+        env.WalkMapReplay.Close()
+        Mock.eq(env.WalkMapReplay.Step(1), false, "nothing when the player is closed")
+    end},
 }
