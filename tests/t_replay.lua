@@ -385,10 +385,10 @@ return {
         Mock.eq(info.mode, "walk", "on foot")
         Mock.eq(env.WalkMapReplay.HoverAt(5, 5), nil, "nothing far from the route")
     end},
-    {"Sounds: steps on foot, gallop when mounted, a thud per kill, the fanfare at a level up; the Sound button mutes", function(Mock)
+    {"Sounds: the game's steps on foot, a gallop of hooves when mounted, a thud per kill, the fanfare at a level up; the Sound button mutes", function(Mock)
         local env = start(Mock)
         local files, kits = {}, {}
-        env.PlaySoundFile = function(path) files[#files + 1] = path:match("([^\\]+)%.ogg$") return true, #files end
+        env.PlaySoundFile = function(path) files[#files + 1] = path return true, #files end
         env.PlaySound = function(kit) kits[#kits + 1] = kit return true, 100 + #kits end
         env.UnitGUID = function(unit) return unit == "player" and "Player-1-AAA" or nil end
         local xp, lvl = 100, 20
@@ -405,21 +405,21 @@ return {
         local m = today(env).m
         local count = #today(env).p / 4
         for k = 12, count do m[k] = "mount" end
+        local G = env.WalkMapReplay.GAME_FILES
+        local function count(list)
+            local n = 0
+            for _, f in ipairs(files) do for _, id in ipairs(list) do if f == id then n = n + 1 end end end
+            return n
+        end
         env.WalkMapReplay.Open()
         env.WalkMapReplay.State().speed = 1 -- 30x
         env.tick(3, 30)
-        local steps, gallops, kills = 0, 0, 0
-        for _, name in ipairs(files) do
-            if name:match("^Step") then steps = steps + 1 end
-            if name == "Gallop" then gallops = gallops + 1 end
-            if name == "Kill" then kills = kills + 1 end
-        end
-        Mock.ok(steps >= 2, "footsteps on foot")
+        local kills = 0
+        for _, f in ipairs(files) do if tostring(f):match("Kill%.ogg$") then kills = kills + 1 end end
+        Mock.ok(count(G.Step) >= 2, "the game's footsteps on foot")
         Mock.ok(kills >= 1 and kills < 5, "a thud, not five at once")
         env.tick(6, 60)
-        gallops = 0
-        for _, name in ipairs(files) do if name == "Gallop" then gallops = gallops + 1 end end
-        Mock.ok(gallops >= 1, "a gallop when mounted")
+        Mock.ok(count(G.Hoof) >= 3, "hooves in a gallop when mounted")
         local level = false
         for _, kit in ipairs(kits) do if kit == 888 then level = true end end
         Mock.ok(level, "the level up fanfare")
@@ -433,5 +433,34 @@ return {
         env.WalkMapReplay.State().playing = true
         env.tick(3, 30)
         Mock.eq(#files + #kits, before, "quiet")
+    end},
+    {"Flying: wind, wing beats now and then, the gryphon's call (the wyvern's for the Horde); a missing game file falls back", function(Mock)
+        local env = start(Mock)
+        local files = {}
+        env.PlaySoundFile = function(path)
+            files[#files + 1] = path
+            if path == 839242 then return false end -- no ocean wave in this client
+            return true, #files
+        end
+        env.UnitFactionGroup = function() return "Horde" end
+        for i = 1, 60 do go(env, 1436, 0.10 + i * 0.01, 0.5, 3) end
+        local m = today(env).m
+        for k = 1, #today(env).p / 4 do m[k] = k <= 52 and "fly" or "boat" end
+        env.WalkMapReplay.Open()
+        env.WalkMapReplay.State().speed = 1
+        env.tick(5, 50)
+        local G = env.WalkMapReplay.GAME_FILES
+        local seen = {}
+        for _, f in ipairs(files) do
+            for name, list in pairs(G) do for _, id in ipairs(list) do if f == id then seen[name] = true end end end
+            if tostring(f):match("Wind%.ogg$") then seen.Wind = true end
+            if tostring(f):match("Waves%.ogg$") then seen.OwnWaves = true end
+        end
+        Mock.ok(seen.Wind, "wind")
+        Mock.ok(seen.Flap, "a wing beat")
+        Mock.ok(seen.Wyvern and not seen.Gryphon, "the wyvern calls for the Horde")
+        env.tick(1.5, 15)
+        for _, f in ipairs(files) do if tostring(f):match("Waves%.ogg$") then seen.OwnWaves = true end end
+        Mock.ok(seen.OwnWaves, "WalkMap's own waves when the game's file is missing")
     end},
 }

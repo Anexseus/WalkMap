@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """WalkMap's own sounds for Replay your day, made from noise and tones
 (no recordings, so nothing to license). Writes Media/Sound/*.ogg.
+Footsteps, hooves, wing beats and gryphon/wyvern calls are the game's own
+files, played by file id (WalkMap_Replay.lua); splash, ghost and waves here
+are only used when the game's file is missing.
 
     python3 tools/Sound/make_sounds.py
 """
@@ -63,25 +66,6 @@ def fade(x, seconds=0.02):
 
 
 # ---------- the sounds
-def footstep(seed):
-    r = np.random.default_rng(seed)
-    n = int(0.16 * RATE)
-    crunch = highpass(lowpass(r.standard_normal(n), 2600), 250) * env(n, 0.004, 0.035)
-    heel = np.sin(2 * np.pi * 85 * t(0.16)) * env(n, 0.002, 0.03) * 0.6
-    return fade(norm(crunch + heel, 0.7), 0.005)
-
-
-def gallop():
-    # Three hooves, the beat of a canter.
-    total = np.zeros(int(0.62 * RATE))
-    for at, strength in ((0.0, 0.8), (0.11, 0.65), (0.22, 1.0)):
-        n = int(0.12 * RATE)
-        thump = np.sin(2 * np.pi * (110 + 40 * np.exp(-t(0.12) * 40)) * t(0.12)) * env(n, 0.001, 0.025)
-        clop = highpass(lowpass(rng.standard_normal(n), 3500), 900) * env(n, 0.001, 0.012) * 0.7
-        place(total, (thump + clop) * strength, at)
-    return fade(norm(total, 0.75), 0.005)
-
-
 def splash():
     n = int(0.7 * RATE)
     noise = rng.standard_normal(n)
@@ -139,9 +123,6 @@ def death():
 
 
 SOUNDS = {
-    "Step1": lambda: footstep(1),
-    "Step2": lambda: footstep(2),
-    "Gallop": gallop,
     "Splash": splash,
     "Wind": wind,
     "Waves": waves,

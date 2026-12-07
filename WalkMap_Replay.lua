@@ -642,17 +642,31 @@ local function drawEvents(map, passedFrom)
     for i = killCount + 1, #kills do kills[i]:Hide() end
 end
 
--- ---------- Sounds. Footsteps, gallop, splash, wind, waves, the ghost's
--- tone, the kill thud and the death toll are WalkMap's own (Media\Sound,
--- made by tools/Sound/make_sounds.py); coins, level up and quest
--- complete are the game's. All on the game's sound effects volume.
+-- ---------- Sounds. Footsteps, hooves, splashes, the ghost's sound, waves,
+-- wing beats and gryphon/wyvern calls are the game's own files, played by
+-- file id (nothing of Blizzard's is shipped). Wind, the kill thud and the
+-- death toll are WalkMap's own (Media\Sound, made by
+-- tools/Sound/make_sounds.py), and stand in when a game file is missing.
+-- Coins, level up and quest complete are the game's sound kits. All on the
+-- game's sound effects volume.
 local SOUND_DIR = "Interface\\AddOns\\WalkMap\\Media\\Sound\\"
 local GAME_SOUNDS = {
     Coin = function() return SOUNDKIT and SOUNDKIT.LOOT_WINDOW_COIN_SOUND or 120 end,
     LevelUp = function() return SOUNDKIT and SOUNDKIT.LEVELUP or 888 end,
     Quest = function() return SOUNDKIT and SOUNDKIT.IG_QUEST_LIST_COMPLETE or 878 end,
 }
-local soundAt, soundLog, longHandles = {}, {}, {}
+local GAME_FILES = {
+    Step = {540202, 540230, 540118, 540124, 540138},       -- mFootMediumLargeGrass A-E
+    Hoof = {552087, 552085, 552062, 552071, 552079},       -- mFootStepsHorseGrass 01-05
+    Splash = {540252, 540251, 540254, 540250, own = "Splash"}, -- FootstepsMediumWater
+    Ghost = {538967, own = "Ghost"},                      -- GhostState
+    Waves = {839242, own = "Waves"},                      -- fx_OceanWave_01
+    Flap = {547602, 547598, 547603},                      -- HugeWingFlap 1-3
+    Gryphon = {551343, 551350},                           -- GryphonStand2, GryphonPreAggro
+    Wyvern = {564752, 564758},                            -- mWyvernFidget 3a, 2a
+}
+replay.GAME_FILES = GAME_FILES
+local soundAt, soundLog, longHandles, lastPick = {}, {}, {}, {}
 local function soundsOn()
     return on() and not (type(WalkMapCharacterSettings) == "table" and WalkMapCharacterSettings.replaySounds == false)
 end
@@ -664,6 +678,23 @@ function replay.SetSounds(value)
         longHandles[i] = nil
     end end
 end
+local function playFile(file)
+    if not PlaySoundFile then return false end
+    local path = type(file) == "number" and file or SOUND_DIR .. file .. ".ogg"
+    local ok, willPlay, handle = pcall(PlaySoundFile, path, "SFX")
+    return ok and willPlay ~= false, handle
+end
+-- One of the game's files for this sound, never the same twice in a row;
+-- WalkMap's own when the game has none.
+local function playGame(name)
+    local list = GAME_FILES[name]
+    local index = math.random(#list)
+    if #list > 1 and index == lastPick[name] then index = index % #list + 1 end
+    lastPick[name] = index
+    local played, handle = playFile(list[index])
+    if not played and list.own then played, handle = playFile(list.own) end
+    return played, handle
+end
 -- Play one sound, at most every `gap` seconds; `long` ones stop on pause.
 local function sound(name, gap, long)
     if not soundsOn() then return false end
@@ -672,13 +703,15 @@ local function sound(name, gap, long)
     soundAt[name] = at
     soundLog[#soundLog + 1] = name
     if #soundLog > 50 then table.remove(soundLog, 1) end
-    local ok, willPlay, handle
+    local handle, ok, _
     if GAME_SOUNDS[name] then
-        if PlaySound then ok, willPlay, handle = pcall(PlaySound, GAME_SOUNDS[name](), "SFX") end
-    elseif PlaySoundFile then
-        ok, willPlay, handle = pcall(PlaySoundFile, SOUND_DIR .. name .. ".ogg", "SFX")
+        if PlaySound then ok, _, handle = pcall(PlaySound, GAME_SOUNDS[name](), "SFX") end
+    elseif GAME_FILES[name] then
+        _, handle = playGame(name)
+    else
+        _, handle = playFile(name)
     end
-    if long and ok and handle then
+    if long and handle then
         longHandles[#longHandles + 1] = handle
         if #longHandles > 4 then table.remove(longHandles, 1) end
     end
@@ -924,19 +957,28 @@ function replay.Seek(t)
     if updateList then updateList(true) end
 end
 
--- How you travel, heard while the dot moves: steps, gallop, splash, wind,
--- waves or the ghost's tone. In real time, whatever the speed, so 600x
--- is not a buzz.
+-- How you travel, heard while the dot moves: steps, a gallop, splashes,
+-- wind with wing beats and the gryphon's (or wyvern's) call, waves or the
+-- ghost's sound. In real time, whatever the speed, so 600x is not a buzz.
 local TRAVEL_SOUNDS = {
-    walk = {"Step", 0.42}, combat = {"Step", 0.34}, mount = {"Gallop", 0.62},
-    swim = {"Splash", 1.1}, fly = {"Wind", 2.3, true}, boat = {"Waves", 2.7, true},
-    ghost = {"Ghost", 2.5, true},
+    walk = {"Step", 0.6}, combat = {"Step", 0.48}, mount = {"Gallop", 0.62},
+    swim = {"Splash", 0.95}, fly = {"Wind", 2.3, true}, boat = {"Waves", 2.7, true},
+    ghost = {"Ghost", 20, true},
 }
 replay.TRAVEL_SOUNDS = TRAVEL_SOUNDS
-local travel = {left = 0, foot = 1, moved = -100}
+local GALLOP = {0, 0.1, 0.2} -- three hooves: the beat of a canter
+local travel = {left = 0, moved = -100, queue = {}}
+local function flier()
+    local faction = UnitFactionGroup and UnitFactionGroup("player")
+    return faction == "Horde" and "Wyvern" or "Gryphon"
+end
 local function travelSound(elapsed)
-    local map, x, y, index = spot()
     local at = clock()
+    -- Hooves still to come in this beat.
+    for i = #travel.queue, 1, -1 do
+        if travel.queue[i] <= at then table.remove(travel.queue, i) sound("Hoof") end
+    end
+    local map, x, y, index = spot()
     if map and (map ~= travel.map or x ~= travel.x or y ~= travel.y) then
         if travel.map then travel.moved = at end
         travel.map, travel.x, travel.y = map, x, y
@@ -945,13 +987,28 @@ local function travelSound(elapsed)
     local entry = replay.Day(state.key)
     local how = entry and entry.m and entry.m[(index + 3) / 4] or "walk"
     local kind = TRAVEL_SOUNDS[how] or TRAVEL_SOUNDS.walk
-    if how ~= travel.how then travel.how, travel.left = how, 0 stopLong() end
+    if how ~= travel.how then
+        travel.how, travel.left = how, 0
+        travel.flap, travel.call = 0.8, 2 + math.random() * 3
+        stopLong()
+    end
+    -- Flying: a wing beat now and then, and now and then a call.
+    if how == "fly" then
+        travel.flap = travel.flap - elapsed
+        if travel.flap <= 0 then sound("Flap") travel.flap = 2 + math.random() * 2 end
+        travel.call = travel.call - elapsed
+        if travel.call <= 0 then sound(flier()) travel.call = 6 + math.random() * 6 end
+    end
     travel.left = travel.left - elapsed
     if travel.left > 0 then return end
     travel.left = kind[2]
-    local name = kind[1]
-    if name == "Step" then travel.foot = 3 - travel.foot name = "Step" .. travel.foot end
-    sound(name, nil, kind[3])
+    if kind[1] == "Gallop" then
+        if not soundsOn() then return end
+        for i = 2, #GALLOP do travel.queue[#travel.queue + 1] = at + GALLOP[i] end
+        sound("Hoof")
+        return
+    end
+    sound(kind[1], nil, kind[3])
 end
 replay.Travel = function() return travel end
 
