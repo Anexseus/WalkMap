@@ -538,4 +538,19 @@ return {
         env.WalkMapReplay.Step(-1)
         Mock.ok(state.t <= before, "and back to before the gap")
     end},
+    {"The timeline counts time played: hours logged out take no room, they are a mark", function(Mock)
+        local env = start(Mock)
+        for i = 1, 11 do go(env, 1436, 0.10 + i * 0.01, 0.5, 30) end -- 5 minutes
+        local away = env.__clock.seconds
+        env.__clock.seconds = env.__clock.seconds + 3 * 3600 -- three hours away
+        for i = 1, 11 do go(env, 1436, 0.30 + i * 0.01, 0.5, 30) end -- 5 more
+        env.WalkMapReplay.Open()
+        local share = env.WalkMapReplay.ShareOf(away)
+        Mock.ok(share > 0.4 and share < 0.6, "the logout is in the middle, not at 3 % (" .. share .. ")")
+        local back = env.WalkMapReplay.TimeAt(0.75)
+        Mock.ok(back > away + 3 * 3600, "three quarters in is after you came back")
+        local marks = 0
+        for _, mark in ipairs(env.WalkMapReplay.List():GetParent().bar.breaks or {}) do if mark:IsShown() then marks = marks + 1 end end
+        Mock.eq(marks, 1, "one mark for the logout")
+    end},
 }

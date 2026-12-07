@@ -1176,6 +1176,77 @@ local function stepDay(direction)
     if list[index] then chooseDay(list[index]) end
 end
 
+-- The timeline counts the time you played: a logout or a long AFK (no
+-- step for over a minute) takes no room on the bar, it is a thin mark.
+local PAUSE = 60
+local stretchCache = {}
+local function stretches()
+    local key = state.key
+    local p, e = points(), eventsOf()
+    if stretchCache.key == key and stretchCache.np == #p and stretchCache.ne == #e then return stretchCache end
+    local times = {}
+    for i = 1, #p, 4 do if isZone(p[i + 1]) then times[#times + 1] = p[i] end end
+    for _, ev in ipairs(e) do times[#times + 1] = ev[1] end
+    table.sort(times)
+    local list, total = {}, 0
+    for _, t in ipairs(times) do
+        local last = list[#list]
+        if last and t - last[2] <= PAUSE then last[2] = t
+        else
+            if last then total = total + last[2] - last[1] end
+            list[#list + 1] = {t, t}
+        end
+    end
+    if list[#list] then total = total + list[#list][2] - list[#list][1] end
+    stretchCache = {key = key, np = #p, ne = #e, list = list, total = total}
+    return stretchCache
+end
+-- Where on the bar (0-1) the time t is, and the time at a place on the bar.
+function replay.ShareOf(t)
+    local c = stretches()
+    if c.total <= 0 then return 0 end
+    local before = 0
+    for _, st in ipairs(c.list) do
+        if t <= st[1] then break end
+        before = before + math.min(t, st[2]) - st[1]
+    end
+    return math.max(0, math.min(1, before / c.total))
+end
+function replay.TimeAt(share)
+    local c = stretches()
+    if not c.list[1] then return (firstLast()) end
+    local left = math.max(0, math.min(1, share)) * c.total
+    for _, st in ipairs(c.list) do
+        local length = st[2] - st[1]
+        if left <= length then return st[1] + left end
+        left = left - length
+    end
+    return c.list[#c.list][2]
+end
+-- Thin marks where you were away.
+local function markBreaks(bar)
+    local c = stretches()
+    bar.breaks = bar.breaks or {}
+    local width = bar:GetWidth() or 0
+    local shown = 0
+    for i = 2, #c.list do
+        if shown >= 24 then break end
+        shown = shown + 1
+        local mark = bar.breaks[shown]
+        if not mark then
+            mark = bar:CreateTexture(nil, "OVERLAY")
+            mark:SetColorTexture(0, 0, 0, 0.9)
+            mark:SetWidth(2)
+            bar.breaks[shown] = mark
+        end
+        mark:ClearAllPoints()
+        mark:SetPoint("TOP", bar, "TOPLEFT", width * replay.ShareOf(c.list[i][1]), 0)
+        mark:SetPoint("BOTTOM", bar, "BOTTOMLEFT", width * replay.ShareOf(c.list[i][1]), 0)
+        mark:Show()
+    end
+    for i = shown + 1, #bar.breaks do bar.breaks[i]:Hide() end
+end
+
 local function createPanel()
     local core = WalkMapCore
     -- Outside the map window, so nothing covers the map: the bar below it,
@@ -1279,8 +1350,7 @@ local function createPanel()
         local left, width = bar:GetLeft(), bar:GetWidth()
         if not (cx and left and width) or width <= 0 then return end
         local share = math.max(0, math.min(1, (cx / scale - left) / width))
-        local first, final = firstLast()
-        replay.Seek(first + (final - first) * share)
+        replay.Seek(replay.TimeAt(share))
     end
     bar:SetScript("OnMouseDown", function(self)
         seekToCursor()
@@ -1428,7 +1498,8 @@ updatePanel = function()
     setLabel(panel.sound, soundsOn() and "Sound on" or "Sound off")
     panel.sound.label:SetTextColor(1, 1, 1, soundsOn() and 1 or 0.5)
     local first, final = firstLast()
-    local share = final > first and (state.t - first) / (final - first) or 0
+    local share = final > first and replay.ShareOf(state.t) or 0
+    markBreaks(panel.bar)
     local width = panel.bar:GetWidth() or 0
     panel.bar.fill:SetWidth(math.max(1, width * math.max(0, math.min(1, share))))
     panel.clock:SetText(fmtTime(state.t))
