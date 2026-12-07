@@ -3437,9 +3437,9 @@ end
 local DISCORD_LINK = "https://discord.gg/cndVAA3GST"
 extras.DISCORD_LINK = DISCORD_LINK
 
-local NEWS_VERSION = "1.14.26"
+local NEWS_VERSION = "1.14.29"
 -- Earlier What's new pages that already showed what this one shows: players
--- who saw one of them do not get this one. (None for 1.14.26.)
+-- who saw one of them do not get this one. (None for 1.14.29.)
 local NEWS_ALREADY_SEEN = {}
 -- The guide counts as the welcome: no welcome page, no What's new after it.
 function extras.SetupSeen()
@@ -3802,14 +3802,12 @@ local settingsPages = {
     -- NEWS_VERSION). Only for releases with significant changes: then
     -- replace the rows, the version in the title and NEWS_VERSION. Hotfixes
     -- and small additions leave all three alone, so nothing pops up.
-    {"What's new in WalkMap 1.14.26", "Changes since the last big update. Done closes this page; /walkmap news shows it again.", {
-        {"__news", nil, "Boats, zeppelins and portals", "Places > Other: every boat, zeppelin, the tram and the Darnassus portal, with how long the ride takes. Click one to open the map where it lands."},
-        {"__news", nil, "Dungeon entrances", "Places > Other: every dungeon and raid entrance, Forever's new dungeons too. Click one to open the dungeon's map."},
-        {"flightTimes", nil, "Flight times", "Every route shows its time as ForeverDB.net players measured it, and a bar shows the time left while you fly."},
-        {"zoneCrossings", nil, "Zone arrows", "Where you walk into the next zone, WalkMap puts an arrow on the map, shared with your guild and group. Click it to open that zone; drag, scroll or Shift-click to move, turn or hide it."},
-        {"__news", nil, "Map control with the sticks", "In map control (X) the left stick moves around the map and the right stick zooms. With a marker selected (Y), A opens where it leads and X hides it."},
-        {"__news", nil, "Hidden markers", "Shift-click hides a marker; right-click now does what it does on the map. Settings > Hidden markers shows what you hid, by kind, and brings it back."},
-        {"__news", nil, "And more", "Zone levels as Forever has them, a focus icon at the bottom of the map while you control your character, and quest areas that follow the zoom. Boats, entrances, levels and flight times: data from ForeverDB.net."},
+    {"What's new in WalkMap 1.14.29", "Changes since the last big update. Done closes this page; /walkmap news shows it again.", {
+        {"dayReplay", nil, "Replay your day", "Zones > Replay your day plays your day back on the map: your route coloured by how you travelled, kills, deaths and the money you got or spent, with a running list of XP, gold and time played. LB/RB jump back and forward. Kept for 7 days, or for good if you keep a day."},
+        {"replaySounds", nil, "Sounds in Replay your day", "The game's own footsteps, hooves, splashes and wing beats while the dot moves, and a sword for each elite you kill. The Sound button on the player turns them off."},
+        {"flightTimes", nil, "Your own flight times", "WalkMap times your flights. Your own time comes first, and routes ForeverDB.net lacks are shared with your guild, group and friends."},
+        {"__news", nil, "Your setup on each screen", "The map's place and width, the tracker and the Settings window are kept for each screen size, so a PC and a handheld sharing WalkMap's saved files each keep their own."},
+        {"__news", nil, "And more", "Quests to skip updated from Questie 12.18.0."},
     }, hidden = true},
 }
 NEWS_PAGE = #settingsPages

@@ -441,4 +441,6 @@ T = [
     ('Sound on', 'Ton an', 'Son activé'),
     ('Sound off', 'Ton aus', 'Son coupé'),
     ('Sounds in Replay your day', 'Töne beim Abspielen des Tages', 'Sons pour Rejouer votre journée'),
+    ('Your own flight times', 'Deine eigenen Flugzeiten', 'Vos propres temps de vol'),
+    ('Your setup on each screen', 'Deine Einrichtung auf jedem Bildschirm', 'Votre disposition sur chaque écran'),
 ]

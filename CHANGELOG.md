@@ -16,18 +16,18 @@ New
   and the money floats up where it happened with the coin sound. You hear
   it too: the game's own footsteps, hooves, splashes, waves and ghost
   sound, wind with wing beats and gryphon or wyvern calls on flights, a
-  sword's swing for each elite you kill, a toll when you die and the game's fanfares at a
-  level up or a quest (Sound button on
-  the player, or Settings > Map > Sounds in Replay your day). A list
-  next to the map counts time played, XP, gold, kills and deaths as it
-  plays and ends with the final result. Pick a day from the list; 7 days
-  are kept per character, and any day you keep stays. Settings > Map >
-  Replay your day turns it off.
+  sword's swing for each elite you kill, a toll when you die and the
+  game's fanfares at a level up or a quest (Sound button on the player,
+  or Settings > Map > Sounds in Replay your day). A list next to the map
+  counts time played, XP, gold, kills and deaths as it plays and ends with
+  the final result. The timeline counts time played: a logout or a long
+  AFK is a thin mark. With a controller LB/RB jump 5 minutes back or
+  forward. Pick a day from the list; 7 days are kept per character, and
+  any day you keep stays. Settings > Map > Replay your day turns it off.
 - Flight times: WalkMap times your own flights again. Your own time comes
   first, then ForeverDB.net's, then one shared by guild, group or friends.
   Times for routes ForeverDB.net lacks (some Tanaris routes, for example)
   are shared with your guild, group and online friends.
-
 - Window places per screen: the map's place and width, the tracker and the
   Settings window are kept for each screen size, so a PC, a handheld and a
   TV that share WalkMap's saved files each keep their own setup.

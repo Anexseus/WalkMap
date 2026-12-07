@@ -69,31 +69,31 @@ return {
         Mock.eq(#env.__printed, printed, "nothing written in chat")
         env.__combat = false
     end},
-    {"What's new 1.14.26: its rows, and zone arrows can be switched from it", function(Mock)
+    {"What's new 1.14.29: its rows, and Replay your day can be switched from it", function(Mock)
         local env, panel = start(Mock)
-        local labels = page(env, "What's new in WalkMap 1.14.26")
+        local labels = page(env, "What's new in WalkMap 1.14.29")
         Mock.ok(#labels >= 4, "rows shown (the rest scroll)")
-        Mock.ok(labels[1]:find("Boats, zeppelins and portals", 1, true), "the first row")
+        Mock.ok(labels[1]:find("Replay your day", 1, true), "the first row")
         local row
         for _, candidate in ipairs(panel.options) do
             local text = (candidate.label:GetText() or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
-            if candidate:IsShown() and text:sub(1, 11) == "Zone arrows" then row = candidate end
+            if candidate:IsShown() and text:sub(1, 15) == "Replay your day" then row = candidate end
         end
         Mock.ok(row, "a row to click")
         click(row)
-        Mock.eq(env.WalkMapCharacterSettings.zoneCrossings, false, "turned off from What's new")
+        Mock.eq(env.WalkMapCharacterSettings.dayReplay, false, "turned off from What's new")
     end},
-    {"Everyone who saw an older What's new gets 1.14.26's once", function(Mock)
-        for _, seen in ipairs({"1.14", "1.14.22", "1.14.25"}) do
+    {"Everyone who saw an older What's new gets 1.14.29's once", function(Mock)
+        for _, seen in ipairs({"1.14", "1.14.22", "1.14.26"}) do
             local env = Mock.new({playerMap = 1436, quests = {{header = "Westfall"}, {id = 101, title = "Westfall Stew", level = 13}}})
             env.loadAddon({welcomeSeen = true, newsSeen = seen}, {})
-            env.WalkMapExtras.Build = function() return "1.14.26" end -- a full release
+            env.WalkMapExtras.Build = function() return "1.14.29" end -- a full release
             env.fire("PLAYER_LOGIN")
             env.fire("PLAYER_ENTERING_WORLD")
             env.tick(1, 5)
             env.WalkMap_Toggle()
             env.tick(1, 5)
-            Mock.eq(env.WalkMapSettings.newsSeen, "1.14.26", "What's new shown after " .. seen)
+            Mock.eq(env.WalkMapSettings.newsSeen, "1.14.29", "What's new shown after " .. seen)
             Mock.ok(env.WalkMapExtras.SettingsPanel():IsShown(), "settings window open on What's new")
         end
     end},
@@ -484,7 +484,7 @@ return {
             return env
         end
         -- First run after the update on the PC: its place is kept for its screen.
-        local account = {welcomeSeen = true, newsSeen = "1.14.26", settingsWindowPos = {x = 5, y = 6}}
+        local account = {welcomeSeen = true, newsSeen = "1.14.29", settingsWindowPos = {x = 5, y = 6}}
         local character = {mapX = 100, mapY = -50, mapWidth = 900, trackerLayouts = {mouse = {point = "TOPRIGHT", x = -10, y = -200}}}
         local pc = boot(2560, 1440, account, character)
         Mock.eq(pc.WalkMapCharacterSettings.mapX, 100, "the PC keeps its place")

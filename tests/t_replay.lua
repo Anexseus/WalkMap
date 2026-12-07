@@ -13,7 +13,7 @@ local function start(Mock, character)
     env.__pos = {1436, 0.5, 0.5}
     env.__money = 10000
     env.GetMoney = function() return env.__money end
-    env.loadAddon({welcomeSeen = true, newsSeen = "1.14.26"}, character or {})
+    env.loadAddon({welcomeSeen = true, newsSeen = "1.14.29"}, character or {})
     env.C_Map.GetBestMapForUnit = function() return env.__pos[1] end
     env.C_Map.GetPlayerMapPosition = function(id)
         if id ~= env.__pos[1] then return nil end
