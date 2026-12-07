@@ -303,8 +303,12 @@ function replay.XPChanged()
     if type(current) ~= "number" or type(lvl) ~= "number" then return end
     if xp and level then
         local gained
-        if lvl > level then
+        -- A level up. The game can lower your XP before it raises your
+        -- level: XP going down is the level up too (XP is never lost), and
+        -- the late level is then not counted again.
+        if lvl > level or (lvl == level and current < xp) then
             gained = math.max(0, (xpMax or 0) - xp) + current
+            if lvl == level then lvl = level + 1 end
             event("level", lvl)
             snapshot()
         else

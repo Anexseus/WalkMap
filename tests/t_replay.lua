@@ -471,4 +471,26 @@ return {
         for _, f in ipairs(files) do if tostring(f):match("Waves%.ogg$") then seen.OwnWaves = true end end
         Mock.ok(seen.OwnWaves, "WalkMap's own waves when the game's file is missing")
     end},
+    {"XP over a level up is right, also when the game lowers XP before it raises the level", function(Mock)
+        local env = start(Mock)
+        local xp, max, lvl = 900, 1000, 20
+        env.UnitXP = function() return xp end
+        env.UnitXPMax = function() return max end
+        env.UnitLevel = function() return lvl end
+        env.fire("PLAYER_ENTERING_WORLD")
+        go(env, 1436, 0.40, 0.5, 3)
+        -- +250: 100 to level 21, 150 into it. The level shows up late.
+        xp, max = 150, 1200 env.fire("PLAYER_XP_UPDATE")
+        lvl = 21 env.fire("PLAYER_XP_UPDATE")
+        xp = 200 env.fire("PLAYER_XP_UPDATE")
+        local totals = env.WalkMapReplay.Totals("2026-12-07")
+        Mock.eq(totals.xp, 300, "100 + 150 + 50, the level not counted twice")
+        Mock.eq(totals.levels, 1, "one level up")
+        -- The usual order: level and XP together.
+        xp, max, lvl = 1100, 1200, 21 env.fire("PLAYER_XP_UPDATE")
+        xp, max, lvl = 40, 1400, 22 env.fire("PLAYER_XP_UPDATE")
+        totals = env.WalkMapReplay.Totals("2026-12-07")
+        Mock.eq(totals.xp, 300 + 900 + 100 + 40, "and the next level up")
+        Mock.eq(totals.levels, 2, "two level ups")
+    end},
 }
