@@ -284,4 +284,19 @@ return {
         env.tick(0.2, 2)
         Mock.eq(env.WalkMapCore.CurrentMap(), 1431, "its map")
     end},
+    {"Continent maps are not noted, and old continent points do not move the playback", function(Mock)
+        local env = start(Mock)
+        go(env, 1436, 0.40, 0.5, 30)
+        go(env, 1415, 0.30, 0.6, 30)
+        go(env, 1436, 0.45, 0.5, 30)
+        local p = today(env).p
+        for i = 2, #p, 4 do Mock.ok(p[i] ~= 1415, "no continent point") end
+        -- An old day with a continent point in the middle.
+        table.insert(p, #p - 3, 1415) table.insert(p, #p - 3, 3000) table.insert(p, #p - 3, 6000)
+        table.insert(p, #p - 6, p[#p - 7] + 1)
+        env.WalkMapReplay.Open()
+        local maps = {}
+        for _ = 1, 40 do env.tick(0.1, 1) maps[env.WalkMapCore.CurrentMap()] = true end
+        Mock.ok(not maps[1415], "never the continent")
+    end},
 }

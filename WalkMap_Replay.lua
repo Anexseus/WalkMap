@@ -110,10 +110,23 @@ end
 
 -- ------------------------------------------------------------ noting
 
+-- Zone maps only: for a moment (at login, on a boat) the game can name the
+-- continent or the world, and playback jumped there and back.
+local zoneLevel = {}
+local function isZone(map)
+    if zoneLevel[map] == nil then
+        local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(map)
+        local zone = Enum and Enum.UIMapType and Enum.UIMapType.Zone or 3
+        zoneLevel[map] = not (info and type(info.mapType) == "number" and info.mapType < zone)
+    end
+    return zoneLevel[map]
+end
+replay.IsZone = isZone
+
 local function position()
     if not (C_Map and C_Map.GetBestMapForUnit and C_Map.GetPlayerMapPosition) then return nil end
     local okMap, map = pcall(C_Map.GetBestMapForUnit, "player")
-    if not okMap or type(map) ~= "number" then return nil end
+    if not okMap or type(map) ~= "number" or not isZone(map) then return nil end
     local okPos, pos = pcall(C_Map.GetPlayerMapPosition, map, "player")
     if not okPos or not pos or not pos.GetXY then return nil end
     local x, y = pos:GetXY()
@@ -571,7 +584,8 @@ local function spot()
     local best
     for i = 1, #p, 4 do
         if p[i] > state.t then break end
-        best = i
+        -- Days noted before this fix can hold a continent point: skip it.
+        if isZone(p[i + 1]) then best = i end
     end
     if not best then return nil end
     return p[best + 1], p[best + 2], p[best + 3]
