@@ -290,6 +290,9 @@ end
 -- ------------------------------------------------------------ playback
 
 local panel, lines, skulls, floats, dot, kills = nil, {}, {}, {}, nil, {}
+-- Money waits its turn: one rises at a time, a little after the last one.
+local waiting, nextFloat, lastSound = {}, 0, -100
+local FLOAT_GAP, SOUND_GAP, MAX_WAITING = 0.7, 1.5, 8
 local state = {key = nil, t = 0, playing = false, speed = 2, drawnMap = nil, drawn = 0, shown = 0,
     width = 0, events = 0, dotMap = nil}
 
@@ -310,17 +313,15 @@ local function fmtTime(t)
     t = math.max(0, math.floor(t or 0))
     return string.format("%02d:%02d", math.floor(t / 3600), math.floor(t / 60) % 60)
 end
+-- "1 [gold] 23 [silver] 45 [copper]" with the icons at a fixed size (the
+-- game's GetCoinTextureString drew them too small to see on the map).
 local function coins(copper)
     copper = math.abs(math.floor(copper or 0))
-    if GetCoinTextureString then
-        local ok, text = pcall(GetCoinTextureString, copper)
-        if ok and text then return text end
-    end
     local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
     local parts = {}
-    if g > 0 then parts[#parts + 1] = g .. "|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t" end
-    if s > 0 then parts[#parts + 1] = s .. "|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t" end
-    if c > 0 or #parts == 0 then parts[#parts + 1] = c .. "|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t" end
+    if g > 0 then parts[#parts + 1] = g .. "|TInterface\\MoneyFrame\\UI-GoldIcon:14:14:2:0|t" end
+    if s > 0 then parts[#parts + 1] = s .. "|TInterface\\MoneyFrame\\UI-SilverIcon:14:14:2:0|t" end
+    if c > 0 or #parts == 0 then parts[#parts + 1] = c .. "|TInterface\\MoneyFrame\\UI-CopperIcon:14:14:2:0|t" end
     return table.concat(parts, " ")
 end
 replay.Coins = coins
@@ -333,6 +334,7 @@ local function hideDrawing()
     for _, skull in ipairs(skulls) do skull:Hide() end
     for _, mark in ipairs(kills) do mark:Hide() end
     for _, float in ipairs(floats) do float:Hide() float.left = nil end
+    waiting, nextFloat = {}, 0
     if dot then dot:Hide() end
     state.drawnMap, state.drawn, state.shown = nil, 0, 0
 end
@@ -444,12 +446,10 @@ local function drawEvents(map, passedFrom)
                 place(skull, c, e[4], e[5])
                 skull:Show()
             elseif passedFrom and e[1] > passedFrom and type(e[6]) == "number" and e[6] ~= 0 then
-                local float = floatAt()
-                float:SetText((e[6] > 0 and "|cff40ff40+" or "|cffff5050-") .. coins(e[6]) .. "|r")
-                float.x, float.y, float.left, float.rise = e[4], e[5], 2.5, 0
-                place(float, c, e[4], e[5])
-                float:SetAlpha(1)
-                float:Show()
+                waiting[#waiting + 1] = {(e[6] > 0 and "|cff40ff40+" or "|cffff5050-") .. coins(e[6]) .. "|r",
+                    e[4], e[5]}
+                -- Played back fast, only the newest few wait.
+                while #waiting > MAX_WAITING do table.remove(waiting, 1) end
             end
         end
     end
@@ -457,8 +457,30 @@ local function drawEvents(map, passedFrom)
     for i = killCount + 1, #kills do kills[i]:Hide() end
 end
 
+-- The shop's coin sound, at most every SOUND_GAP seconds.
+local function coinSound()
+    local at = clock()
+    if at - lastSound < SOUND_GAP or not PlaySound then return end
+    lastSound = at
+    local sound = SOUNDKIT and SOUNDKIT.LOOT_WINDOW_COIN_SOUND or 120
+    pcall(PlaySound, sound, "SFX")
+end
+replay.CoinSound = coinSound
+
 local function moveFloats(elapsed)
     local c = canvas()
+    nextFloat = nextFloat - elapsed
+    if nextFloat <= 0 and waiting[1] then
+        local entry = table.remove(waiting, 1)
+        local float = floatAt()
+        float:SetText(entry[1])
+        float.x, float.y, float.left, float.rise = entry[2], entry[3], 2.5, 0
+        place(float, c, entry[2], entry[3])
+        float:SetAlpha(1)
+        float:Show()
+        nextFloat = FLOAT_GAP
+        coinSound()
+    end
     for _, float in ipairs(floats) do
         if float.left then
             float.left = float.left - elapsed
@@ -752,6 +774,7 @@ function replay.Drawn()
     return used, skullsShown, floatsShown, dot and dot:IsShown() or false, killsShown
 end
 function replay.Floats() return floats end
+function replay.Waiting() return #waiting end
 function replay.Lines() return lines end
 
 function replay.SettingChanged()

@@ -199,4 +199,31 @@ return {
         local _, _, _, _, marks = env.WalkMapReplay.Drawn()
         Mock.eq(marks, 2, "two red dots")
     end},
+    {"Money rises one after another, with the coin sound at most every 1.5 s", function(Mock)
+        local env = start(Mock)
+        local sounds = 0
+        env.PlaySound = function() sounds = sounds + 1 end
+        go(env, 1436, 0.40, 0.5, 30)
+        for _, kind in ipairs({"MERCHANT", "TRAINER", "MERCHANT"}) do
+            env.fire(kind == "MERCHANT" and "MERCHANT_SHOW" or "TRAINER_SHOW")
+            env.__money = env.__money + 100 env.fire("PLAYER_MONEY")
+            env.fire(kind == "MERCHANT" and "MERCHANT_CLOSED" or "TRAINER_CLOSED")
+            env.tick(5, 5)
+            env.__clock.seconds = env.__clock.seconds + 6
+        end
+        go(env, 1436, 0.45, 0.5, 30)
+        env.WalkMapReplay.Open()
+        env.tick(0.1, 1)
+        local function shown()
+            local n = 0
+            for _, f in ipairs(env.WalkMapReplay.Floats()) do if f:IsShown() then n = n + 1 end end
+            return n
+        end
+        env.tick(0.6, 6) -- 60x: the three sales pass at once
+        Mock.eq(shown(), 1, "one rises first")
+        Mock.ok(env.WalkMapReplay.Waiting() >= 1, "the others wait")
+        env.tick(1.6, 16)
+        Mock.eq(shown(), 3, "then the next ones, one by one")
+        Mock.eq(sounds, 2, "the coin sound, not three times in a row")
+    end},
 }
