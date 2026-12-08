@@ -61,6 +61,7 @@ WalkMapLocale.Add("frFR", {
     ["Automatic"] = "Automatique",
     ["Automatic uses your level. Or pick a range - 1-10, 11-20 and so on - to see the quest givers for it."] = "Automatique utilise votre niveau. Ou choisissez une tranche - 1-10, 11-20, etc. - pour voir ses donneurs de quêtes.",
     ["Back"] = "Retour",
+    ["Back in"] = "De retour dans",
     ["Background"] = "Fond",
     ["Bag sorting"] = "Tri des sacs",
     ["Bag sorting is disabled in Settings > Bags & vendors."] = "Le tri des sacs est désactivé dans Réglages > Sacs & marchands.",

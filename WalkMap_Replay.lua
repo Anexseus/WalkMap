@@ -522,7 +522,10 @@ local function visits()
     local list, open = {}, nil
     for _, ev in ipairs(e) do
         if ev[2] == "enter" then
-            open = {start = ev[1], finish = ev[1], name = ev[7], enter = ev,
+            -- Back in after dying in there (the run back as a ghost).
+            local before = list[#list]
+            local back = before and before.name == ev[7] and before.deaths > 0 and ev[1] - before.finish < 1800
+            open = {start = ev[1], finish = ev[1], name = ev[7], enter = ev, back = back or nil,
                 xp = 0, money = 0, kills = 0, elites = 0, deaths = 0, levels = 0}
             list[#list + 1] = open
         elseif open then
@@ -961,7 +964,9 @@ local function bannerText(e)
     if e[2] == "enter" then
         local v = visitOf(e)
         local minutes = v and math.floor((v.finish - v.start) / 60 + 0.5) or 0
-        return "|cffc8a0ff" .. tostring(e[7] or "?") .. " - " .. minutes .. " min|r"
+        local name = tostring(e[7] or "?")
+        if v and v.back then name = WalkMapL("Back in") .. " " .. name end
+        return "|cffc8a0ff" .. name .. " - " .. minutes .. " min|r"
     end
     if e[2] == "level" then return "|cffffd100" .. WalkMapL("Level up") .. " " .. tostring(e[6]) .. "!|r" end
     if e[2] == "death" then return "|cffff5050" .. WalkMapL("Died") .. "|r" end
@@ -980,7 +985,8 @@ visitFloat = function(e)
         parts[#parts + 1] = "|cffff6060" .. text .. "|r"
     end
     if v.levels > 0 then parts[#parts + 1] = "|cffffd100" .. WalkMapL("Level up") .. "!|r" end
-    if v.deaths > 0 then parts[#parts + 1] = "|cffff5050" .. v.deaths .. " " .. WalkMapL("deaths") .. "|r" end
+    if v.deaths == 1 then parts[#parts + 1] = "|cffff5050" .. WalkMapL("Died") .. "|r"
+    elseif v.deaths > 1 then parts[#parts + 1] = "|cffff5050" .. v.deaths .. " " .. WalkMapL("deaths") .. "|r" end
     if #parts == 0 then return nil end
     return table.concat(parts, "  ")
 end

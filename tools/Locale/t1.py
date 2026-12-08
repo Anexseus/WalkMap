@@ -447,4 +447,5 @@ T = [
     ('Out of', 'Raus aus', 'Sorti de'),
     ('kills', 'Kills', 'victimes'),
     ('XP', 'EP', 'XP'),
+    ('Back in', 'Zurück in', 'De retour dans'),
 ]

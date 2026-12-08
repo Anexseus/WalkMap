@@ -61,6 +61,7 @@ WalkMapLocale.Add("deDE", {
     ["Automatic"] = "Automatisch",
     ["Automatic uses your level. Or pick a range - 1-10, 11-20 and so on - to see the quest givers for it."] = "Automatisch nutzt deine Stufe. Oder wähle einen Bereich - 1-10, 11-20 und so weiter -, um die Questgeber dafür zu sehen.",
     ["Back"] = "Zurück",
+    ["Back in"] = "Zurück in",
     ["Background"] = "Hintergrund",
     ["Bag sorting"] = "Taschen sortieren",
     ["Bag sorting is disabled in Settings > Bags & vendors."] = "Taschensortierung ist unter Einstellungen > Taschen & Händler deaktiviert.",

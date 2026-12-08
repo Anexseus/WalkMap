@@ -611,4 +611,38 @@ return {
         Mock.eq(bands, 1, "a purple stretch on the bar")
         Mock.eq(env.WalkMapReplay.Totals("2026-12-07").kills, 20, "the totals count them")
     end},
+    {"Dying in a dungeon and running back: the ghost's way is drawn, and it is back in the same dungeon", function(Mock)
+        local env = start(Mock)
+        for i = 1, 6 do go(env, 1436, 0.30 + i * 0.01, 0.5, 30) end
+        local inside = true
+        env.IsInInstance = function() if inside then return true, "party" end return false, "none" end
+        env.GetInstanceInfo = function() return "The Deadmines", "party" end
+        local get = env.C_Map.GetPlayerMapPosition
+        env.C_Map.GetPlayerMapPosition = function(id) if inside then return nil end return get(id) end
+        env.fire("PLAYER_ENTERING_WORLD")
+        env.__clock.seconds = env.__clock.seconds + 600
+        env.fire("PLAYER_DEAD")
+        -- Released: at the graveyard, a ghost.
+        inside = false
+        env.UnitIsGhost = function() return true end
+        env.__clock.seconds = env.__clock.seconds + 20
+        env.fire("PLAYER_ENTERING_WORLD")
+        for i = 1, 8 do go(env, 1436, 0.20 + i * 0.02, 0.6, 10) end
+        inside = true
+        env.UnitIsGhost = function() return false end
+        env.fire("PLAYER_ENTERING_WORLD")
+        env.__clock.seconds = env.__clock.seconds + 900
+        inside = false
+        env.fire("PLAYER_ENTERING_WORLD")
+        go(env, 1436, 0.37, 0.5, 30)
+        env.WalkMapReplay.Open()
+        local visits = env.WalkMapReplay.Visits()
+        Mock.eq(#visits, 2, "two visits")
+        Mock.eq(visits[1].deaths, 1, "the death is in the first")
+        Mock.ok(visits[2].back, "the second is back in")
+        Mock.ok(env.WalkMapReplay.VisitFloat(visits[1].enter):find("Died", 1, true), "the first's float says you died")
+        local ghost = 0
+        for _, how in pairs(today(env).m) do if how == "ghost" then ghost = ghost + 1 end end
+        Mock.ok(ghost >= 3, "the run back is noted as a ghost")
+    end},
 }
