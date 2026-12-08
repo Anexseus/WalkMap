@@ -1,5 +1,16 @@
 # WalkMap changelog
 
+## 1.14.30
+
+New
+- Replay your day in dungeons, raids and battlegrounds: the game gives no
+  place in there, so WalkMap notes going in and out with the name at the
+  entrance. Played back, the dot stops there with the name and the time
+  spent, one float shows the XP, money and kills from inside, and the bar
+  shows the visit in purple. Die inside and run back: the ghost run is
+  drawn and it says Back in. A /reload inside no longer loses what happens
+  in there.
+
 ## 1.14.29
 
 New

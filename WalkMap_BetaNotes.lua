@@ -11,15 +11,11 @@
 -- round: raise it (2, 3, ...) when a beta adds something new to test, so
 -- the page shows again to testers who already saw it for this version.
 WalkMapBetaNotes = {
-    version = "1.14.29",
-    round = 6,
+    version = "1.14.30",
+    round = 1,
     items = {
-        {"Replay your day",
-         "Zones > Replay your day plays your day back on the map with the game's own sounds. Beta 6: the bar counts only time played (a thin mark where you logged out), LB/RB jump 5 minutes back or forward, and the hooves stay calm at high speed. XP over a level up is counted right."},
-        {"Your own flight times",
-         "Fly a few routes, also from Gadgetzan. The next time you open the flight master's map, the tooltip shows your own time. Guildmates and friends with this beta get your times for routes ForeverDB.net lacks."},
-        {"Your own setup on each screen",
-         "Beta 2: WalkMap keeps the map's place and width, the tracker and the Settings window for each screen size. Playing on more than one PC or a handheld with shared saved files? Place the map once on each, and it stays there. Closing the map now also closes Replay your day."},
+        {"Replay your day in dungeons",
+         "Run a dungeon, then play the day back. The dot stops at the entrance with the dungeon's name and time, and one float shows the XP, money and kills from inside. Die in there and run back? The ghost run is drawn, and it says Back in."},
         {"Found a problem?",
          "Send a Debug report (/walkmap debug) and the BugSack error if you have it. A short video helps for anything that looks wrong on the map."},
     },
