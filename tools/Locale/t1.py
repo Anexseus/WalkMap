@@ -443,4 +443,8 @@ T = [
     ('Sounds in Replay your day', 'Töne beim Abspielen des Tages', 'Sons pour Rejouer votre journée'),
     ('Your own flight times', 'Deine eigenen Flugzeiten', 'Vos propres temps de vol'),
     ('Your setup on each screen', 'Deine Einrichtung auf jedem Bildschirm', 'Votre disposition sur chaque écran'),
+    ('In', 'In', 'Dans'),
+    ('Out of', 'Raus aus', 'Sorti de'),
+    ('kills', 'Kills', 'victimes'),
+    ('XP', 'EP', 'XP'),
 ]

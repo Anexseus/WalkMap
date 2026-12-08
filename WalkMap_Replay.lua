@@ -224,6 +224,12 @@ local function event(kind, copper, extra)
     local entry = day(key)
     if not entry or #entry.e >= MAX_EVENTS then return end
     if not map and last and last[1] == key then map, x, y = last[3], last[4], last[5] end
+    -- No place (in a dungeon) and nothing this session (a /reload in
+    -- there): the day's last step outside.
+    if not map and #entry.p >= 4 then
+        local p = entry.p
+        map, x, y = p[#p - 2], p[#p - 1], p[#p]
+    end
     if not map then return end
     local list = entry.e
     local previous = list[#list]
@@ -349,6 +355,36 @@ local function killed(source, target)
     if target:find("^Creature") or target:find("^Vehicle") then event("kill", nil, eliteOf(target)) end
 end
 
+-- Dungeons, raids, battlegrounds: the game gives no place in there, so
+-- WalkMap notes going in and coming out, with the name, at the last place
+-- outside. A /reload inside does not note it twice.
+local function lastVisit(entry)
+    for i = #entry.e, 1, -1 do
+        local kind = entry.e[i][2]
+        if kind == "enter" or kind == "leave" then return entry.e[i] end
+    end
+end
+function replay.Instance()
+    if not on() or not IsInInstance then return end
+    local ok, inside, kind = pcall(IsInInstance)
+    if not ok then return end
+    local entry = day((today()))
+    if not entry then return end
+    local visit = lastVisit(entry)
+    local name
+    if inside and kind ~= "none" and GetInstanceInfo then
+        local done, instanceName = pcall(GetInstanceInfo)
+        if done and type(instanceName) == "string" and not secret(instanceName) then name = instanceName end
+    end
+    if inside and kind ~= "none" then
+        if visit and visit[2] == "enter" and visit[7] == name then return end
+        if visit and visit[2] == "enter" then event("leave", nil, visit[7]) end
+        event("enter", nil, name or "?")
+    elseif visit and visit[2] == "enter" then
+        event("leave", nil, visit[7])
+    end
+end
+
 watcher:SetScript("OnEvent", function(_, name, ...)
     if name == "PARTY_KILL" then
         if on() then killed(...) end
@@ -365,6 +401,7 @@ watcher:SetScript("OnEvent", function(_, name, ...)
         snapshot()
         if name == "PLAYER_LOGIN" then replay.Prune() end
         if on() then replay.Note() end
+        if name == "PLAYER_ENTERING_WORLD" then replay.Instance() end
     elseif name == "PLAYER_DEAD" then
         replay.Note()
         event("death")
@@ -438,7 +475,7 @@ local panel, lines, skulls, floats, dot, kills = nil, {}, {}, {}, nil, {}
 local arrows, arrowCount = {}, 0
 -- Money waits its turn: one rises at a time, a little after the last one.
 local waiting, nextFloat = {}, 0
-local momentSound
+local momentSound, visitFloat
 local FLOAT_GAP, SOUND_GAP, MAX_WAITING = 0.7, 1.5, 8
 local state = {key = nil, t = 0, playing = false, speed = 2, drawnMap = nil, drawn = 0, shown = 0,
     width = 0, events = 0, dotMap = nil}
@@ -475,6 +512,43 @@ replay.Coins = coins
 
 local function points() local entry = replay.Day(state.key) return entry and entry.p or {} end
 local function eventsOf() local entry = replay.Day(state.key) return entry and entry.e or {} end
+
+-- Visits to dungeons (raids, battlegrounds) on the day played: from going
+-- in to coming out (or the day's last event), with what happened inside.
+local visitCache = {}
+local function visits()
+    local e = eventsOf()
+    if visitCache.key == state.key and visitCache.n == #e then return visitCache.list end
+    local list, open = {}, nil
+    for _, ev in ipairs(e) do
+        if ev[2] == "enter" then
+            open = {start = ev[1], finish = ev[1], name = ev[7], enter = ev,
+                xp = 0, money = 0, kills = 0, elites = 0, deaths = 0, levels = 0}
+            list[#list + 1] = open
+        elseif open then
+            open.finish = ev[1]
+            if ev[2] == "leave" then open = nil
+            elseif ev[2] == "xp" then open.xp = open.xp + (ev[6] or 0)
+            elseif ev[2] == "level" then open.levels = open.levels + 1
+            elseif ev[2] == "death" then open.deaths = open.deaths + 1
+            elseif ev[2] == "kill" then
+                open.kills = open.kills + 1
+                if ev[7] == "elite" then open.elites = open.elites + 1 end
+            elseif type(ev[6]) == "number" then open.money = open.money + ev[6] end
+        end
+    end
+    visitCache = {key = state.key, n = #e, list = list}
+    return list
+end
+replay.Visits = visits
+-- Inside a visit (after going in, up to coming out): not drawn one by one.
+local function insideVisit(t)
+    for _, v in ipairs(visits()) do
+        if t > v.start and t <= v.finish then return v end
+    end
+    return nil
+end
+replay.InsideVisit = insideVisit
 
 local function hideDrawing()
     for _, line in ipairs(lines) do line:Hide() end
@@ -636,8 +710,12 @@ local function drawEvents(map, passedFrom)
     local c = canvas()
     local count, killCount = 0, 0
     for _, e in ipairs(eventsOf()) do
-        if e[1] <= state.t and e[3] == map then
+        if e[1] <= state.t and e[3] == map and not insideVisit(e[1]) then
             if passedFrom and e[1] > passedFrom and momentSound then momentSound(e) end
+            if e[2] == "enter" and passedFrom and e[1] > passedFrom and visitFloat then
+                local text = visitFloat(e)
+                if text then waiting[#waiting + 1] = {text, e[4], e[5]} end
+            end
             if e[2] == "kill" then
                 killCount = killCount + 1
                 local mark = killAt(killCount)
@@ -872,14 +950,42 @@ local BIG_MONEY = 50000 -- 5 gold
 local HOLD = 1.6
 local banner
 local function isBig(e)
-    if e[2] == "level" or e[2] == "death" then return true end
+    if insideVisit(e[1]) then return false end
+    if e[2] == "level" or e[2] == "death" or e[2] == "enter" then return true end
     return KINDS_MONEY and KINDS_MONEY[e[2]] and type(e[6]) == "number" and math.abs(e[6]) >= BIG_MONEY or false
 end
+local function visitOf(e)
+    for _, v in ipairs(visits()) do if v.enter == e then return v end end
+end
 local function bannerText(e)
+    if e[2] == "enter" then
+        local v = visitOf(e)
+        local minutes = v and math.floor((v.finish - v.start) / 60 + 0.5) or 0
+        return "|cffc8a0ff" .. tostring(e[7] or "?") .. " - " .. minutes .. " min|r"
+    end
     if e[2] == "level" then return "|cffffd100" .. WalkMapL("Level up") .. " " .. tostring(e[6]) .. "!|r" end
     if e[2] == "death" then return "|cffff5050" .. WalkMapL("Died") .. "|r" end
     return (e[6] > 0 and "|cff40ff40+" or "|cffff5050-") .. coins(e[6]) .. "|r"
 end
+-- What happened in a dungeon, floating up over its entrance.
+visitFloat = function(e)
+    local v = visitOf(e)
+    if not v then return nil end
+    local parts = {}
+    if v.xp > 0 then parts[#parts + 1] = "|cff8080ff+" .. thousands(v.xp) .. " " .. WalkMapL("XP") .. "|r" end
+    if v.money ~= 0 then parts[#parts + 1] = (v.money > 0 and "|cff40ff40+" or "|cffff5050-") .. coins(v.money) .. "|r" end
+    if v.kills > 0 then
+        local text = v.kills .. " " .. WalkMapL("kills")
+        if v.elites > 0 then text = text .. " (" .. v.elites .. " " .. WalkMapL("elites") .. ")" end
+        parts[#parts + 1] = "|cffff6060" .. text .. "|r"
+    end
+    if v.levels > 0 then parts[#parts + 1] = "|cffffd100" .. WalkMapL("Level up") .. "!|r" end
+    if v.deaths > 0 then parts[#parts + 1] = "|cffff5050" .. v.deaths .. " " .. WalkMapL("deaths") .. "|r" end
+    if #parts == 0 then return nil end
+    return table.concat(parts, "  ")
+end
+replay.VisitFloat = visitFloat
+
 local function showBanner(e)
     local c = canvas()
     if not banner then
@@ -1245,6 +1351,26 @@ local function markBreaks(bar)
         mark:Show()
     end
     for i = shown + 1, #bar.breaks do bar.breaks[i]:Hide() end
+    -- Dungeon visits: a purple stretch of the bar.
+    bar.visits = bar.visits or {}
+    local count = 0
+    for _, v in ipairs(visits()) do
+        if count >= 12 then break end
+        count = count + 1
+        local band = bar.visits[count]
+        if not band then
+            band = bar:CreateTexture(nil, "ARTWORK", nil, 2)
+            band:SetColorTexture(0.62, 0.42, 1, 0.55)
+            bar.visits[count] = band
+        end
+        local from, to = replay.ShareOf(v.start), replay.ShareOf(v.finish)
+        band:ClearAllPoints()
+        band:SetPoint("TOPLEFT", bar, "TOPLEFT", width * from, 0)
+        band:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", width * from, 0)
+        band:SetWidth(math.max(2, width * (to - from)))
+        band:Show()
+    end
+    for i = count + 1, #bar.visits do bar.visits[i]:Hide() end
 end
 
 local function createPanel()
@@ -1467,6 +1593,10 @@ updateList = function(force)
             text = "|cffffd100" .. WalkMapL("Level up") .. " " .. tostring(amount or "") .. "|r"
         elseif kind == "death" then
             text = "|cffff5050" .. WalkMapL("Died") .. "|r"
+        elseif kind == "enter" then
+            text = "|cffc8a0ff" .. WalkMapL("In") .. " " .. tostring(e[7] or "?") .. "|r"
+        elseif kind == "leave" then
+            text = "|cffc8a0ff" .. WalkMapL("Out of") .. " " .. tostring(e[7] or "?") .. "|r"
         end
         if text then
             latest[#latest + 1] = "|cff9a9a9a" .. fmtTime(e[1]) .. "|r  " .. text

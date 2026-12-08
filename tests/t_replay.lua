@@ -553,4 +553,62 @@ return {
         for _, mark in ipairs(env.WalkMapReplay.List():GetParent().bar.breaks or {}) do if mark:IsShown() then marks = marks + 1 end end
         Mock.eq(marks, 1, "one mark for the logout")
     end},
+    {"A dungeon: in and out noted with its name at the entrance, played back as one moment with what happened inside", function(Mock)
+        local env = start(Mock)
+        local xp = 1000
+        env.UnitXP = function() return xp end
+        env.UnitXPMax = function() return 100000 end
+        env.UnitLevel = function() return 20 end
+        env.UnitGUID = function(unit) return unit == "player" and "Player-1-AAA" or nil end
+        env.fire("PLAYER_ENTERING_WORLD")
+        for i = 1, 6 do go(env, 1436, 0.30 + i * 0.01, 0.5, 30) end
+        -- In: no place in there.
+        local inside = true
+        env.IsInInstance = function() if inside then return true, "party" end return false, "none" end
+        env.GetInstanceInfo = function() return "The Deadmines", "party" end
+        local get = env.C_Map.GetPlayerMapPosition
+        env.C_Map.GetPlayerMapPosition = function(id) if inside then return nil end return get(id) end
+        env.fire("PLAYER_ENTERING_WORLD")
+        for i = 1, 20 do
+            env.__clock.seconds = env.__clock.seconds + 60
+            env.fire("PARTY_KILL", "Player-1-AAA", "Creature-0-1-2-3-299-00" .. (10 + i))
+            xp = xp + 300 env.fire("PLAYER_XP_UPDATE")
+        end
+        env.fire("PLAYER_ENTERING_WORLD") -- a /reload inside: not noted twice
+        inside = false
+        env.__clock.seconds = env.__clock.seconds + 30
+        env.fire("PLAYER_ENTERING_WORLD")
+        for i = 1, 6 do go(env, 1436, 0.37 + i * 0.01, 0.5, 30) end
+        local enters, leaves, entrance = 0, 0, nil
+        for _, e in ipairs(today(env).e) do
+            if e[2] == "enter" then enters = enters + 1 entrance = e end
+            if e[2] == "leave" then leaves = leaves + 1 end
+        end
+        Mock.eq(enters, 1, "in once")
+        Mock.eq(leaves, 1, "out once")
+        Mock.eq(entrance[7], "The Deadmines", "with the name")
+        Mock.ok(math.abs(entrance[4] - 3600) < 50, "at the last place outside")
+        local visit = env.WalkMapReplay.Visits()
+        env.WalkMapReplay.Open()
+        visit = env.WalkMapReplay.Visits()[1]
+        Mock.eq(visit.kills, 20, "20 kills inside")
+        Mock.eq(visit.xp, 6000, "6000 XP inside")
+        local text = env.WalkMapReplay.VisitFloat(visit.enter)
+        Mock.ok(text:find("20 kills", 1, true) and text:find("6,000", 1, true), "the float: " .. text)
+        -- Played: the dot stops at the entrance with the banner, the kills are not stacked there.
+        env.WalkMapReplay.State().speed = 3
+        for _ = 1, 40 do
+            env.tick(0.1, 1)
+            local banner = env.WalkMapReplay.Banner()
+            if banner and banner:IsShown() and banner.text:GetText():find("Deadmines", 1, true) then visit.seen = banner.text:GetText() end
+        end
+        Mock.ok(visit.seen and visit.seen:find("min", 1, true), "the banner names it with its time: " .. tostring(visit.seen))
+        Mock.ok(env.WalkMapReplay.State().t > visit.finish, "played past the dungeon")
+        local shown = select(5, env.WalkMapReplay.Drawn())
+        Mock.eq(shown, 0, "no pile of red dots at the entrance")
+        local bands = 0
+        for _, band in ipairs(env.WalkMapReplay.List():GetParent().bar.visits or {}) do if band:IsShown() then bands = bands + 1 end end
+        Mock.eq(bands, 1, "a purple stretch on the bar")
+        Mock.eq(env.WalkMapReplay.Totals("2026-12-07").kills, 20, "the totals count them")
+    end},
 }
