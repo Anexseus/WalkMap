@@ -463,4 +463,6 @@ T = [
     ('death', 'Tod', 'mort'),
     ('Day summary at login', 'Tageszusammenfassung beim Login', 'Résumé du jour à la connexion'),
     ('Choose a day.', 'Wähle einen Tag.', 'Choisissez un jour.'),
+    ('5 min back', '5 Min. zurück', '5 min en arrière'),
+    ('5 min forward', '5 Min. vor', '5 min en avant'),
 ]

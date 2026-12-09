@@ -1692,6 +1692,11 @@ local function createPanel()
     frame.bar = bar
     frame.clock = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     frame.clock:SetPoint("LEFT", bar, "RIGHT", 8, 0)
+    -- With a controller: what LB/RB do, just above the timeline.
+    frame.padHint = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    frame.padHint:SetPoint("BOTTOMLEFT", bar, "TOPLEFT", 0, 4)
+    frame.padHint:SetPoint("BOTTOMRIGHT", bar, "TOPRIGHT", 0, 4)
+    frame.padHint:SetJustifyH("CENTER")
 
     -- The running list (top right): totals so far, then the final result.
     local list = WalkMapProfile.CreateFrame("Frame", nil, frame)
@@ -1923,6 +1928,8 @@ updatePanel = function()
     setLabel(panel.keep, entry and entry.keep and "Kept" or "Keep this day")
     setLabel(panel.sound, soundsOn() and "Sound on" or "Sound off")
     setLabel(panel.icons, cleanOn() and "Icons off" or "Icons on")
+    local pad = WalkMapExtras and WalkMapExtras.ControllerMode and WalkMapExtras.ControllerMode()
+    panel.padHint:SetText(pad and ("|cffffd100LB|r " .. WalkMapL("5 min back") .. "     " .. WalkMapL("5 min forward") .. " |cffffd100RB|r") or "")
     panel.icons.label:SetTextColor(1, 1, 1, cleanOn() and 0.5 or 1)
     panel.sound.label:SetTextColor(1, 1, 1, soundsOn() and 1 or 0.5)
     local first, final = firstLast()

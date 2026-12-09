@@ -5,6 +5,8 @@
 WalkMapLocale.Add("frFR", {
     ["/walkmap day sums up your day so far (Replay your day)."] = "/walkmap day résume votre journée jusqu'ici (Rejouer votre journée).",
     ["/walkmap news shows what's new in this version."] = "/walkmap news affiche les nouveautés de cette version.",
+    ["5 min back"] = "5 min en arrière",
+    ["5 min forward"] = "5 min en avant",
     ["< Back"] = "< Retour",
     ["A Debug report button now sits at the bottom left of the settings window. /walkmap debug opens the report window too, also in combat and above the settings window."] = "Un bouton Rapport de débogage se trouve maintenant en bas à gauche de la fenêtre des réglages. /walkmap debug ouvre aussi la fenêtre du rapport, même en combat et par-dessus les réglages.",
     ["A character's first login with WalkMap starts from the saved account settings."] = "À la première connexion d'un personnage avec WalkMap, les réglages enregistrés du compte sont utilisés.",

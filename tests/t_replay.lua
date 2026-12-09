@@ -512,10 +512,13 @@ return {
         Mock.ok(hooves <= 21, "a calm beat, not a pile (" .. hooves .. ")")
         Mock.eq(#files <= 30, true, "few sounds in all (" .. #files .. ")")
     end},
-    {"LB/RB jump back and forward 5 minutes in the player", function(Mock)
+    {"LB/RB jump back and forward 5 minutes in the player; with a controller the bar says so", function(Mock)
         local env = start(Mock)
         for i = 1, 40 do go(env, 1436, 0.10 + i * 0.01, 0.5, 60) end
+        env.WalkMapExtras.ControllerMode = function() return true end
         env.WalkMapReplay.Open()
+        local hint = env.WalkMapReplay.List():GetParent().padHint:GetText()
+        Mock.ok(hint:find("LB", 1, true) and hint:find("RB", 1, true) and hint:find("5 min", 1, true), "the hint: " .. hint)
         local state = env.WalkMapReplay.State()
         local start = state.t
         Mock.ok(env.WalkMapReplay.Step(1), "forward")
