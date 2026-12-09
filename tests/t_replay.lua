@@ -739,9 +739,8 @@ return {
         Mock.ok(env.WalkMapCharacterSettings.replayClean, "on")
         Mock.eq(pin:GetAlpha(), 0, "the pin fades out (not hidden: no blinking)")
         Mock.ok(not pin:IsMouseEnabled(), "and takes no mouse")
-        pin:Hide() pin:Show() -- the map draws again
-        env.tick(0.5, 5)
-        Mock.eq(pin:GetAlpha(), 0, "still faded after the map draws again")
+        pin:Hide() pin:Show() pin:SetAlpha(1) -- the map draws again, a quest area sets its alpha
+        Mock.eq(pin:GetAlpha(), 0, "faded again at once: no blink")
         Mock.eq(panel.icons.label:GetText(), "Icons off", "the button says so")
         env.WalkMapReplay.Close()
         Mock.eq(pin:GetAlpha(), 1, "back when the player closes")

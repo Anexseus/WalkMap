@@ -1214,18 +1214,41 @@ local function muteMouse(frame, depth)
         for _, child in ipairs({frame:GetChildren()}) do muteMouse(child, depth + 1) end
     end
 end
+-- The map sets some icons' alpha itself as it draws (quest areas: 1): a
+-- hook on each faded icon fades it again at once, so nothing blinks, and
+-- keeps the alpha the map wanted for when the icons come back.
+local cleaning, hooked, inHook = false, {}, false
+local function onSetAlpha(self, alpha)
+    if not cleaning or inHook or cleaned[self] == nil then return end
+    if (alpha or 0) > 0 then
+        cleaned[self] = alpha
+        inHook = true
+        self:SetAlpha(0)
+        inHook = false
+    end
+end
 local function applyClean()
     local c = canvas()
     if not (c and c.GetChildren) then return end
+    cleaning = true
     for _, child in ipairs({c:GetChildren()}) do
         if child ~= layer and child.SetAlpha then
             if cleaned[child] == nil then cleaned[child] = child.GetAlpha and child:GetAlpha() or 1 end
-            if (child:GetAlpha() or 1) > 0 then child:SetAlpha(0) end
+            if not hooked[child] and hooksecurefunc then
+                hooked[child] = true
+                pcall(hooksecurefunc, child, "SetAlpha", onSetAlpha)
+            end
+            if (child:GetAlpha() or 1) > 0 then
+                inHook = true
+                child:SetAlpha(0)
+                inHook = false
+            end
             muteMouse(child, 1)
         end
     end
 end
 local function restoreClean()
+    cleaning = false
     for child, alpha in pairs(cleaned) do child:SetAlpha(alpha or 1) end
     for frame, was in pairs(muted) do if was then pcall(frame.EnableMouse, frame, true) end end
     cleaned, muted = {}, {}
@@ -1561,10 +1584,6 @@ local function createPanel()
     frame:EnableMouse(true)
     if WalkMapUI and WalkMapUI.Menu then pcall(WalkMapUI.Menu, frame) end
 
-    -- The title; the day itself is the drop-down at the bottom left.
-    frame.title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    frame.title:SetPoint("TOPLEFT", frame, "TOPLEFT", 12, -9)
-    frame.title:SetText(WalkMapL("Your day"))
 
     -- The list of saved days, above the panel.
     local days = WalkMapProfile.CreateFrame("Frame", nil, frame)
@@ -1578,7 +1597,7 @@ local function createPanel()
     days:Hide()
     frame.days = days
     frame.summary = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    frame.summary:SetPoint("LEFT", frame.title, "RIGHT", 12, 0)
+    frame.summary:SetPoint("TOPLEFT", frame, "TOPLEFT", 12, -10)
     frame.summary:SetPoint("RIGHT", frame, "RIGHT", -200, 0)
     frame.summary:SetJustifyH("LEFT")
 
