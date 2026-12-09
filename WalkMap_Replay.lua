@@ -1531,6 +1531,21 @@ local function markBreaks(bar)
     for i = count + 1, #bar.visits do bar.visits[i]:Hide() end
 end
 
+-- The map's focus icon (WalkMap_ControllerNative.lua) sits half past the
+-- map window's bottom edge; with the player open below the map it would
+-- cross the player's border, so it moves to the player's bottom edge.
+local function moveFocusHint(below)
+    local owner = WalkMapCore and WalkMapCore.frame
+    local hint = owner and owner.walkmapFocusHint
+    if not hint then return end
+    local classicLook = WalkMapUI and WalkMapUI.Look and WalkMapUI.Look() == "classic"
+    local anchor = below or owner
+    hint:ClearAllPoints()
+    hint:SetPoint("CENTER", anchor, "BOTTOM", 0, classicLook and 2 or -1)
+    hint:SetFrameLevel((anchor:GetFrameLevel() or 1) + 60)
+end
+replay.MoveFocusHint = moveFocusHint
+
 local function createPanel()
     local core = WalkMapCore
     -- Outside the map window, so nothing covers the map: the bar below it,
@@ -1701,7 +1716,9 @@ local function createPanel()
 
     frame:SetScript("OnUpdate", tick)
     -- The map closed (or the panel did): back to where you are next time.
+    frame:SetScript("OnShow", function(self) moveFocusHint(self) end)
     frame:SetScript("OnHide", function(self)
+        moveFocusHint(nil)
         state.playing = false
         restoreClean()
         if self.moments and self.moments:IsShown() then self.moments:Hide() end

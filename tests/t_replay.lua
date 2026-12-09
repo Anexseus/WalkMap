@@ -750,4 +750,21 @@ return {
         env.tick(0.5, 5)
         Mock.eq(pin:GetAlpha(), 0, "and remembered next time")
     end},
+    {"The map's focus icon moves to the player's bottom edge while it is open, and back", function(Mock)
+        local env = start(Mock)
+        for i = 1, 4 do go(env, 1436, 0.10 + i * 0.01, 0.5, 30) end
+        local owner = env.WalkMapCore.frame
+        local hint = owner.walkmapFocusHint
+        if not hint then
+            hint = env.CreateFrame("Frame", nil, owner)
+            owner.walkmapFocusHint = hint
+        end
+        env.WalkMapReplay.Open()
+        local panel = env.WalkMapReplay.List():GetParent()
+        local point = {hint:GetPoint(1)}
+        Mock.eq(point[2], panel, "on the player")
+        env.WalkMapReplay.Close()
+        point = {hint:GetPoint(1)}
+        Mock.eq(point[2], owner, "back on the map")
+    end},
 }
