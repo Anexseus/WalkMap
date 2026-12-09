@@ -1196,21 +1196,39 @@ local function cleanOn()
     return type(WalkMapCharacterSettings) == "table" and WalkMapCharacterSettings.replayClean == true
 end
 replay.CleanOn = cleanOn
+-- Faded out, not hidden: the map shows its icons again as it draws, and a
+-- hidden icon shown again would blink. Faded icons take no mouse.
+local muted = {}
+local function muteMouse(frame, depth)
+    if depth > 4 then return end
+    if frame.IsMouseEnabled and frame.EnableMouse then
+        local ok, enabled = pcall(frame.IsMouseEnabled, frame)
+        if ok and enabled then
+            if muted[frame] == nil then muted[frame] = true end
+            pcall(frame.EnableMouse, frame, false)
+        elseif muted[frame] == nil then
+            muted[frame] = false
+        end
+    end
+    if frame.GetChildren then
+        for _, child in ipairs({frame:GetChildren()}) do muteMouse(child, depth + 1) end
+    end
+end
 local function applyClean()
     local c = canvas()
     if not (c and c.GetChildren) then return end
     for _, child in ipairs({c:GetChildren()}) do
-        if child ~= layer and child.IsShown and child:IsShown() then
-            cleaned[child] = true
-            child:Hide()
+        if child ~= layer and child.SetAlpha then
+            if cleaned[child] == nil then cleaned[child] = child.GetAlpha and child:GetAlpha() or 1 end
+            if (child:GetAlpha() or 1) > 0 then child:SetAlpha(0) end
+            muteMouse(child, 1)
         end
     end
 end
 local function restoreClean()
-    local any = false
-    for child in pairs(cleaned) do child:Show() any = true end
-    cleaned = {}
-    if any and WalkMapCore and WalkMapCore.RefreshQuests then pcall(WalkMapCore.RefreshQuests) end
+    for child, alpha in pairs(cleaned) do child:SetAlpha(alpha or 1) end
+    for frame, was in pairs(muted) do if was then pcall(frame.EnableMouse, frame, true) end end
+    cleaned, muted = {}, {}
 end
 replay.Cleaned = function() return cleaned end
 function replay.SetClean(value)
@@ -1352,14 +1370,6 @@ function replay.ToggleDays()
     for i = #list + 1, #days.rows do days.rows[i]:Hide() end
     days:SetHeight(#list * 20 + 12)
     days:Show()
-end
-
-local function stepDay(direction)
-    local list = replay.Days()
-    local index
-    for i, key in ipairs(list) do if key == state.key then index = i end end
-    index = (index or 1) - direction
-    if list[index] then chooseDay(list[index]) end
 end
 
 -- The day's big moments: level ups, deaths, dungeons and big sums. Pick
@@ -1536,25 +1546,10 @@ local function createPanel()
     frame:EnableMouse(true)
     if WalkMapUI and WalkMapUI.Menu then pcall(WalkMapUI.Menu, frame) end
 
-    -- The day: click it to pick another one from the list.
-    frame.dayButton = WalkMapProfile.CreateFrame("Button", nil, frame)
-    frame.dayButton:SetPoint("TOPLEFT", frame, "TOPLEFT", 8, -4)
-    frame.dayButton:SetSize(220, 20)
-    frame.title = frame.dayButton:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    frame.title:SetPoint("LEFT", frame.dayButton, "LEFT", 4, 0)
-    frame.dayButton:SetScript("OnClick", function() replay.ToggleDays() end)
-    frame.dayButton:SetScript("OnEnter", function(self)
-        frame.title:SetTextColor(1, 1, 1)
-        if GameTooltip then
-            GameTooltip:SetOwner(self, "ANCHOR_TOP")
-            GameTooltip:SetText(WalkMapL("Click to choose a day."))
-            GameTooltip:Show()
-        end
-    end)
-    frame.dayButton:SetScript("OnLeave", function()
-        frame.title:SetTextColor(1, 0.82, 0)
-        if GameTooltip then GameTooltip:Hide() end
-    end)
+    -- The title; the day itself is the drop-down at the bottom left.
+    frame.title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    frame.title:SetPoint("TOPLEFT", frame, "TOPLEFT", 12, -9)
+    frame.title:SetText(WalkMapL("Your day"))
 
     -- The list of saved days, above the panel.
     local days = WalkMapProfile.CreateFrame("Frame", nil, frame)
@@ -1594,8 +1589,19 @@ local function createPanel()
     moments:Hide()
     frame.moments = moments
 
-    frame.prev = makeButton(frame, 26, "<", function() stepDay(-1) end)
-    frame.prev:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 10, 10)
+    -- The day: a drop-down of the saved days (the first button, so the
+    -- D-pad reaches it from Play).
+    frame.dayPick = makeButton(frame, 112, "", function() replay.ToggleDays() end)
+    frame.dayPick:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 10, 10)
+    frame.dayPick:SetScript("OnEnter", function(self)
+        if GameTooltip then
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText(WalkMapL("Choose a day."))
+            GameTooltip:Show()
+        end
+    end)
+    frame.dayPick:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    frame.dayButton = frame.dayPick
     frame.play = makeButton(frame, 64, "Play", function()
         local _, final = firstLast()
         if not state.playing and state.t >= final then replay.Seek((firstLast())) end
@@ -1603,14 +1609,12 @@ local function createPanel()
         if not state.playing then stopLong() end
         updatePanel()
     end)
-    frame.play:SetPoint("LEFT", frame.prev, "RIGHT", 4, 0)
-    frame.next = makeButton(frame, 26, ">", function() stepDay(1) end)
-    frame.next:SetPoint("LEFT", frame.play, "RIGHT", 4, 0)
+    frame.play:SetPoint("LEFT", frame.dayPick, "RIGHT", 6, 0)
     frame.speed = makeButton(frame, 50, "60x", function()
         state.speed = state.speed % #SPEEDS + 1
         updatePanel()
     end)
-    frame.speed:SetPoint("LEFT", frame.next, "RIGHT", 8, 0)
+    frame.speed:SetPoint("LEFT", frame.play, "RIGHT", 6, 0)
     frame.keep = makeButton(frame, 92, "Keep this day", function()
         local entry = replay.Day(state.key)
         if entry then replay.Keep(state.key, not entry.keep) end
@@ -1691,7 +1695,7 @@ local function createPanel()
     -- navigation like WalkMap's quest log (D-pad between buttons, A to press).
     if WalkMapNativeController and WalkMapNativeController.WatchPanel then
         pcall(WalkMapNativeController.WatchPanel, frame, nil)
-        pcall(WalkMapNativeController.WatchPanel, days, frame.dayButton)
+        pcall(WalkMapNativeController.WatchPanel, days, frame.dayPick)
         pcall(WalkMapNativeController.WatchPanel, moments, frame.momentsButton)
     end
 
@@ -1867,7 +1871,7 @@ updatePanel = function()
     if not panel then return end
     updateList()
     local entry = replay.Day(state.key)
-    panel.title:SetText(WalkMapL("Your day") .. ": " .. dayName(state.key))
+    panel.dayPick.label:SetText(dayName(state.key) .. "  |TInterface\\Buttons\\Arrow-Down-Up:12:12:0:-4|t")
     local s = replay.Summary(state.key)
     -- Distance, and what the route's colours mean.
     local legend = {}
@@ -1891,9 +1895,6 @@ updatePanel = function()
     local width = panel.bar:GetWidth() or 0
     panel.bar.fill:SetWidth(math.max(1, width * math.max(0, math.min(1, share))))
     panel.clock:SetText(fmtTime(state.t))
-    local list = replay.Days()
-    panel.prev:SetEnabled(list[#list] ~= state.key)
-    panel.next:SetEnabled(list[1] ~= state.key)
 end
 
 -- Zones > Replay your day: open the map with the newest day.

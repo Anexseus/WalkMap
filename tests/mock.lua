@@ -107,6 +107,8 @@ function W:UnregisterAllEvents() self.__events = {} end
 function W:IsEventRegistered(event) return self.__events[event] == true end
 function W:SetAlpha(a) self.__alpha = a end
 function W:GetAlpha() return self.__alpha end
+function W:EnableMouse(on) self.__mouse = on and true or false end
+function W:IsMouseEnabled() return self.__mouse == true end
 function W:SetChecked(v) self.__checked = v and true or false end
 function W:GetChecked() return self.__checked == true end
 function W:IsMouseOver() return self.__mouseOver == true end

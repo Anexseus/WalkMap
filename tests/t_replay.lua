@@ -731,18 +731,23 @@ return {
         for i = 1, 10 do go(env, 1436, 0.10 + i * 0.01, 0.5, 30) end
         local canvas = env.WalkMapCore.canvas
         local pin = env.CreateFrame("Frame", nil, canvas)
-        pin:Show()
+        pin:Show() pin:SetAlpha(1) pin:EnableMouse(true)
         canvas.GetChildren = function() return pin end
         env.WalkMapReplay.Open()
         local panel = env.WalkMapReplay.List():GetParent()
         panel.icons:GetScript("OnClick")(panel.icons)
         Mock.ok(env.WalkMapCharacterSettings.replayClean, "on")
-        Mock.ok(not pin:IsShown(), "the pin steps aside")
+        Mock.eq(pin:GetAlpha(), 0, "the pin fades out (not hidden: no blinking)")
+        Mock.ok(not pin:IsMouseEnabled(), "and takes no mouse")
+        pin:Hide() pin:Show() -- the map draws again
+        env.tick(0.5, 5)
+        Mock.eq(pin:GetAlpha(), 0, "still faded after the map draws again")
         Mock.eq(panel.icons.label:GetText(), "Icons off", "the button says so")
         env.WalkMapReplay.Close()
-        Mock.ok(pin:IsShown(), "back when the player closes")
+        Mock.eq(pin:GetAlpha(), 1, "back when the player closes")
+        Mock.ok(pin:IsMouseEnabled(), "with its mouse")
         env.WalkMapReplay.Open()
         env.tick(0.5, 5)
-        Mock.ok(not pin:IsShown(), "and remembered next time")
+        Mock.eq(pin:GetAlpha(), 0, "and remembered next time")
     end},
 }

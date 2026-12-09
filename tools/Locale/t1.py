@@ -462,4 +462,5 @@ T = [
     ('level ups', 'Stufenaufstiege', 'niveaux gagnés'),
     ('death', 'Tod', 'mort'),
     ('Day summary at login', 'Tageszusammenfassung beim Login', 'Résumé du jour à la connexion'),
+    ('Choose a day.', 'Wähle einen Tag.', 'Choisissez un jour.'),
 ]

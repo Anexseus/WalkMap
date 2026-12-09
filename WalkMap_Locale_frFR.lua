@@ -101,6 +101,7 @@ WalkMapLocale.Add("frFR", {
     ["Changing the language"] = "Changer de langue",
     ["Character"] = "Personnage",
     ["Chat"] = "Discussion",
+    ["Choose a day."] = "Choisissez un jour.",
     ["Choose a look"] = "Choisissez une apparence",
     ["Choose a quest."] = "Choisissez une quête.",
     ["Choose one"] = "Choisissez-en une",

@@ -26,6 +26,9 @@ New
 Changed
 - Replay your day: no more gryphon or wyvern cries on flights, just wind
   and wing beats.
+- Replay your day: the day is a drop-down button at the bottom left (next
+  to Play, easy to reach with the D-pad); the < and > buttons are gone.
+- Replay your day, Icons off: icons fade out instead of blinking.
 
 ## 1.14.29
 

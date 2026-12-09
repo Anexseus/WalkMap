@@ -101,6 +101,7 @@ WalkMapLocale.Add("deDE", {
     ["Changing the language"] = "Sprache wechseln",
     ["Character"] = "Charakter",
     ["Chat"] = "Chat",
+    ["Choose a day."] = "Wähle einen Tag.",
     ["Choose a look"] = "Wähle ein Aussehen",
     ["Choose a quest."] = "Wähle eine Quest.",
     ["Choose one"] = "Wähle eine",
