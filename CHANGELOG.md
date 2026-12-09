@@ -10,6 +10,18 @@ New
   shows the visit in purple. Die inside and run back: the ghost run is
   drawn and it says Back in. A /reload inside no longer loses what happens
   in there.
+- Replay your day, Moments: a list of the day's level ups, deaths,
+  dungeons and big sums; pick one to jump to just before it.
+- Replay your day: XP and gold per hour played, for the day so far and
+  the last hour.
+- Replay your day: quests you hand in are listed by name under Latest,
+  with their money.
+- Replay your day: the day list is a week overview (time played, XP,
+  money, kills, deaths) with your best day marked.
+- Replay your day, Icons off: WalkMap's icons step aside while the day
+  plays, for a clean map. Remembered.
+- Day summary at login: one line in the chat about your last day played
+  (Settings > Map, on by default). /walkmap day shows today's.
 
 Changed
 - Replay your day: no more gryphon or wyvern cries on flights, just wind

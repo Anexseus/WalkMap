@@ -63,7 +63,8 @@ return {
         env.__money = env.__money + 500 env.fire("PLAYER_MONEY")
         env.tick(5, 5)
         env.__money = env.__money + 7 env.fire("PLAYER_MONEY")
-        local e = today(env).e
+        local e = {}
+        for _, ev in ipairs(today(env).e) do if ev[2] ~= "turnin" then e[#e + 1] = ev end end
         Mock.eq(#e, 4, "vendor in, vendor out, loot, quest")
         Mock.eq(e[1][2] .. e[1][6], "vendor200", "two sales added up")
         Mock.eq(e[2][2] .. e[2][6], "vendor-300", "a purchase on its own")
@@ -277,7 +278,7 @@ return {
         local row = panelDays.rows[2]
         Mock.ok(row:IsShown() and row.key == "2026-12-05", "the older day")
         Mock.ok(row.label:GetText():find("5/12 2026", 1, true) and row.label:GetText():find("*", 1, true), row.label:GetText())
-        Mock.eq(row.detail:GetText(), "0:30  0 XP", "time played")
+        Mock.ok(row.detail:GetText():find("^0:30   0 XP") and row.detail:GetText():find("kills", 1, true), "time played, XP, money, kills: " .. row.detail:GetText())
         row:GetScript("OnClick")(row)
         Mock.eq(env.WalkMapReplay.State().key, "2026-12-05", "chosen")
         Mock.ok(not panelDays:IsShown(), "the list closes")
@@ -646,5 +647,102 @@ return {
         local ghost = 0
         for _, how in pairs(today(env).m) do if how == "ghost" then ghost = ghost + 1 end end
         Mock.ok(ghost >= 3, "the run back is noted as a ghost")
+    end},
+    {"Moments: level ups, deaths, dungeons and big sums; picking one jumps just before it", function(Mock)
+        local env = start(Mock)
+        local xp, lvl = 100, 20
+        env.UnitXP = function() return xp end
+        env.UnitXPMax = function() return 1000 end
+        env.UnitLevel = function() return lvl end
+        env.fire("PLAYER_ENTERING_WORLD")
+        for i = 1, 5 do go(env, 1436, 0.30 + i * 0.01, 0.5, 60) end
+        xp, lvl = 50, 21 env.fire("PLAYER_XP_UPDATE")
+        for i = 1, 5 do go(env, 1436, 0.40 + i * 0.01, 0.5, 60) end
+        env.fire("PLAYER_DEAD")
+        env.fire("MERCHANT_SHOW") env.__money = env.__money + 80000 env.fire("PLAYER_MONEY") env.fire("MERCHANT_CLOSED")
+        env.fire("MERCHANT_SHOW") env.__money = env.__money + 300 env.fire("PLAYER_MONEY") env.fire("MERCHANT_CLOSED")
+        for i = 1, 5 do go(env, 1436, 0.50 + i * 0.01, 0.5, 60) end
+        local moments = env.WalkMapReplay.Moments("2026-12-07")
+        Mock.eq(#moments, 3, "level up, death, the big sale (not the small one)")
+        Mock.ok(moments[1][2]:find("Level up 21", 1, true), moments[1][2])
+        env.WalkMapReplay.Open()
+        local panel = env.WalkMapReplay.List():GetParent()
+        panel.momentsButton:GetScript("OnClick")(panel.momentsButton)
+        Mock.ok(panel.moments:IsShown(), "the list opens")
+        local row = panel.moments.rows[2]
+        row:GetScript("OnClick")(row)
+        Mock.eq(env.WalkMapReplay.State().t, moments[2][1] - 3, "just before the death")
+        Mock.ok(not panel.moments:IsShown(), "the list closes")
+    end},
+    {"Per hour, quest names under Latest, and the week in the day list with the best day", function(Mock)
+        local env = start(Mock)
+        local xp = 0
+        env.UnitXP = function() return xp end
+        env.UnitXPMax = function() return 100000 end
+        env.UnitLevel = function() return 20 end
+        env.C_QuestLog.GetTitleForQuestID = function(id) return id == 42 and "The Defias Brotherhood" or nil end
+        env.fire("PLAYER_ENTERING_WORLD")
+        for i = 1, 40 do
+            go(env, 1436, 0.10 + i * 0.01, 0.5, 60)
+            xp = xp + 100 env.fire("PLAYER_XP_UPDATE")
+        end
+        env.fire("QUEST_COMPLETE")
+        env.fire("QUEST_TURNED_IN", 42, 500, 1500)
+        env.__money = env.__money + 1500 env.fire("PLAYER_MONEY")
+        go(env, 1436, 0.55, 0.5, 30)
+        today(env).s = {{10 * 3600, env.__clock.seconds}} -- played all along
+        env.WalkMapReplay.Open()
+        local state = env.WalkMapReplay.State()
+        local _, final = 0, 0
+        env.WalkMapReplay.Seek(state.t + 10 ^ 6)
+        local rate = env.WalkMapReplay.PerHour("2026-12-07", state.t)
+        Mock.ok(rate and math.abs(rate.xp - 6000) < 400, "about 6000 XP an hour: " .. tostring(rate and rate.xp))
+        local list = env.WalkMapReplay.List()
+        local labels = {}
+        for _, row in ipairs(list.rows) do labels[#labels + 1] = row[1]:GetText() or "" end
+        Mock.ok(table.concat(labels, "|"):find("XP per hour", 1, true), "an XP per hour row")
+        local found
+        for _, line in ipairs(list.log) do if (line:GetText() or ""):find("The Defias Brotherhood", 1, true) then found = line:GetText() end end
+        Mock.ok(found and found:find("+15", 1, true), "the quest by name with its money: " .. tostring(found))
+        -- An older, better day.
+        env.WalkMapCharacterSettings.replayDays["2026-12-05"] = {p = {}, e = {{36000, "xp", 1436, 0, 0, 99999}}, m = {}, s = {{36000, 37800}}, g = {}, d = 0}
+        env.WalkMapReplay.ToggleDays()
+        local days = list:GetParent().days
+        local best
+        for _, row in ipairs(days.rows) do if row:IsShown() and row.label:GetText():find("best", 1, true) then best = row.key end end
+        Mock.eq(best, "2026-12-05", "the best day is marked")
+    end},
+    {"Day summary at login and /walkmap day; off in the settings", function(Mock)
+        local env = start(Mock)
+        local said = {}
+        env.WalkMapCore.Say = function(text) said[#said + 1] = text end
+        env.WalkMapCharacterSettings.replayDays["2026-12-06"] = {p = {}, e = {{36000, "xp", 1436, 0, 0, 1200}, {36500, "kill", 1436, 0, 0}},
+            m = {}, s = {{36000, 39600}}, g = {}, d = 0}
+        Mock.ok(env.WalkMapReplay.LoginSummary(), "a line")
+        Mock.ok(said[1]:find("Last time", 1, true) and said[1]:find("1:00:00", 1, true) and said[1]:find("1,200 XP", 1, true), said[1])
+        today(env).s = {{10 * 3600, 10 * 3600 + 600}}
+        env.WalkMapReplay.SayToday()
+        Mock.ok(said[2]:find("Today", 1, true), said[2])
+        env.WalkMapCharacterSettings.replaySummary = false
+        Mock.eq(env.WalkMapReplay.LoginSummary(), false, "off")
+    end},
+    {"Clean map: WalkMap's icons step aside while the day plays, and come back", function(Mock)
+        local env = start(Mock)
+        for i = 1, 10 do go(env, 1436, 0.10 + i * 0.01, 0.5, 30) end
+        local canvas = env.WalkMapCore.canvas
+        local pin = env.CreateFrame("Frame", nil, canvas)
+        pin:Show()
+        canvas.GetChildren = function() return pin end
+        env.WalkMapReplay.Open()
+        local panel = env.WalkMapReplay.List():GetParent()
+        panel.icons:GetScript("OnClick")(panel.icons)
+        Mock.ok(env.WalkMapCharacterSettings.replayClean, "on")
+        Mock.ok(not pin:IsShown(), "the pin steps aside")
+        Mock.eq(panel.icons.label:GetText(), "Icons off", "the button says so")
+        env.WalkMapReplay.Close()
+        Mock.ok(pin:IsShown(), "back when the player closes")
+        env.WalkMapReplay.Open()
+        env.tick(0.5, 5)
+        Mock.ok(not pin:IsShown(), "and remembered next time")
     end},
 }

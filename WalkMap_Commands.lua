@@ -489,6 +489,9 @@ SlashCmdList.WALKMAP =
                 WalkMapExtras.ShowNews()
             end
 
+        elseif command == "day" or command == "today" then
+            if WalkMapReplay and WalkMapReplay.SayToday then WalkMapReplay.SayToday() end
+
         elseif command == "cpu" then
 
             -- /walkmap cpu [seconds]: what in WalkMap uses the CPU.

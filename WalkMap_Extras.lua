@@ -241,6 +241,7 @@ if settings.zoneCrossingsAsked then settings.zoneCrossings, settings.zoneCrossin
 if settings.zoneCrossings == nil then settings.zoneCrossings = true end
 if settings.dayReplay == nil then settings.dayReplay = true end
 if settings.replaySounds == nil then settings.replaySounds = true end
+if settings.replaySummary == nil then settings.replaySummary = true end
 if settings.crossingShare == nil then settings.crossingShare = true end
 if settings.crossingReceive == nil then settings.crossingReceive = true end
 settings.rightClickUp = settings.rightClickUp == true
@@ -2569,6 +2570,7 @@ function extras.Guide()
         "Bind Toggle WalkMap Pad focus, or use /walkmap pad in a macro.",
         "Hover DB for database details, or type /walkmap db. QuestieDB must be enabled.",
         "/walkmap news shows what's new in this version.",
+        "/walkmap day sums up your day so far (Replay your day).",
     }) do print(WalkMapL(line)) end
 end
 
@@ -3678,6 +3680,8 @@ local settingsPages = {
         {"flightTimes", nil, "Flight times", "On the flight master's map, each destination's tooltip says how long the flight takes, and a bar at the top of the screen shows the time left while you fly. Your own measured time comes first, then ForeverDB.net's, then one shared by your guild, group or friends."},
         {"dayReplay", nil, "Replay your day", "WalkMap notes where you go, the monsters you kill, where you die and the money you get or spend (vendors, auction house, mail, trainers, flights, loot, quests), your XP and time played. Zones > Replay your day plays it back on the map with a running list of the totals, with flights and ghost runs in their own colour. Kept for 7 days, or longer for a day you keep. Off: nothing is noted."},
         {"replaySounds", nil, "Sounds in Replay your day", "While the dot moves: the game's own footsteps in grass, hooves when mounted, splashes, waves on boats and the ghost's sound, and on flights wind with wing beats. A sword's swing for each elite you kill, a toll when you die, and the game's sounds for money, level ups and quests. Follows the game's sound effects volume. Also on the player's Sound button.",
+            when = function() return settings.dayReplay ~= false end},
+        {"replaySummary", nil, "Day summary at login", "When you log in, one line in the chat about your last day played: time played, XP, money, level ups, kills and deaths. /walkmap day shows today's.",
             when = function() return settings.dayReplay ~= false end},
         {"zoneCrossings", nil, "Learn zone crossings", "WalkMap learns where you walk, ride or swim (not fly) into the next zone and puts an arrow there on the zone map, so the arrows sit on the natural paths. Hover it for the name, click it (A in map control) to open that zone's map. Drag it to move it, scroll over it to turn it, Shift-click hides it."},
         {"crossingShare", nil, "Share zone crossings", "Arrows you learn are sent to guild and group members who use WalkMap. Only the place is sent, not who found it.",
