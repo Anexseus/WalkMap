@@ -1598,8 +1598,8 @@ local function createPanel()
     frame.days = days
     frame.summary = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     frame.summary:SetPoint("TOPLEFT", frame, "TOPLEFT", 12, -10)
-    frame.summary:SetPoint("RIGHT", frame, "RIGHT", -200, 0)
     frame.summary:SetJustifyH("LEFT")
+    if frame.summary.SetWordWrap then frame.summary:SetWordWrap(true) end
 
     frame.close = makeButton(frame, 22, "X", function() replay.Close() end)
     frame.close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -8, -6)
@@ -1611,6 +1611,7 @@ local function createPanel()
     frame.icons:SetPoint("RIGHT", frame.close, "LEFT", -6, 0)
     frame.momentsButton = makeButton(frame, 74, "Moments", function() replay.ToggleMoments() end)
     frame.momentsButton:SetPoint("RIGHT", frame.icons, "LEFT", -6, 0)
+    frame.summary:SetPoint("RIGHT", frame.momentsButton, "LEFT", -10, 0)
     -- The list of big moments, below the panel on the right.
     local moments = WalkMapProfile.CreateFrame("Frame", nil, frame)
     moments:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", 0, -2)
@@ -1694,9 +1695,10 @@ local function createPanel()
     frame.clock:SetPoint("LEFT", bar, "RIGHT", 8, 0)
     -- With a controller: what LB/RB do, just above the timeline.
     frame.padHint = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    frame.padHint:SetPoint("BOTTOMLEFT", bar, "TOPLEFT", 0, 4)
-    frame.padHint:SetPoint("BOTTOMRIGHT", bar, "TOPRIGHT", 0, 4)
-    frame.padHint:SetJustifyH("CENTER")
+    -- One line over the middle of the timeline, never wrapped: it has a row
+    -- of its own (the panel grows for it, see layout below).
+    frame.padHint:SetPoint("BOTTOM", bar, "TOP", 0, 5)
+    if frame.padHint.SetWordWrap then frame.padHint:SetWordWrap(false) end
 
     -- The running list (top right): totals so far, then the final result.
     local list = WalkMapProfile.CreateFrame("Frame", nil, frame)
@@ -1930,6 +1932,11 @@ updatePanel = function()
     setLabel(panel.icons, cleanOn() and "Icons off" or "Icons on")
     local pad = WalkMapExtras and WalkMapExtras.ControllerMode and WalkMapExtras.ControllerMode()
     panel.padHint:SetText(pad and ("|cffffd100LB|r " .. WalkMapL("5 min back") .. "     " .. WalkMapL("5 min forward") .. " |cffffd100RB|r") or "")
+    -- Rows that never overlap, however narrow the map: the summary and the
+    -- legend (as many lines as they wrap to), the controller hint, the buttons.
+    local top = math.max(22, (panel.summary.GetStringHeight and panel.summary:GetStringHeight()) or 12)
+    local height = 10 + top + 4 + (pad and 16 or 0) + 4 + 22 + 10
+    if math.abs((panel:GetHeight() or 0) - height) > 0.5 then panel:SetHeight(height) end
     panel.icons.label:SetTextColor(1, 1, 1, cleanOn() and 0.5 or 1)
     panel.sound.label:SetTextColor(1, 1, 1, soundsOn() and 1 or 0.5)
     local first, final = firstLast()
