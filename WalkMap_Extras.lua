@@ -3439,10 +3439,10 @@ end
 local DISCORD_LINK = "https://discord.gg/cndVAA3GST"
 extras.DISCORD_LINK = DISCORD_LINK
 
-local NEWS_VERSION = "1.14.29"
+local NEWS_VERSION = "1.14.30"
 -- Earlier What's new pages that already showed what this one shows: players
--- who saw one of them do not get this one. (None for 1.14.29.)
-local NEWS_ALREADY_SEEN = {}
+-- who saw one of them do not get this one. 1.14.30 shows 1.14.29's page.
+local NEWS_ALREADY_SEEN = {["1.14.29"] = true}
 -- The guide counts as the welcome: no welcome page, no What's new after it.
 function extras.SetupSeen()
     if type(WalkMapSettings) ~= "table" then WalkMapSettings = {} end
@@ -3806,7 +3806,7 @@ local settingsPages = {
     -- NEWS_VERSION). Only for releases with significant changes: then
     -- replace the rows, the version in the title and NEWS_VERSION. Hotfixes
     -- and small additions leave all three alone, so nothing pops up.
-    {"What's new in WalkMap 1.14.29", "Changes since the last big update. Done closes this page; /walkmap news shows it again.", {
+    {"What's new in WalkMap 1.14.30", "Changes since the last big update. Done closes this page; /walkmap news shows it again.", {
         {"dayReplay", nil, "Replay your day", "Zones > Replay your day plays your day back on the map: your route coloured by how you travelled, kills, deaths and the money you got or spent, with a running list of XP, gold and time played. LB/RB jump back and forward. Kept for 7 days, or for good if you keep a day."},
         {"replaySounds", nil, "Sounds in Replay your day", "The game's own footsteps, hooves, splashes and wing beats while the dot moves, and a sword for each elite you kill. The Sound button on the player turns them off."},
         {"flightTimes", nil, "Your own flight times", "WalkMap times your flights. Your own time comes first, and routes ForeverDB.net lacks are shared with your guild, group and friends."},
