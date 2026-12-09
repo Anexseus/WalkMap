@@ -11,6 +11,10 @@ New
   drawn and it says Back in. A /reload inside no longer loses what happens
   in there.
 
+Changed
+- Replay your day: no more gryphon or wyvern cries on flights, just wind
+  and wing beats.
+
 ## 1.14.29
 
 New

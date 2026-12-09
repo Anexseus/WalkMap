@@ -743,7 +743,7 @@ local function drawEvents(map, passedFrom)
 end
 
 -- ---------- Sounds. Footsteps, hooves, splashes, the ghost's sound, waves,
--- wing beats, gryphon/wyvern calls and an elite's sword are the game's own
+-- wing beats and an elite's sword are the game's own
 -- files, played by file id (nothing of Blizzard's is shipped). Wind and the
 -- death toll are WalkMap's own (Media\Sound, made by
 -- tools/Sound/make_sounds.py); splash, ghost and waves stand in when the
@@ -764,8 +764,6 @@ local GAME_FILES = {
     Flap = {547602, 547598, 547603},
     Swing = {567940},                                     -- mWooshLargeCrit
     Strike = {567894},                                    -- m2hSwordHitFleshCrit                      -- HugeWingFlap 1-3
-    Gryphon = {551343, 551350},                           -- GryphonStand2, GryphonPreAggro
-    Wyvern = {564752, 564758},                            -- mWyvernFidget 3a, 2a
 }
 replay.GAME_FILES = GAME_FILES
 local soundAt, soundLog, longHandles, lastPick = {}, {}, {}, {}
@@ -1097,7 +1095,7 @@ function replay.Seek(t)
 end
 
 -- How you travel, heard while the dot moves: steps, a gallop, splashes,
--- wind with wing beats and the gryphon's (or wyvern's) call, waves or the
+-- wind with wing beats, waves or the
 -- ghost's sound. In real time, whatever the speed, so 600x is not a buzz.
 local TRAVEL_SOUNDS = {
     walk = {"Step", 0.6}, combat = {"Step", 0.48}, mount = {"Gallop", 0.62},
@@ -1107,10 +1105,6 @@ local TRAVEL_SOUNDS = {
 replay.TRAVEL_SOUNDS = TRAVEL_SOUNDS
 local GALLOP = {0, 0.1, 0.2} -- three hooves: the beat of a canter
 local travel = {left = 0, moved = -100}
-local function flier()
-    local faction = UnitFactionGroup and UnitFactionGroup("player")
-    return faction == "Horde" and "Wyvern" or "Gryphon"
-end
 local function travelSound(elapsed)
     local at = clock()
     -- Hooves still to come in this beat, a sword's strike after its swing.
@@ -1134,19 +1128,17 @@ local function travelSound(elapsed)
     -- (mounted, in combat, mounted) many times a second: the beat goes on
     -- as it was, so a switch never starts an extra sound.
     if how ~= travel.how then
-        if how == "fly" and travel.how ~= "fly" then travel.flap, travel.call = 0.8, 2 + math.random() * 3 end
+        if how == "fly" and travel.how ~= "fly" then travel.flap = 0.8 end
         local before = TRAVEL_SOUNDS[travel.how]
         travel.how = how
         travel.left = math.min(travel.left, kind[2])
         -- A long sound (wind, waves, the ghost's) stops and the next starts now.
         if kind[3] or (before and before[3]) then travel.left = 0 stopLong() end
     end
-    -- Flying: a wing beat now and then, and now and then a call.
+    -- Flying: a wing beat now and then (no gryphon's cry: it got annoying).
     if how == "fly" then
         travel.flap = travel.flap - elapsed
         if travel.flap <= 0 then sound("Flap") travel.flap = 2 + math.random() * 2 end
-        travel.call = travel.call - elapsed
-        if travel.call <= 0 then sound(flier()) travel.call = 6 + math.random() * 6 end
     end
     travel.left = travel.left - elapsed
     if travel.left > 0 then return end

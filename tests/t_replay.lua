@@ -442,7 +442,7 @@ return {
         env.tick(3, 30)
         Mock.eq(#files + #kits, before, "quiet")
     end},
-    {"Flying: wind, wing beats now and then, the gryphon's call (the wyvern's for the Horde); a missing game file falls back", function(Mock)
+    {"Flying: wind and wing beats now and then, no cries; a missing game file falls back", function(Mock)
         local env = start(Mock)
         local files = {}
         env.PlaySoundFile = function(path)
@@ -466,7 +466,9 @@ return {
         end
         Mock.ok(seen.Wind, "wind")
         Mock.ok(seen.Flap, "a wing beat")
-        Mock.ok(seen.Wyvern and not seen.Gryphon, "the wyvern calls for the Horde")
+        local cries = 0
+        for _, f in ipairs(files) do for _, id in ipairs({551343, 551350, 564752, 564758}) do if f == id then cries = cries + 1 end end end
+        Mock.eq(cries, 0, "no gryphon's or wyvern's cry")
         env.tick(1.5, 15)
         for _, f in ipairs(files) do if tostring(f):match("Waves%.ogg$") then seen.OwnWaves = true end end
         Mock.ok(seen.OwnWaves, "WalkMap's own waves when the game's file is missing")
