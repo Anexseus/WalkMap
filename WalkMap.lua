@@ -4088,7 +4088,7 @@ local function updatePlayerPosition(mapID)
 
     if x and y then
 
-        local following = WalkMapExtras.Follow() and zoomIndex > 1
+        local following = WalkMapExtras.Follow() and zoomIndex > 1 and not frame.walkmapReplayFollowing
         if following then
             local nextX = math.max(viewport:GetWidth() - canvas:GetWidth(),
                 math.min(0, snapMapPixel(viewport:GetWidth() / 2 - x * canvas:GetWidth())))
@@ -5704,6 +5704,23 @@ WalkMapCore = {
     -- Map control's D-pad step (see padPan) and the zoom buttons' step.
     PadPan = function(dx, dy) padPan(dx, dy) end,
     Zoom = function(direction) zoomMap(direction) end,
+    -- Replay your day: keep x, y (0-1 on the shown map) in the middle while
+    -- zoomed in; FollowReplay(nil) gives the map back to Follow.
+    -- (As Follow does the player; it never zooms by itself.)
+    FollowReplay = function(x, y)
+        frame.walkmapReplayFollowing = x ~= nil
+        if not x or zoomIndex <= 1 then return false end
+        local nextX = math.max(viewport:GetWidth() - canvas:GetWidth(),
+            math.min(0, snapMapPixel(viewport:GetWidth() / 2 - x * canvas:GetWidth())))
+        local nextY = math.max(0, math.min(canvas:GetHeight() - viewport:GetHeight(),
+            snapMapPixel(y * canvas:GetHeight() - viewport:GetHeight() / 2)))
+        if nextX ~= zoomOffsetX or nextY ~= zoomOffsetY then
+            zoomOffsetX, zoomOffsetY = nextX, nextY
+            canvas:ClearAllPoints()
+            canvas:SetPoint("TOPLEFT", viewport, "TOPLEFT", nextX, nextY)
+        end
+        return true
+    end,
     SetPadSuspended = function(value)
         padSuspended, padPanning = value == true, false
         updatePadMode()

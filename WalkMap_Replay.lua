@@ -1338,6 +1338,13 @@ local function tick(_, elapsed)
         hideDrawing()
         render(nil)
     end
+    -- Zoomed in, the map follows the dot while it plays (it never zooms).
+    local follow = WalkMapCore and WalkMapCore.FollowReplay
+    if follow then
+        local map, x, y = spot()
+        if state.playing and map and map == shown then follow(x / 10000, y / 10000)
+        else follow(nil) end
+    end
     if not state.playing or holding then return end
     local before = state.t
     local _, final = firstLast()
@@ -1811,6 +1818,7 @@ local function createPanel()
     frame:SetScript("OnShow", function(self) moveFocusHint(self) end)
     frame:SetScript("OnHide", function(self)
         moveFocusHint(nil)
+        if WalkMapCore and WalkMapCore.FollowReplay then WalkMapCore.FollowReplay(nil) end
         state.playing = false
         restoreClean()
         if self.moments and self.moments:IsShown() then self.moments:Hide() end

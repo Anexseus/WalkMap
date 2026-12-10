@@ -827,4 +827,22 @@ return {
         Mock.ok(quest and quest:find("2,400 XP", 1, true) and quest:find("+15", 1, true), "one float: " .. tostring(quest))
         Mock.ok(not alone, "the money not floating on its own too")
     end},
+    {"Zoomed in, the map follows the dot while it plays; it never zooms by itself", function(Mock)
+        local env = start(Mock)
+        for i = 1, 20 do go(env, 1436, 0.20 + i * 0.02, 0.5, 30) end
+        env.WalkMapReplay.Open()
+        local before = env.WalkMapCore.ZoomIndex()
+        local calls = {}
+        local real = env.WalkMapCore.FollowReplay
+        env.WalkMapCore.FollowReplay = function(x, y) calls[#calls + 1] = x or false return real(x, y) end
+        env.tick(1, 10)
+        Mock.eq(env.WalkMapCore.ZoomIndex(), before, "no zoom by itself")
+        Mock.ok(type(calls[#calls]) == "number" and calls[#calls] > 0.2 and calls[#calls] < 0.7, "follows the dot")
+        env.WalkMapCore.Zoom(1)
+        env.tick(1, 10)
+        Mock.ok(real(0.5, 0.5), "zoomed in: the map moves to the dot")
+        env.WalkMapReplay.State().playing = false
+        env.tick(0.1, 1)
+        Mock.eq(calls[#calls], false, "paused: the map is yours to move")
+    end},
 }
