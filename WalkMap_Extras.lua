@@ -3439,10 +3439,10 @@ end
 local DISCORD_LINK = "https://discord.gg/cndVAA3GST"
 extras.DISCORD_LINK = DISCORD_LINK
 
-local NEWS_VERSION = "1.14.30"
+local NEWS_VERSION = "1.14.31"
 -- Earlier What's new pages that already showed what this one shows: players
--- who saw one of them do not get this one. 1.14.30 shows 1.14.29's page.
-local NEWS_ALREADY_SEEN = {["1.14.29"] = true}
+-- who saw one of them do not get this one. 1.14.31's page is new to all.
+local NEWS_ALREADY_SEEN = {}
 -- The guide counts as the welcome: no welcome page, no What's new after it.
 function extras.SetupSeen()
     if type(WalkMapSettings) ~= "table" then WalkMapSettings = {} end
@@ -3806,12 +3806,13 @@ local settingsPages = {
     -- NEWS_VERSION). Only for releases with significant changes: then
     -- replace the rows, the version in the title and NEWS_VERSION. Hotfixes
     -- and small additions leave all three alone, so nothing pops up.
-    {"What's new in WalkMap 1.14.30", "Changes since the last big update. Done closes this page; /walkmap news shows it again.", {
-        {"dayReplay", nil, "Replay your day", "Zones > Replay your day plays your day back on the map: your route coloured by how you travelled, kills, deaths and the money you got or spent, with a running list of XP, gold and time played. LB/RB jump back and forward. Kept for 7 days, or for good if you keep a day."},
-        {"replaySounds", nil, "Sounds in Replay your day", "The game's own footsteps, hooves, splashes and wing beats while the dot moves, and a sword for each elite you kill. The Sound button on the player turns them off."},
-        {"flightTimes", nil, "Your own flight times", "WalkMap times your flights. Your own time comes first, and routes ForeverDB.net lacks are shared with your guild, group and friends."},
-        {"__news", nil, "Your setup on each screen", "The map's place and width, the tracker and the Settings window are kept for each screen size, so a PC and a handheld sharing WalkMap's saved files each keep their own."},
-        {"__news", nil, "And more", "Quests to skip updated from Questie 12.18.0."},
+    {"What's new in WalkMap 1.14.31", "Changes since the last big update. Done closes this page; /walkmap news shows it again.", {
+        {"dayReplay", nil, "Replay your day", "Zones > Replay your day plays your day back on the map. New: quests you hand in, rares you kill, fine items, new zones, discoveries, your hearthstone and flights float up where they happened, and it says who killed you."},
+        {"__news", nil, "Fishing and gathering", "Every fish you catch and every herb, ore and skin you gather is noted and counted, with the game's own sounds. The list, the day list and the Day card show how many."},
+        {"__news", nil, "Day card", "The day's big numbers on one card, made for a screenshot: time played, XP, gold, kills, quests, your fastest level and more. No names on it."},
+        {"__news", nil, "Moments and records", "Moments now include rares, epics, discoveries and new reputation standings, and show how long each level took. The day list marks your records: most XP, longest day, most kills."},
+        {"__news", nil, "The map follows the dot", "Zoomed in, the map follows the dot while your day plays. It never zooms by itself."},
+        {"__news", nil, "Addon buttons on the square minimap", "With the square game-terrain minimap, other addons' minimap buttons (BugSack and others) sit on its edge, over WalkMap's frame."},
     }, hidden = true},
 }
 NEWS_PAGE = #settingsPages

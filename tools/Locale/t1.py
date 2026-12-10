@@ -499,4 +499,8 @@ T = [
     ('Ore mined', 'Erz abgebaut', 'Minerai extrait'),
     ('Skins', 'Leder', 'Peaux'),
     ('gathered', 'gesammelt', 'récoltés'),
+    ('Fishing and gathering', 'Angeln und Sammeln', 'Pêche et récolte'),
+    ('Moments and records', 'Momente und Rekorde', 'Moments et records'),
+    ('The map follows the dot', 'Die Karte folgt dem Punkt', 'La carte suit le point'),
+    ('Addon buttons on the square minimap', 'Addon-Schaltflächen an der eckigen Minimap', "Boutons d'addons sur la minicarte carrée"),
 ]

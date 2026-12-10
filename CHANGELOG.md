@@ -37,6 +37,13 @@ New
   spells, tamed pets, professions (every 25 points) and new reputation
   standings float up.
 
+Changed
+- Square game-terrain minimap: other addons' minimap buttons (BugSack and
+  others) sit on the square's edge instead of the old circle, over
+  WalkMap's metal frame.
+- Replay your day with a controller: it starts on Play, and the hint says
+  LT/RT switches between the map and the list.
+
 ## 1.14.30
 
 New
