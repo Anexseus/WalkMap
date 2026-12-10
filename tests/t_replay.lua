@@ -712,8 +712,10 @@ return {
         env.WalkMapReplay.ToggleDays()
         local days = list:GetParent().days
         local best
-        for _, row in ipairs(days.rows) do if row:IsShown() and row.label:GetText():find("best", 1, true) then best = row.key end end
-        Mock.eq(best, "2026-12-05", "the best day is marked")
+        for _, row in ipairs(days.rows) do if row:IsShown() and row.label:GetText():find("most XP", 1, true) then best = row.key end end
+        Mock.eq(best, "2026-12-05", "the day with most XP is marked")
+        local records = env.WalkMapReplay.Records()
+        Mock.ok(records["2026-12-07"] and table.concat(records["2026-12-07"], ","):find("longest", 1, true), "today is the longest")
     end},
     {"Day summary at login and /walkmap day; off in the settings", function(Mock)
         local env = start(Mock)

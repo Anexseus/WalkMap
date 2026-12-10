@@ -468,4 +468,8 @@ T = [
     ('killed', 'getötet', 'tué'),
     ('Discovered', 'Entdeckt', 'Découvert'),
     ('Hearthstone', 'Ruhestein', 'Pierre de foyer'),
+    ('most XP', 'meiste EP', "le plus d'XP"),
+    ('longest', 'am längsten', 'le plus long'),
+    ('most kills', 'meiste Kills', 'le plus de victimes'),
+    ('Record', 'Rekord', 'Record'),
 ]

@@ -1509,6 +1509,30 @@ local function chooseDay(key)
     replay.Seek(first)
 end
 
+-- Records over the saved days (the last 7 and the kept ones): the day with
+-- the most XP, the longest played, the most kills. Only with two days or
+-- more, and only a day that beat every other.
+local RECORDS = {{"xp", "most XP"}, {"played", "longest"}, {"kills", "most kills"}}
+function replay.Records()
+    local list = replay.Days()
+    local records = {}
+    if #list < 2 then return records end
+    for _, record in ipairs(RECORDS) do
+        local field = record[1]
+        local best, value, tie = nil, 0, false
+        for _, key in ipairs(list) do
+            local v = replay.Totals(key)[field] or 0
+            if v > value then best, value, tie = key, v, false
+            elseif v == value and v > 0 then tie = true end
+        end
+        if best and not tie then
+            records[best] = records[best] or {}
+            table.insert(records[best], record[2])
+        end
+    end
+    return records
+end
+
 -- The list of days, an overview of the week: newest first, a star on the
 -- days you keep, time played, XP, money, kills and deaths, and your best
 -- day (most XP) marked.
@@ -1518,11 +1542,7 @@ function replay.ToggleDays()
     if days:IsShown() then hide(days) return end
     if panel.moments and panel.moments:IsShown() then hide(panel.moments) end
     local list = replay.Days()
-    local best, bestXP = nil, 0
-    for _, key in ipairs(list) do
-        local xp = replay.Totals(key).xp
-        if xp > bestXP then best, bestXP = key, xp end
-    end
+    local records = replay.Records()
     for i, key in ipairs(list) do
         local row = days.rows[i]
         if not row then
@@ -1558,8 +1578,10 @@ function replay.ToggleDays()
             "|cffff6060" .. totals.kills .. "|r " .. WalkMapL("kills")}
         if totals.deaths > 0 then parts[#parts + 1] = "|cffff5050" .. totals.deaths .. "|r " .. WalkMapL(totals.deaths == 1 and "death" or "deaths") end
         row.detail:SetText(table.concat(parts, "   "))
-        if key == best and #list > 1 then
-            row.label:SetText(row.label:GetText() .. "  |cff40ff40" .. WalkMapL("best") .. "|r")
+        if records[key] then
+            local names = {}
+            for _, name in ipairs(records[key]) do names[#names + 1] = WalkMapL(name) end
+            row.label:SetText(row.label:GetText() .. "  |cff40ff40" .. table.concat(names, ", ") .. "|r")
         end
         row:Show()
     end
@@ -2018,7 +2040,15 @@ updateList = function(force)
     local _, final = firstLast()
     local done = state.t >= final and not state.playing
     local totals = replay.Totals(state.key, state.t)
-    list.heading:SetText(WalkMapL(done and "Final result" or "So far"))
+    local heading = WalkMapL(done and "Final result" or "So far")
+    -- At the end of a record day: which records it holds.
+    local records = done and replay.Records()[state.key]
+    if records then
+        local names = {}
+        for _, name in ipairs(records) do names[#names + 1] = WalkMapL(name) end
+        heading = heading .. "  |cffffd100" .. WalkMapL("Record") .. ": " .. table.concat(names, ", ") .. "|r"
+    end
+    list.heading:SetText(heading)
     local net = totals.gained - totals.spent
     local rows = {
         {"Time played", played(totals.played)},
