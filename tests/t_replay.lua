@@ -1103,4 +1103,40 @@ return {
         end
         Mock.ok(seen.Herb and seen.Ore and seen.Skin, "a sound for each")
     end},
+    {"A full day (records, fish, herbs, ore, skins, top enemies): the list grows, no error", function(Mock)
+        local env = start(Mock)
+        env.LOOT_ITEM_SELF = "You receive loot: %s."
+        local names = {[2366] = "Herb Gathering", [2575] = "Mining", [8613] = "Skinning"}
+        env.GetSpellInfo = function(id) return names[id] end
+        local fishing = false
+        env.IsFishingLoot = function() return fishing end
+        env.UnitGUID = function(unit) if unit == "player" then return "Player-1-AAA" end if unit == "target" then return env.__target end end
+        env.UnitName = function(unit) return unit == "target" and env.__targetName or "Me" end
+        go(env, 1436, 0.30, 0.5, 30)
+        for i = 1, 3 do
+            env.__target, env.__targetName = "Creature-0-1-2-3-1-000" .. i, "Enemy " .. i
+            env.fire("PLAYER_TARGET_CHANGED")
+            env.fire("PARTY_KILL", "Player-1-AAA", env.__target)
+        end
+        for _, spell in ipairs({2366, 2575, 8613}) do
+            env.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "C", spell)
+            env.fire("CHAT_MSG_LOOT", "You receive loot: |cffffffff|Hitem:1:0|h[Thing]|h|r.")
+            env.tick(11, 2)
+        end
+        fishing = true env.fire("LOOT_OPENED") env.fire("CHAT_MSG_LOOT", "You receive loot: |cffffffff|Hitem:2:0|h[Fish]|h|r.") env.fire("LOOT_CLOSED") fishing = false
+        env.tick(3, 2)
+        for i = 1, 30 do go(env, 1436, 0.31 + i * 0.005, 0.5, 30) end
+        today(env).s = {{10 * 3600, env.__clock.seconds}}
+        env.WalkMapCharacterSettings.replayDays["2026-12-05"] = {p = {}, e = {}, m = {}, s = {{36000, 36060}}, g = {}, d = 0}
+        env.WalkMapReplay.Open()
+        local ok, err = pcall(function()
+            env.WalkMapReplay.Seek(10 ^ 7)
+            env.tick(1, 5)
+        end)
+        Mock.ok(ok, "no error: " .. tostring(err))
+        local list = env.WalkMapReplay.List()
+        local count = 0
+        for _, row in ipairs(list.rows) do if (row[1]:GetText() or "") ~= "" then count = count + 1 end end
+        Mock.ok(count >= 15, "all rows shown: " .. count)
+    end},
 }

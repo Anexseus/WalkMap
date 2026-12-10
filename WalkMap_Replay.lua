@@ -2354,25 +2354,41 @@ local function createPanel()
     list.heading = list:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     list.heading:SetPoint("TOPLEFT", list, "TOPLEFT", 12, -10)
     list.rows = {}
-    for i = 1, 14 do
-        local label = list:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        label:SetPoint("TOPLEFT", list, "TOPLEFT", 12, -12 - i * 16)
-        label:SetJustifyH("LEFT")
-        local value = list:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        value:SetPoint("TOPRIGHT", list, "TOPRIGHT", -12, -12 - i * 16)
-        value:SetJustifyH("RIGHT")
-        list.rows[i] = {label, value}
+    -- Rows as many as the day needs (made when first needed); Latest and
+    -- its lines follow the last row, and the list grows to fit.
+    function list.Row(i)
+        if not list.rows[i] then
+            local label = list:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            label:SetPoint("TOPLEFT", list, "TOPLEFT", 12, -12 - i * 16)
+            label:SetJustifyH("LEFT")
+            local value = list:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            value:SetPoint("TOPRIGHT", list, "TOPRIGHT", -12, -12 - i * 16)
+            value:SetJustifyH("RIGHT")
+            list.rows[i] = {label, value}
+        end
+        return list.rows[i]
     end
+    for i = 1, 14 do list.Row(i) end
     list.recent = list:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    list.recent:SetPoint("TOPLEFT", list, "TOPLEFT", 12, -12 - 15 * 16 - 4)
     list.log = {}
     for i = 1, 6 do
         local line = list:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        line:SetPoint("TOPLEFT", list, "TOPLEFT", 12, -12 - 16 * 16 - (i - 1) * 15 - 4)
         line:SetPoint("RIGHT", list, "RIGHT", -10, 0)
         line:SetJustifyH("LEFT")
         list.log[i] = line
     end
+    function list.Layout(count)
+        count = math.max(count, 7)
+        list.recent:ClearAllPoints()
+        list.recent:SetPoint("TOPLEFT", list, "TOPLEFT", 12, -12 - (count + 1) * 16 - 4)
+        for i, line in ipairs(list.log) do
+            line:ClearAllPoints()
+            line:SetPoint("TOPLEFT", list, "TOPLEFT", 12, -12 - (count + 2) * 16 - (i - 1) * 15 - 4)
+            line:SetPoint("RIGHT", list, "RIGHT", -10, 0)
+        end
+        list:SetHeight(12 + (count + 2) * 16 + 6 * 15 + 4 + 44)
+    end
+    list.Layout(10)
     -- The day card: the day's big numbers, made for a screenshot.
     list.cardButton = makeButton(list, 120, "Day card", function() replay.ToggleCard() end)
     list.cardButton:SetPoint("BOTTOM", list, "BOTTOM", 0, 10)
@@ -2533,9 +2549,11 @@ updateList = function(force)
     end
     for i = #rows + 1, #list.rows do list.rows[i][1]:SetText("") list.rows[i][2]:SetText("") end
     for i, row in ipairs(rows) do
-        list.rows[i][1]:SetText(WalkMapL(row[1]))
-        list.rows[i][2]:SetText(row[2])
+        local line = list.Row(i)
+        line[1]:SetText(WalkMapL(row[1]))
+        line[2]:SetText(row[2])
     end
+    if list.shownRows ~= #rows then list.shownRows = #rows list.Layout(#rows) end
     -- The latest money, level ups and deaths.
     list.recent:SetText(WalkMapL("Latest"))
     local latest = {}
