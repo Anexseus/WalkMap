@@ -681,7 +681,7 @@ end
 -- old answer back after.
 local shapeSaved
 local raisedButtons = {}
-local function raiseMinimapButtons()
+local function raiseMinimapButtons(refresh)
     local lib
     if type(LibStub) == "table" or type(LibStub) == "function" then
         local get = type(LibStub) == "table" and LibStub.GetLibrary
@@ -695,15 +695,18 @@ local function raiseMinimapButtons()
     end
     if type(lib) == "table" and type(lib.objects) == "table" and lib.Refresh then
         for name, button in pairs(lib.objects) do
-            pcall(lib.Refresh, lib, name)
+            if refresh or (shapeSaved and not raisedButtons[button]) then pcall(lib.Refresh, lib, name) end
             -- On the square they sit on the frame's edge: above the frame.
             if type(button) == "table" and button.SetFrameLevel and button.GetFrameLevel then
                 if shapeSaved and liveFrame then
                     if not raisedButtons[button] then
                         raisedButtons[button] = {button:GetFrameStrata(), button:GetFrameLevel()}
                     end
-                    pcall(button.SetFrameStrata, button, liveFrame:GetFrameStrata())
-                    pcall(button.SetFrameLevel, button, liveFrame:GetFrameLevel() + 20)
+                    local level = liveFrame:GetFrameLevel() + 20
+                    if button:GetFrameStrata() ~= liveFrame:GetFrameStrata() then
+                        pcall(button.SetFrameStrata, button, liveFrame:GetFrameStrata())
+                    end
+                    if button:GetFrameLevel() < level then pcall(button.SetFrameLevel, button, level) end
                 elseif raisedButtons[button] then
                     pcall(button.SetFrameStrata, button, raisedButtons[button][1])
                     pcall(button.SetFrameLevel, button, raisedButtons[button][2])
@@ -714,7 +717,15 @@ local function raiseMinimapButtons()
     end
 end
 local function refreshMinimapButtons()
-    raiseMinimapButtons()
+    raiseMinimapButtons(true)
+end
+-- Buttons made later (addons that load after WalkMap), and buttons an addon
+-- put back at its own level: checked once a second while square.
+local raiseAt = 0
+source.KeepButtonsRaised = function()
+    if not shapeSaved or GetTime() < raiseAt then return end
+    raiseAt = GetTime() + 1
+    raiseMinimapButtons(false)
 end
 local function setSquareShape(square)
     if square and not shapeSaved then
@@ -1196,6 +1207,7 @@ driver:SetScript("OnUpdate", function(_, delta)
         watchBlobRings(original)
         applyAreaSetting(original)
     end
+    source.KeepButtonsRaised()
     local liveTerrain = WalkMapExtras.MiniMap()
         and WalkMapExtras.MiniTerrain() == "game"
     if liveTerrain and original then
