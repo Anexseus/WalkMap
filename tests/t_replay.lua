@@ -845,4 +845,51 @@ return {
         env.tick(0.1, 1)
         Mock.eq(calls[#calls], false, "paused: the map is yours to move")
     end},
+    {"Fine items, zones, discoveries, the hearthstone and flights: noted, floating up, epics and discoveries as Moments", function(Mock)
+        local env = start(Mock)
+        env.LOOT_ITEM_SELF = "You receive loot: %s."
+        env.LOOT_ITEM_SELF_MULTIPLE = "You receive loot: %sx%d."
+        env.ERR_ZONE_EXPLORED_XP = "Discovered %s: %d experience gained"
+        local zone = "Stranglethorn Vale"
+        env.GetZoneText = function() return zone end
+        for i = 1, 3 do go(env, 1436, 0.30 + i * 0.01, 0.5, 30) end
+        env.fire("CHAT_MSG_LOOT", "You receive loot: |cff0070dd|Hitem:1:0|h[Sword of Tests]|h|r.")
+        env.fire("CHAT_MSG_LOOT", "You receive loot: |cffffffff|Hitem:2:0|h[Linen Cloth]|h|rx2.")
+        env.fire("CHAT_MSG_LOOT", "Someone receives loot: |cffa335ee|Hitem:3:0|h[Not Mine]|h|r.")
+        env.fire("CHAT_MSG_LOOT", "You receive loot: |cffa335ee|Hitem:4:0|h[Epic Thing]|h|r.")
+        go(env, 1436, 0.34, 0.5, 30)
+        env.fire("UI_INFO_MESSAGE", 0, "Discovered Grom'gol Base Camp: 450 experience gained")
+        env.fire("CHAT_MSG_SYSTEM", "Discovered Grom'gol Base Camp: 450 experience gained")
+        env.fire("ZONE_CHANGED_NEW_AREA")
+        zone = "Duskwood" env.fire("ZONE_CHANGED_NEW_AREA")
+        env.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-1", 8690)
+        env.WalkMapReplay.Flight("Booty Bay", "Grom'gol")
+        for i = 1, 3 do go(env, 1436, 0.40 + i * 0.01, 0.5, 30) end
+        local kinds = {}
+        for _, e in ipairs(today(env).e) do kinds[#kinds + 1] = e[2] .. (e[7] and (":" .. e[7]) or "") end
+        local text = table.concat(kinds, "|")
+        Mock.ok(text:find("item:Sword of Tests", 1, true) and text:find("item:Epic Thing", 1, true), "the fine items: " .. text)
+        Mock.ok(not text:find("Linen", 1, true) and not text:find("Not Mine", 1, true), "not grey/white, not others'")
+        local _, discovers = text:gsub("discover:", "")
+        Mock.eq(discovers, 1, "a discovery once")
+        Mock.ok(text:find("zone:Stranglethorn Vale|zone:Duskwood", 1, true), "zones, not twice in a row")
+        Mock.ok(text:find("hearth", 1, true) and text:find("taxi:Booty Bay", 1, true), "hearthstone and flight")
+        local moments = env.WalkMapReplay.Moments("2026-12-07")
+        local m = {}
+        for _, x in ipairs(moments) do m[#m + 1] = x[2] end
+        local mt = table.concat(m, "|")
+        Mock.ok(mt:find("Epic Thing", 1, true) and mt:find("Grom'gol Base Camp", 1, true) and not mt:find("Sword of Tests", 1, true), "Moments: " .. mt)
+        env.WalkMapReplay.Open()
+        env.WalkMapReplay.State().speed = 1
+        local floats = {}
+        for _ = 1, 150 do
+            env.tick(0.1, 1)
+            for _, f in ipairs(env.WalkMapReplay.Floats()) do
+                local label = f.text or f.label or f
+                if f.IsShown and f:IsShown() and label.GetText then floats[#floats + 1] = label:GetText() or "" end
+            end
+        end
+        local ft = table.concat(floats, "|")
+        Mock.ok(ft:find("Booty Bay > Grom'gol", 1, true) and ft:find("Hearthstone", 1, true) and ft:find("Duskwood", 1, true), "floats: " .. ft:sub(1, 300))
+    end},
 }

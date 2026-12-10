@@ -466,4 +466,6 @@ T = [
     ('5 min back', '5 Min. zurück', '5 min en arrière'),
     ('5 min forward', '5 Min. vor', '5 min en avant'),
     ('killed', 'getötet', 'tué'),
+    ('Discovered', 'Entdeckt', 'Découvert'),
+    ('Hearthstone', 'Ruhestein', 'Pierre de foyer'),
 ]

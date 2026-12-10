@@ -327,7 +327,8 @@ end
 for _, event in ipairs({"PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_DEAD", "PLAYER_MONEY",
     "QUEST_TURNED_IN", "MERCHANT_SHOW", "MERCHANT_CLOSED", "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED",
     "MAIL_SHOW", "MAIL_CLOSED", "LOOT_OPENED", "LOOT_CLOSED", "QUEST_COMPLETE", "QUEST_FINISHED",
-    "TRAINER_SHOW", "TRAINER_CLOSED", "TAXIMAP_OPENED", "TAXIMAP_CLOSED", "PARTY_KILL", "PLAYER_XP_UPDATE"}) do
+    "TRAINER_SHOW", "TRAINER_CLOSED", "TAXIMAP_OPENED", "TAXIMAP_CLOSED", "PARTY_KILL", "PLAYER_XP_UPDATE",
+    "CHAT_MSG_LOOT", "ZONE_CHANGED_NEW_AREA", "UI_INFO_MESSAGE", "CHAT_MSG_SYSTEM", "UNIT_SPELLCAST_SUCCEEDED"}) do
     pcall(watcher.RegisterEvent, watcher, event)
 end
 -- A monster you (or your pet) dealt the killing blow to. The game's own
@@ -422,7 +423,90 @@ local function questTitle(questID)
 end
 replay.QuestTitle = questTitle
 
+-- ---------- More of the day: fine items you got, zones you came to, places
+-- you discovered, your hearthstone and your flights.
+local function pattern(text)
+    if type(text) ~= "string" then return nil end
+    text = text:gsub("([%(%)%.%[%]%*%+%-%?%^%$])", "%%%1")
+    text = text:gsub("%%%d?%%?%$?s", "(.+)"):gsub("%%%d?%%?%$?d", "(%%d+)")
+    return "^" .. text .. "$"
+end
+local QUALITY_BY_COLOR = {["ff0070dd"] = 3, ["ffa335ee"] = 4, ["ffff8000"] = 5, ["ffe6cc80"] = 6}
+replay.ITEM_COLORS = {[3] = "ff0070dd", [4] = "ffa335ee", [5] = "ffff8000", [6] = "ffe6cc80"}
+function replay.Looted(text)
+    if type(text) ~= "string" or secret(text) then return end
+    local mine = false
+    for _, key in ipairs({"LOOT_ITEM_SELF", "LOOT_ITEM_SELF_MULTIPLE", "LOOT_ITEM_PUSHED_SELF", "LOOT_ITEM_PUSHED_SELF_MULTIPLE",
+        "LOOT_ITEM_CREATED_SELF", "LOOT_ITEM_CREATED_SELF_MULTIPLE"}) do
+        local p = pattern(_G[key])
+        if p and text:match(p) then mine = true break end
+    end
+    if not mine then return end
+    local color, name = text:match("|c(%x%x%x%x%x%x%x%x)|Hitem:[^|]*|h%[(.-)%]|h|r")
+    if not name then return end
+    local quality = QUALITY_BY_COLOR[color:lower()]
+    if not quality and GetItemInfo then
+        local link = text:match("|c%x+|Hitem:[^|]*|h%[.-%]|h|r")
+        local ok, _, _, value = pcall(GetItemInfo, link)
+        if ok and type(value) == "number" then quality = value end
+    end
+    if quality and quality >= 3 then event("item", nil, name) local entry = day((today())) entry.e[#entry.e][8] = quality end
+end
+function replay.Zone()
+    if IsInInstance then
+        local ok, inside = pcall(IsInInstance)
+        if ok and inside then return end
+    end
+    local name = GetZoneText and GetZoneText()
+    if type(name) ~= "string" or name == "" or secret(name) then return end
+    local entry = day((today()))
+    for i = #entry.e, 1, -1 do
+        if entry.e[i][2] == "zone" then
+            if entry.e[i][7] == name then return end
+            break
+        end
+    end
+    event("zone", nil, name)
+end
+function replay.Discovered(text)
+    if type(text) ~= "string" or secret(text) then return end
+    for _, key in ipairs({"ERR_ZONE_EXPLORED_XP", "ERR_ZONE_EXPLORED"}) do
+        local p = pattern(_G[key])
+        local place = p and text:match(p)
+        if place then
+            -- The same message can come as an info and as a system line.
+            local entry = day((today()))
+            local last = entry and entry.e[#entry.e]
+            if last and last[2] == "discover" and last[7] == place and clock() - (replay.lastDiscover or -100) < 5 then return end
+            replay.lastDiscover = clock()
+            event("discover", nil, place)
+            return
+        end
+    end
+end
+-- Taken from WalkMap_Flights.lua's click on a flight path.
+function replay.Flight(from, to)
+    if not on() or type(from) ~= "string" or type(to) ~= "string" then return end
+    event("taxi", nil, from)
+    local entry = day((today()))
+    entry.e[#entry.e][8] = to
+end
+local HEARTHSTONE = 8690
+
 watcher:SetScript("OnEvent", function(_, name, ...)
+    if name == "CHAT_MSG_LOOT" then if on() then replay.Looted((...)) end return end
+    if name == "ZONE_CHANGED_NEW_AREA" then if on() then replay.Zone() end return end
+    if name == "UI_INFO_MESSAGE" then
+        local _, text = ...
+        if on() then replay.Discovered(text) end
+        return
+    end
+    if name == "CHAT_MSG_SYSTEM" then if on() then replay.Discovered((...)) end return end
+    if name == "UNIT_SPELLCAST_SUCCEEDED" then
+        local unit, _, spellID = ...
+        if on() and unit == "player" and not secret(spellID) and spellID == HEARTHSTONE then event("hearth") end
+        return
+    end
     if name == "PARTY_KILL" then
         if on() then killed(...) end
         return
@@ -798,6 +882,21 @@ local function thousands(n)
     end
 end
 
+-- What an item, a zone, a discovery, the hearthstone or a flight says as it
+-- floats up (and in Latest and Moments).
+local function sightText(e)
+    local kind = e[2]
+    if kind == "item" then
+        local color = replay.ITEM_COLORS[e[8] or 3] or "ff0070dd"
+        return "|c" .. color .. "[" .. tostring(e[7] or "?") .. "]|r"
+    elseif kind == "zone" then return "|cffe8e0c0" .. tostring(e[7] or "?") .. "|r"
+    elseif kind == "discover" then return "|cfffff2a0" .. WalkMapL("Discovered") .. ": " .. tostring(e[7] or "?") .. "|r"
+    elseif kind == "hearth" then return "|cff80d0ff" .. WalkMapL("Hearthstone") .. "|r"
+    elseif kind == "taxi" then return "|cff80d0ff" .. tostring(e[7] or "?") .. " > " .. tostring(e[8] or "?") .. "|r" end
+    return nil
+end
+replay.SightText = sightText
+
 local function drawEvents(map, passedFrom)
     local c = canvas()
     local count, killCount = 0, 0
@@ -819,6 +918,9 @@ local function drawEvents(map, passedFrom)
                 local skull = skullAt(count)
                 place(skull, c, e[4], e[5])
                 skull:Show()
+            elseif passedFrom and e[1] > passedFrom and sightText(e) then
+                waiting[#waiting + 1] = {sightText(e), e[4], e[5]}
+                while #waiting > MAX_WAITING do table.remove(waiting, 1) end
             elseif e[2] == "turnin" and passedFrom and e[1] > passedFrom then
                 -- A quest handed in: its name, XP and money in one float.
                 local text = "|cffffd100" .. tostring(e[7] or "?") .. "|r"
@@ -1478,6 +1580,8 @@ function replay.Moments(key)
         elseif kind == "enter" then text = "|cffc8a0ff" .. WalkMapL("In") .. " " .. tostring(e[7] or "?") .. "|r"
         elseif kind == "kill" and isRare(e) and not insideVisit(e[1]) then
             text = rareText(e)
+        elseif (kind == "item" and (e[8] or 0) >= 4) or kind == "discover" then
+            text = sightText(e)
         elseif kind ~= "xp" and type(amount) == "number" and math.abs(amount) >= BIG_MONEY then
             text = (amount > 0 and "|cff40ff40+" or "|cffff5050-") .. coins(amount) .. "|r"
         end
@@ -1961,6 +2065,8 @@ updateList = function(force)
             text = "|cffff5050" .. WalkMapL("Died") .. "|r"
         elseif kind == "kill" and isRare(e) then
             text = rareText(e)
+        elseif kind == "item" or kind == "discover" or kind == "taxi" or kind == "hearth" then
+            text = sightText(e)
         elseif kind == "enter" then
             text = "|cffc8a0ff" .. WalkMapL("In") .. " " .. tostring(e[7] or "?") .. "|r"
         elseif kind == "leave" then

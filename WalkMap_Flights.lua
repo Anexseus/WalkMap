@@ -267,6 +267,7 @@ function flights.OnTakeTaxi(index)
     local from, to = flights.CurrentNode(), nodeName(index)
     if not (from and to) then return end
     pending = {from = from, to = to, clicked = GetTime()}
+    if WalkMapReplay and WalkMapReplay.Flight then pcall(WalkMapReplay.Flight, from, to) end
     makeBar()
     watch()
 end
