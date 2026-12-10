@@ -3439,9 +3439,9 @@ end
 local DISCORD_LINK = "https://discord.gg/cndVAA3GST"
 extras.DISCORD_LINK = DISCORD_LINK
 
-local NEWS_VERSION = "1.14.31"
+local NEWS_VERSION = "1.14.32"
 -- Earlier What's new pages that already showed what this one shows: players
--- who saw one of them do not get this one. 1.14.31's page is new to all.
+-- who saw one of them do not get this one. 1.14.32's page is 1.14.31's plus a few small things: new to all.
 local NEWS_ALREADY_SEEN = {}
 -- The guide counts as the welcome: no welcome page, no What's new after it.
 function extras.SetupSeen()
@@ -3806,13 +3806,15 @@ local settingsPages = {
     -- NEWS_VERSION). Only for releases with significant changes: then
     -- replace the rows, the version in the title and NEWS_VERSION. Hotfixes
     -- and small additions leave all three alone, so nothing pops up.
-    {"What's new in WalkMap 1.14.31", "Changes since the last big update. Done closes this page; /walkmap news shows it again.", {
+    {"What's new in WalkMap 1.14.32", "Changes since the last big update. Done closes this page; /walkmap news shows it again.", {
         {"dayReplay", nil, "Replay your day", "Zones > Replay your day plays your day back on the map. New: quests you hand in, rares you kill, fine items, new zones, discoveries, your hearthstone and flights float up where they happened, and it says who killed you."},
         {"__news", nil, "Fishing and gathering", "Every fish you catch and every herb, ore and skin you gather is noted and counted, with the game's own sounds. The list, the day list and the Day card show how many."},
         {"__news", nil, "Day card", "The day's big numbers on one card, made for a screenshot: time played, XP, gold, kills, quests, your fastest level and more. No names on it."},
         {"__news", nil, "Moments and records", "Moments now include rares, epics, discoveries and new reputation standings, and show how long each level took. The day list marks your records: most XP, longest day, most kills."},
         {"__news", nil, "The map follows the dot", "Zoomed in, the map follows the dot while your day plays. It never zooms by itself."},
         {"__news", nil, "Addon buttons on the square minimap", "With the square game-terrain minimap, other addons' minimap buttons (BugSack and others) sit on its edge, over WalkMap's frame."},
+        {"__news", nil, "LT and RT under WalkMap's windows", "With a controller, the window LT or RT moves to shows it under its bottom edge, like the game's own windows, in your look's style."},
+        {"__news", nil, "And more", "The controller's arrow stays over WalkMap's menus, and flights in Replay your day's list show the towns only."},
     }, hidden = true},
 }
 NEWS_PAGE = #settingsPages

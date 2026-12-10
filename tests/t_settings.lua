@@ -69,9 +69,9 @@ return {
         Mock.eq(#env.__printed, printed, "nothing written in chat")
         env.__combat = false
     end},
-    {"What's new 1.14.31: its rows, and Replay your day can be switched from it", function(Mock)
+    {"What's new 1.14.32: its rows, and Replay your day can be switched from it", function(Mock)
         local env, panel = start(Mock)
-        local labels = page(env, "What's new in WalkMap 1.14.31")
+        local labels = page(env, "What's new in WalkMap 1.14.32")
         Mock.ok(#labels >= 4, "rows shown (the rest scroll)")
         Mock.ok(labels[1]:find("Replay your day", 1, true), "the first row")
         local row
@@ -83,20 +83,20 @@ return {
         click(row)
         Mock.eq(env.WalkMapCharacterSettings.dayReplay, false, "turned off from What's new")
     end},
-    {"Everyone who saw an older What's new gets 1.14.31's once; who saw it does not", function(Mock)
-        for _, seen in ipairs({"1.14", "1.14.22", "1.14.29", "1.14.30", "1.14.31"}) do
+    {"Everyone who saw an older What's new gets 1.14.32's once (1.14.31's too: new rows); who saw it does not", function(Mock)
+        for _, seen in ipairs({"1.14", "1.14.22", "1.14.30", "1.14.31", "1.14.32"}) do
             local env = Mock.new({playerMap = 1436, quests = {{header = "Westfall"}, {id = 101, title = "Westfall Stew", level = 13}}})
             env.loadAddon({welcomeSeen = true, newsSeen = seen}, {})
-            env.WalkMapExtras.Build = function() return "1.14.31" end -- a full release
+            env.WalkMapExtras.Build = function() return "1.14.32" end -- a full release
             env.fire("PLAYER_LOGIN")
             env.fire("PLAYER_ENTERING_WORLD")
             env.tick(1, 5)
             env.WalkMap_Toggle()
             env.tick(1, 5)
-            if seen == "1.14.31" then
+            if seen == "1.14.32" then
                 Mock.ok(not env.WalkMapExtras.SettingsPanel():IsShown(), "not shown again")
             else
-                Mock.eq(env.WalkMapSettings.newsSeen, "1.14.31", "What's new shown after " .. seen)
+                Mock.eq(env.WalkMapSettings.newsSeen, "1.14.32", "What's new shown after " .. seen)
                 Mock.ok(env.WalkMapExtras.SettingsPanel():IsShown(), "settings window open on What's new")
             end
         end

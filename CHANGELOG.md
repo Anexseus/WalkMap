@@ -1,5 +1,23 @@
 # WalkMap changelog
 
+## 1.14.32
+
+New
+- Controller: the window LT or RT moves to shows LT or RT under its bottom
+  edge, like the game's own windows - drawn in each of WalkMap's looks
+  (classic uses the game's own).
+
+Changed
+- Replay your day: the controller hint no longer says LT/RT (the new icons
+  show it).
+
+Fixed
+- The controller's arrow went under WalkMap's Zones menu: WalkMap's menus
+  and Settings now sit on the game's menu layer, under the arrow.
+- Replay your day: a flight's long names ran over two lines in Latest.
+  Flights show the towns (Stormwind > Booty Bay), and Latest lines never
+  wrap.
+
 ## 1.14.31
 
 New
