@@ -254,7 +254,7 @@ return {
         Mock.eq(list.heading:GetText(), "So far", "running")
         env.tick(10, 100)
         Mock.eq(list.heading:GetText(), "Final result", "at the end")
-        Mock.eq(list.rows[2][2]:GetText(), "1,100  (+1 levels)", "XP")
+        Mock.eq(list.rows[2][2]:GetText(), "1,100  (+1 level)", "XP")
         Mock.ok(list.rows[1][2]:GetText():find("^0:01:"), "time played " .. list.rows[1][2]:GetText())
         local log = {}
         for _, line in ipairs(list.log) do log[#log + 1] = line:GetText() end

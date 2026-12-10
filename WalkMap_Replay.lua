@@ -2412,19 +2412,14 @@ updateList = function(force)
     local _, final = firstLast()
     local done = state.t >= final and not state.playing
     local totals = replay.Totals(state.key, state.t)
-    local heading = WalkMapL(done and "Final result" or "So far")
-    -- At the end of a record day: which records it holds.
+    list.heading:SetText(WalkMapL(done and "Final result" or "So far"))
+    -- At the end of a record day: which records it holds (a row of its own).
     local records = done and replay.Records()[state.key]
-    if records then
-        local names = {}
-        for _, name in ipairs(records) do names[#names + 1] = WalkMapL(name) end
-        heading = heading .. "  |cffffd100" .. WalkMapL("Record") .. ": " .. table.concat(names, ", ") .. "|r"
-    end
-    list.heading:SetText(heading)
     local net = totals.gained - totals.spent
     local rows = {
         {"Time played", played(totals.played)},
-        {"XP gained", thousands(totals.xp) .. (totals.levels > 0 and ("  (+" .. totals.levels .. " " .. WalkMapL("levels") .. ")") or "")},
+        {"XP gained", thousands(totals.xp) .. (totals.levels > 0 and ("  (+" .. totals.levels .. " "
+            .. WalkMapL(totals.levels == 1 and "level" or "levels") .. ")") or "")},
         {"Gold gained", "|cff40ff40+" .. coins(totals.gained) .. "|r"},
         {"Gold spent", "|cffff5050-" .. coins(totals.spent) .. "|r"},
         {"Net", (net >= 0 and "|cff40ff40+" or "|cffff5050-") .. coins(net) .. "|r"},
@@ -2442,6 +2437,11 @@ updateList = function(force)
     end
     local fish = replay.Fish(state.key, state.t)
     if fish > 0 then rows[#rows + 1] = {"Fish caught", tostring(fish)} end
+    if records then
+        local names = {}
+        for _, name in ipairs(records) do names[#names + 1] = WalkMapL(name) end
+        rows[#rows + 1] = {"|cffffd100" .. WalkMapL("Record") .. ":|r " .. table.concat(names, ", "), ""}
+    end
     -- The enemies you killed most so far.
     local fights = replay.Fights(state.key, state.t)
     if fights.top[1] then
@@ -2513,7 +2513,8 @@ updatePanel = function()
     setLabel(panel.sound, soundsOn() and "Sound on" or "Sound off")
     setLabel(panel.icons, cleanOn() and "Icons off" or "Icons on")
     local pad = WalkMapExtras and WalkMapExtras.ControllerMode and WalkMapExtras.ControllerMode()
-    panel.padHint:SetText(pad and ("|cffffd100LB|r " .. WalkMapL("5 min back") .. "     " .. WalkMapL("5 min forward") .. " |cffffd100RB|r") or "")
+    panel.padHint:SetText(pad and ("|cffffd100LB|r " .. WalkMapL("5 min back") .. "     " .. WalkMapL("5 min forward") .. " |cffffd100RB|r"
+        .. "     |cffffd100LT|r/|cffffd100RT|r " .. WalkMapL("other window")) or "")
     -- Rows that never overlap, however narrow the map: the summary and the
     -- legend (as many lines as they wrap to), the controller hint, the buttons.
     local top = math.max(22, (panel.summary.GetStringHeight and panel.summary:GetStringHeight()) or 12)
@@ -2544,6 +2545,10 @@ function replay.Open(key)
     panel = panel or createPanel()
     if not panel then return false end
     panel:Show()
+    -- With a controller: start on Play in the player (not in the list).
+    if WalkMapNativeController and WalkMapNativeController.FocusWindow then
+        pcall(WalkMapNativeController.FocusWindow, panel, panel.play)
+    end
     chooseDay(key)
     state.playing = true
     updatePanel()

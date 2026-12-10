@@ -493,4 +493,6 @@ T = [
     ('fish', 'Fische', 'poissons'),
     ('Fish caught', 'Fische gefangen', 'Poissons pêchés'),
     ('Most caught', 'Am häufigsten gefangen', 'Le plus pêché'),
+    ('other window', 'anderes Fenster', 'autre fenêtre'),
+    ('level', 'Stufe', 'niveau'),
 ]
