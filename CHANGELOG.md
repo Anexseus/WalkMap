@@ -8,6 +8,15 @@ New
   lists them.
 - Replay your day: a quest you hand in floats up where you handed it in,
   with its name, XP and money.
+- Replay your day: blue and better items you get, zones you come to,
+  places you discover, your hearthstone and flights (Booty Bay > Grom'gol)
+  float up. Epics and discoveries are Moments.
+- Replay your day: records over your saved days (most XP, longest, most
+  kills) in the day list, and "Record" at the final result.
+- Replay your day, Day card: the day's big numbers on a card, made for a
+  screenshot (no names on it).
+- Replay your day: zoomed in, the map follows the dot while it plays. It
+  never zooms by itself.
 
 ## 1.14.30
 

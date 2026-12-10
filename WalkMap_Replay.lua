@@ -1768,6 +1768,92 @@ local function moveFocusHint(below)
 end
 replay.MoveFocusHint = moveFocusHint
 
+local function played(seconds)
+    seconds = math.floor(seconds or 0)
+    return string.format("%d:%02d:%02d", math.floor(seconds / 3600), math.floor(seconds / 60) % 60, seconds % 60)
+end
+
+-- ---------- The day card: one day's big numbers on a card in the middle of
+-- the screen, for a screenshot to share. No names on it.
+function replay.CardFacts(key)
+    local entry = replay.Day(key)
+    if not entry then return nil end
+    local t = replay.Totals(key)
+    local quests, dungeons, rares, zones, seen = 0, 0, 0, 0, {}
+    for _, e in ipairs(entry.e) do
+        if e[2] == "turnin" then quests = quests + 1
+        elseif e[2] == "enter" then dungeons = dungeons + 1
+        elseif e[2] == "kill" and (isRare(e) or isElite(e)) then rares = rares + 1
+        elseif e[2] == "zone" and e[7] and not seen[e[7]] then seen[e[7]] = true zones = zones + 1 end
+    end
+    local net = t.gained - t.spent
+    local facts = {
+        {"Time played", played(t.played)},
+        {"XP gained", thousands(t.xp)},
+        {"Gold", (net >= 0 and "|cff40ff40+" or "|cffff5050-") .. coins(net) .. "|r"},
+        {"Kills", tostring(t.kills)},
+    }
+    if t.levels > 0 then table.insert(facts, 3, {"Level ups", tostring(t.levels)}) end
+    if rares > 0 then facts[#facts + 1] = {"Elites and rares", tostring(rares)} end
+    if quests > 0 then facts[#facts + 1] = {"Quests", tostring(quests)} end
+    if dungeons > 0 then facts[#facts + 1] = {"Dungeons", tostring(dungeons)} end
+    if zones > 0 then facts[#facts + 1] = {"Zones", tostring(zones)} end
+    facts[#facts + 1] = {"Distance", thousands(entry.d or 0) .. " yd"}
+    facts[#facts + 1] = {"Deaths", tostring(t.deaths)}
+    return facts
+end
+local function createCard()
+    local card = WalkMapProfile.CreateFrame("Frame", "WalkMapDayCard", UIParent)
+    card:SetSize(380, 120)
+    card:SetPoint("CENTER", UIParent, "CENTER", 0, 40)
+    card:SetFrameStrata("DIALOG")
+    card:EnableMouse(true)
+    if card.SetClampedToScreen then card:SetClampedToScreen(true) end
+    if WalkMapUI and WalkMapUI.Menu then pcall(WalkMapUI.Menu, card) end
+    card.title = card:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
+    card.title:SetPoint("TOP", card, "TOP", 0, -16)
+    card.sub = card:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    card.sub:SetPoint("TOP", card.title, "BOTTOM", 0, -4)
+    card.sub:SetText(WalkMapL("Replay your day") .. "  -  WalkMap")
+    card.rows = {}
+    card.close = makeButton(card, 22, "X", function() replay.ToggleCard() end)
+    card.close:SetPoint("TOPRIGHT", card, "TOPRIGHT", -8, -8)
+    card:Hide()
+    if WalkMapNativeController and WalkMapNativeController.WatchPanel then
+        pcall(WalkMapNativeController.WatchPanel, card, nil)
+    end
+    return card
+end
+function replay.ToggleCard()
+    if replay.card and replay.card:IsShown() then
+        hide(replay.card)
+        return false
+    end
+    local facts = state.key and replay.CardFacts(state.key)
+    if not facts then return false end
+    replay.card = replay.card or createCard()
+    local card = replay.card
+    card.title:SetText(dayName(state.key))
+    for i, fact in ipairs(facts) do
+        local row = card.rows[i]
+        if not row then
+            row = {card:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"),
+                card:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")}
+            row[1]:SetPoint("TOPLEFT", card, "TOPLEFT", 28, -64 - (i - 1) * 24)
+            row[2]:SetPoint("TOPRIGHT", card, "TOPRIGHT", -28, -64 - (i - 1) * 24)
+            row[2]:SetJustifyH("RIGHT")
+            card.rows[i] = row
+        end
+        row[1]:SetText(WalkMapL(fact[1]))
+        row[2]:SetText(fact[2])
+        row[1]:Show() row[2]:Show()
+    end
+    for i = #facts + 1, #card.rows do card.rows[i][1]:Hide() card.rows[i][2]:Hide() end
+    card:SetHeight(64 + #facts * 24 + 18)
+    card:Show()
+    return true
+end
+
 local function createPanel()
     local core = WalkMapCore
     -- Outside the map window, so nothing covers the map: the bar below it,
@@ -1901,7 +1987,7 @@ local function createPanel()
 
     -- The running list (top right): totals so far, then the final result.
     local list = WalkMapProfile.CreateFrame("Frame", nil, frame)
-    list:SetSize(256, 312)
+    list:SetSize(256, 344)
     list:SetPoint("TOPLEFT", parent, "TOPRIGHT", 2, 0)
     if list.SetClampedToScreen then list:SetClampedToScreen(true) end
     list:SetFrameLevel(frame:GetFrameLevel())
@@ -1929,6 +2015,9 @@ local function createPanel()
         line:SetJustifyH("LEFT")
         list.log[i] = line
     end
+    -- The day card: the day's big numbers, made for a screenshot.
+    list.cardButton = makeButton(list, 120, "Day card", function() replay.ToggleCard() end)
+    list.cardButton:SetPoint("BOTTOM", list, "BOTTOM", 0, 10)
     frame.list = list
 
     -- With a controller: the bar and the day list join the game's window
@@ -1937,6 +2026,7 @@ local function createPanel()
         pcall(WalkMapNativeController.WatchPanel, frame, nil)
         pcall(WalkMapNativeController.WatchPanel, days, frame.dayPick)
         pcall(WalkMapNativeController.WatchPanel, moments, frame.momentsButton)
+        pcall(WalkMapNativeController.WatchPanel, list, nil)
     end
 
     frame:SetScript("OnUpdate", tick)
@@ -1948,6 +2038,7 @@ local function createPanel()
         state.playing = false
         restoreClean()
         if self.moments and self.moments:IsShown() then self.moments:Hide() end
+        if replay.card and replay.card:IsShown() then replay.card:Hide() end
         stopLong()
         hideDrawing()
         local big = replay.Banner and replay.Banner()
@@ -1965,10 +2056,6 @@ local function createPanel()
     return frame
 end
 
-local function played(seconds)
-    seconds = math.floor(seconds or 0)
-    return string.format("%d:%02d:%02d", math.floor(seconds / 3600), math.floor(seconds / 60) % 60, seconds % 60)
-end
 -- XP and gold (net) per hour played up to a time, and in the last hour.
 function replay.PerHour(key, upTo)
     local totals = replay.Totals(key, upTo)
@@ -2175,7 +2262,7 @@ function replay.Close()
 end
 
 function replay.IsOpen() return panel ~= nil and panel:IsShown() end
-function replay.Panel() return panel, panel and panel.days, panel and panel.moments end
+function replay.Panel() return panel, panel and panel.days, panel and panel.moments, panel and panel.list, replay.card end
 
 -- LB/RB on a controller: back or forward 5 minutes of the day, playing on
 -- if it was playing.

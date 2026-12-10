@@ -971,9 +971,10 @@ function native.Init(frame, handlers, ignore, firstButton, controlsButton)
                     if (active == owner or active == controls) and registered[active] then return "main" end
                     local questLog = WalkMapQuestLog and WalkMapQuestLog.Panel and WalkMapQuestLog.Panel()
                     if questLog and active == questLog and registered[active] then return "log" end
-                    local bar, days, moments = nil, nil, nil
-                    if WalkMapReplay and WalkMapReplay.Panel then bar, days, moments = WalkMapReplay.Panel() end
-                    if active and (active == bar or active == days or active == moments) and registered[active] then return "replay" end
+                    local bar, days, moments, list, card = nil, nil, nil, nil, nil
+                    if WalkMapReplay and WalkMapReplay.Panel then bar, days, moments, list, card = WalkMapReplay.Panel() end
+                    if active and (active == bar or active == days or active == moments or active == list or active == card)
+                        and registered[active] then return "replay" end
                 end})
         end
     end

@@ -894,4 +894,29 @@ return {
         local ft = table.concat(floats, "|")
         Mock.ok(ft:find("Booty Bay > Grom'gol", 1, true) and ft:find("Hearthstone", 1, true) and ft:find("Duskwood", 1, true), "floats: " .. ft:sub(1, 300))
     end},
+    {"The day card: the day's big numbers, no names; opens from the list and closes", function(Mock)
+        local env = start(Mock)
+        local xp = 0
+        env.UnitXP = function() return xp end
+        env.UnitXPMax = function() return 100000 end
+        env.UnitLevel = function() return 20 end
+        env.UnitGUID = function(unit) return unit == "player" and "Player-1-AAA" or nil end
+        env.fire("PLAYER_ENTERING_WORLD")
+        for i = 1, 6 do go(env, 1436, 0.30 + i * 0.01, 0.5, 30) xp = xp + 500 env.fire("PLAYER_XP_UPDATE") end
+        env.fire("PARTY_KILL", "Player-1-AAA", "Creature-0-1-2-3-299-0001")
+        today(env).s = {{10 * 3600, 10 * 3600 + 5400}}
+        env.WalkMapReplay.Open()
+        local list = env.WalkMapReplay.List()
+        list.cardButton:GetScript("OnClick")(list.cardButton)
+        local card = _G and env.WalkMapReplay.card
+        Mock.ok(card and card:IsShown(), "the card shows")
+        Mock.eq(card.title:GetText(), "Today", "the day")
+        local text = {}
+        for _, row in ipairs(card.rows) do text[#text + 1] = (row[1]:GetText() or "") .. "=" .. (row[2]:GetText() or "") end
+        local all = table.concat(text, "|")
+        Mock.ok(all:find("Time played=1:30:00", 1, true) and all:find("XP gained=3,000", 1, true) and all:find("Kills=1", 1, true), all)
+        Mock.ok(not all:find("Anexseus", 1, true), "no names")
+        env.WalkMapReplay.ToggleCard()
+        Mock.ok(not card:IsShown(), "closes")
+    end},
 }

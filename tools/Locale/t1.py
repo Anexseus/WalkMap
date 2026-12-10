@@ -472,4 +472,9 @@ T = [
     ('longest', 'am längsten', 'le plus long'),
     ('most kills', 'meiste Kills', 'le plus de victimes'),
     ('Record', 'Rekord', 'Record'),
+    ('Day card', 'Tageskarte', 'Carte du jour'),
+    ('Gold', 'Gold', 'Or'),
+    ('Level ups', 'Stufenaufstiege', 'Niveaux gagnés'),
+    ('Elites and rares', 'Elite und Seltene', 'Élites et rares'),
+    ('Dungeons', 'Dungeons', 'Donjons'),
 ]
