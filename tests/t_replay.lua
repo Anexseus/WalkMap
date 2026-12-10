@@ -1002,4 +1002,18 @@ return {
         Mock.eq(standings, 1, "the standing once")
         Mock.ok(all:find("Tamed: Broken Tooth", 1, true), "the pet")
     end},
+    {"Money at the auction house plays the auction house's window sound", function(Mock)
+        local env = start(Mock)
+        local kits = {}
+        env.PlaySound = function(kit) kits[#kits + 1] = kit return true, #kits end
+        for i = 1, 3 do go(env, 1436, 0.30 + i * 0.01, 0.5, 30) end
+        env.fire("AUCTION_HOUSE_SHOW") env.__money = env.__money - 5000 env.fire("PLAYER_MONEY") env.fire("AUCTION_HOUSE_CLOSED")
+        for i = 1, 3 do go(env, 1436, 0.40 + i * 0.01, 0.5, 30) end
+        env.WalkMapReplay.Open()
+        env.WalkMapReplay.State().speed = 1
+        for _ = 1, 80 do env.tick(0.1, 1) end
+        local auction = false
+        for _, kit in ipairs(kits) do if kit == 5274 then auction = true end end
+        Mock.ok(auction, "AuctionWindowOpen")
+    end},
 }

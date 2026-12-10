@@ -1081,6 +1081,7 @@ local GAME_SOUNDS = {
     Coin = function() return SOUNDKIT and SOUNDKIT.LOOT_WINDOW_COIN_SOUND or 120 end,
     LevelUp = function() return SOUNDKIT and SOUNDKIT.LEVELUP or 888 end,
     Quest = function() return SOUNDKIT and SOUNDKIT.IG_QUEST_LIST_COMPLETE or 878 end,
+    Auction = function() return SOUNDKIT and SOUNDKIT.AUCTION_WINDOW_OPEN or 5274 end,
 }
 local GAME_FILES = {
     Step = {540202, 540230, 540118, 540124, 540138},       -- mFootMediumLargeGrass A-E
@@ -1170,7 +1171,8 @@ momentSound = function(e)
         if (isElite(e) or isRare(e)) and sound("Swing", 0.5) then soundLater(0.14, "Strike") end
     elseif kind == "death" then sound("Death", 1)
     elseif kind == "level" then sound("LevelUp", 1)
-    elseif kind == "quest" or kind == "turnin" then sound("Quest", 1) end
+    elseif kind == "quest" or kind == "turnin" then sound("Quest", 1)
+    elseif kind == "auction" then sound("Auction", 2) end
 end
 
 local function moveFloats(elapsed)
