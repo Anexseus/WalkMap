@@ -328,7 +328,9 @@ for _, event in ipairs({"PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_DEAD", 
     "QUEST_TURNED_IN", "MERCHANT_SHOW", "MERCHANT_CLOSED", "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED",
     "MAIL_SHOW", "MAIL_CLOSED", "LOOT_OPENED", "LOOT_CLOSED", "QUEST_COMPLETE", "QUEST_FINISHED",
     "TRAINER_SHOW", "TRAINER_CLOSED", "TAXIMAP_OPENED", "TAXIMAP_CLOSED", "PARTY_KILL", "PLAYER_XP_UPDATE",
-    "CHAT_MSG_LOOT", "ZONE_CHANGED_NEW_AREA", "UI_INFO_MESSAGE", "CHAT_MSG_SYSTEM", "UNIT_SPELLCAST_SUCCEEDED"}) do
+    "CHAT_MSG_LOOT", "ZONE_CHANGED_NEW_AREA", "UI_INFO_MESSAGE", "CHAT_MSG_SYSTEM", "UNIT_SPELLCAST_SUCCEEDED",
+    "PLAYER_UNGHOST", "PLAYER_ALIVE", "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "NAME_PLATE_UNIT_ADDED", "UNIT_TARGET",
+    "LEARNED_SPELL_IN_TAB", "CHAT_MSG_SKILL", "CHAT_MSG_COMBAT_FACTION_CHANGE"}) do
     pcall(watcher.RegisterEvent, watcher, event)
 end
 -- A monster you (or your pet) dealt the killing blow to. The game's own
@@ -358,12 +360,40 @@ end
 local function isElite(e) return SPECIAL[e[7] or ""] and e[7] ~= "rare" or false end
 local function isRare(e) return e[7] == "rare" or e[7] == "rareelite" or e[7] == "worldboss" end
 replay.IsElite, replay.IsRare = isElite, isRare
+-- Names of monsters around you (target, mouseover, nameplates, your pet's
+-- target), so a kill can be noted by name, and the enemy you fought last.
+local nameOf, nameCount = {}, 0
+local lastEnemy -- {name, at}
+local function rememberUnit(unit)
+    if not (UnitGUID and UnitName) then return end
+    local ok, guid = pcall(UnitGUID, unit)
+    if not ok or type(guid) ~= "string" or secret(guid) or not guid:find("^Creature") then return end
+    local okName, name = pcall(UnitName, unit)
+    if not okName or type(name) ~= "string" or secret(name) then return end
+    if not nameOf[guid] then
+        nameCount = nameCount + 1
+        if nameCount > 400 then nameOf, nameCount = {}, 1 end
+    end
+    nameOf[guid] = name
+    if UnitCanAttack then
+        local okAttack, hostile = pcall(UnitCanAttack, "player", unit)
+        if okAttack and hostile == true and (unit == "target" or unit == "pettarget") then lastEnemy = {name, clock()} end
+    end
+end
+replay.RememberUnit = rememberUnit
+local function killer()
+    rememberUnit("target")
+    if lastEnemy and clock() - lastEnemy[2] < 30 then return lastEnemy[1] end
+    return nil
+end
+
 local function killed(source, target)
     if not UnitGUID or type(source) ~= "string" or type(target) ~= "string" then return end
     if secret(source) or secret(target) then return end
     if source ~= UnitGUID("player") and source ~= UnitGUID("pet") then return end
     if target:find("^Creature") or target:find("^Vehicle") then
         local class, name = eliteOf(target)
+        name = name or nameOf[target]
         event("kill", nil, class)
         if name then
             local entry = day((today()))
@@ -491,20 +521,82 @@ function replay.Flight(from, to)
     local entry = day((today()))
     entry.e[#entry.e][8] = to
 end
-local HEARTHSTONE = 8690
+local HEARTHSTONE, TAME_BEAST = 8690, 1515
+-- Small wins: a new spell, a pet tamed, a profession every 25 points, a new
+-- standing with a faction.
+function replay.Skill(text)
+    if type(text) ~= "string" or secret(text) then return end
+    local p = pattern(_G.SKILL_RANK_UP)
+    local skill, rank = nil, nil
+    if p then skill, rank = text:match(p) end
+    rank = tonumber(rank)
+    if skill and rank and rank % 25 == 0 then
+        event("skill", nil, skill)
+        local entry = day((today()))
+        entry.e[#entry.e][8] = rank
+    end
+end
+function replay.Standing(text)
+    if type(text) ~= "string" or secret(text) then return end
+    local p = pattern(_G.FACTION_STANDING_CHANGED)
+    local standing, faction = nil, nil
+    if p then standing, faction = text:match(p) end
+    if not (standing and faction) then return end
+    local entry = day((today()))
+    local last = entry and entry.e[#entry.e]
+    if last and last[2] == "standing" and last[7] == faction and last[8] == standing then return end
+    event("standing", nil, faction)
+    entry.e[#entry.e][8] = standing
+end
+function replay.Learned(spellID)
+    if secret(spellID) then return end
+    local name
+    if C_Spell and C_Spell.GetSpellName then
+        local ok, value = pcall(C_Spell.GetSpellName, spellID)
+        if ok then name = value end
+    end
+    if not name and GetSpellInfo then
+        local ok, value = pcall(GetSpellInfo, spellID)
+        if ok then name = value end
+    end
+    if type(name) == "string" and not secret(name) then event("spell", nil, name) end
+end
+local function tamed()
+    local ok, name = pcall(UnitName, "pet")
+    if ok and type(name) == "string" and not secret(name) then event("tame", nil, name) end
+end
 
 watcher:SetScript("OnEvent", function(_, name, ...)
     if name == "CHAT_MSG_LOOT" then if on() then replay.Looted((...)) end return end
+    if name == "PLAYER_TARGET_CHANGED" then rememberUnit("target") return end
+    if name == "UPDATE_MOUSEOVER_UNIT" then rememberUnit("mouseover") return end
+    if name == "NAME_PLATE_UNIT_ADDED" then local unit = ... if type(unit) == "string" then rememberUnit(unit) end return end
+    if name == "UNIT_TARGET" then if (...) == "pet" then rememberUnit("pettarget") end return end
+    if name == "LEARNED_SPELL_IN_TAB" then if on() then replay.Learned((...)) end return end
+    if name == "CHAT_MSG_SKILL" then if on() then replay.Skill((...)) end return end
+    if name == "CHAT_MSG_COMBAT_FACTION_CHANGE" then if on() then replay.Standing((...)) end return end
     if name == "ZONE_CHANGED_NEW_AREA" then if on() then replay.Zone() end return end
     if name == "UI_INFO_MESSAGE" then
         local _, text = ...
         if on() then replay.Discovered(text) end
         return
     end
-    if name == "CHAT_MSG_SYSTEM" then if on() then replay.Discovered((...)) end return end
+    if name == "CHAT_MSG_SYSTEM" then
+        if on() then replay.Discovered((...)) replay.Standing((...)) end
+        return
+    end
     if name == "UNIT_SPELLCAST_SUCCEEDED" then
         local unit, _, spellID = ...
-        if on() and unit == "player" and not secret(spellID) and spellID == HEARTHSTONE then event("hearth") end
+        if on() and unit == "player" and not secret(spellID) then
+            if spellID == HEARTHSTONE then
+                event("hearth")
+                local bind = GetBindLocation and GetBindLocation()
+                local entry = day((today()))
+                if type(bind) == "string" and not secret(bind) then entry.e[#entry.e][7] = bind end
+            elseif spellID == TAME_BEAST then
+                if C_Timer and C_Timer.After then C_Timer.After(1.5, tamed) else tamed() end
+            end
+        end
         return
     end
     if name == "PARTY_KILL" then
@@ -533,6 +625,23 @@ watcher:SetScript("OnEvent", function(_, name, ...)
     elseif name == "PLAYER_DEAD" then
         replay.Note()
         event("death")
+        local by = killer()
+        local entry = day((today()))
+        local last = entry and entry.e[#entry.e]
+        if by and last and last[2] == "death" then last[8] = by end
+        replay.diedAt = clock()
+    elseif name == "PLAYER_UNGHOST" or name == "PLAYER_ALIVE" then
+        -- Alive again (PLAYER_ALIVE also comes on release, as a ghost).
+        local ghost = UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")
+        if replay.diedAt and not ghost then
+            local seconds = math.floor(clock() - replay.diedAt + 0.5)
+            replay.diedAt = nil
+            replay.Note()
+            event("revive")
+            local entry = day((today()))
+            local last = entry and entry.e[#entry.e]
+            if last and last[2] == "revive" then last[8] = seconds end
+        end
     elseif name == "PLAYER_MONEY" then
         moneyChanged()
     elseif name == "QUEST_TURNED_IN" then
@@ -725,7 +834,7 @@ local function hideDrawing()
     arrowCount = 0
     for _, float in ipairs(floats) do float:Hide() float.left = nil end
     waiting, nextFloat = {}, 0
-    if dot then dot:Hide() end
+    if dot then dot:Hide() if dot.hunting then dot.hunting:Hide() end end
     state.drawnMap, state.drawn, state.shown = nil, 0, 0
 end
 
@@ -882,6 +991,11 @@ local function thousands(n)
     end
 end
 
+local function played(seconds)
+    seconds = math.floor(seconds or 0)
+    return string.format("%d:%02d:%02d", math.floor(seconds / 3600), math.floor(seconds / 60) % 60, seconds % 60)
+end
+
 -- What an item, a zone, a discovery, the hearthstone or a flight says as it
 -- floats up (and in Latest and Moments).
 local function sightText(e)
@@ -891,7 +1005,18 @@ local function sightText(e)
         return "|c" .. color .. "[" .. tostring(e[7] or "?") .. "]|r"
     elseif kind == "zone" then return "|cffe8e0c0" .. tostring(e[7] or "?") .. "|r"
     elseif kind == "discover" then return "|cfffff2a0" .. WalkMapL("Discovered") .. ": " .. tostring(e[7] or "?") .. "|r"
-    elseif kind == "hearth" then return "|cff80d0ff" .. WalkMapL("Hearthstone") .. "|r"
+    elseif kind == "hearth" then
+        return "|cff80d0ff" .. WalkMapL("Hearthstone") .. (e[7] and (" > " .. tostring(e[7])) or "") .. "|r"
+    elseif kind == "death" then
+        return "|cffff5050" .. (e[8] and (WalkMapL("Died to") .. " " .. tostring(e[8])) or WalkMapL("Died")) .. "|r"
+    elseif kind == "revive" then
+        local seconds = e[8] or 0
+        return "|cffd0d0d0" .. WalkMapL("Alive again") .. " (" .. WalkMapL("ghost run") .. " "
+            .. string.format("%d:%02d", math.floor(seconds / 60), seconds % 60) .. ")|r"
+    elseif kind == "spell" then return "|cff9fd0ff" .. WalkMapL("Learned") .. ": " .. tostring(e[7] or "?") .. "|r"
+    elseif kind == "tame" then return "|cffa8e070" .. WalkMapL("Tamed") .. ": " .. tostring(e[7] or "?") .. "|r"
+    elseif kind == "skill" then return "|cff9fd0ff" .. tostring(e[7] or "?") .. " " .. tostring(e[8] or "") .. "|r"
+    elseif kind == "standing" then return "|cff60d0a0" .. tostring(e[8] or "?") .. ": " .. tostring(e[7] or "?") .. "|r"
     elseif kind == "taxi" then return "|cff80d0ff" .. tostring(e[7] or "?") .. " > " .. tostring(e[8] or "?") .. "|r" end
     return nil
 end
@@ -906,7 +1031,7 @@ local function drawEvents(map, passedFrom)
             if passedFrom and e[1] > passedFrom and momentSound then momentSound(e) end
             if e[2] == "enter" and passedFrom and e[1] > passedFrom and visitFloat then
                 local text = visitFloat(e)
-                if text then waiting[#waiting + 1] = {text, e[4], e[5]} end
+                if text then waiting[#waiting + 1] = {text, e[4], e[5], "quiet"} end
             end
             if e[2] == "kill" then
                 killCount = killCount + 1
@@ -919,7 +1044,7 @@ local function drawEvents(map, passedFrom)
                 place(skull, c, e[4], e[5])
                 skull:Show()
             elseif passedFrom and e[1] > passedFrom and sightText(e) then
-                waiting[#waiting + 1] = {sightText(e), e[4], e[5]}
+                waiting[#waiting + 1] = {sightText(e), e[4], e[5], "quiet"}
                 while #waiting > MAX_WAITING do table.remove(waiting, 1) end
             elseif e[2] == "turnin" and passedFrom and e[1] > passedFrom then
                 -- A quest handed in: its name, XP and money in one float.
@@ -929,7 +1054,7 @@ local function drawEvents(map, passedFrom)
                 if copper and copper ~= 0 then
                     text = text .. "  " .. (copper > 0 and "|cff40ff40+" or "|cffff5050-") .. coins(copper) .. "|r"
                 end
-                waiting[#waiting + 1] = {text, e[4], e[5]}
+                waiting[#waiting + 1] = {text, e[4], e[5], "quiet"}
                 while #waiting > MAX_WAITING do table.remove(waiting, 1) end
             elseif passedFrom and e[1] > passedFrom and e[2] ~= "xp" and e[2] ~= "level"
                 and not used[e] and type(e[6]) == "number" and e[6] ~= 0 then
@@ -1060,7 +1185,8 @@ local function moveFloats(elapsed)
         float:SetAlpha(1)
         float:Show()
         nextFloat = FLOAT_GAP
-        coinSound()
+        -- The coin sound for money only.
+        if entry[4] ~= "quiet" then coinSound() end
     end
     for _, float in ipairs(floats) do
         if float.left then
@@ -1099,11 +1225,20 @@ local function showDot(map, x, y)
         dot:SetTexCoord(0.875, 1, 0, 0.25)
         dot:SetVertexColor(1, 0.9, 0.3)
     end
+    if not dot.hunting then
+        -- What you are hunting, over the dot ("Hunting: Wolf").
+        dot.hunting = top():CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        dot.hunting:SetPoint("BOTTOM", dot, "TOP", 0, 2)
+    end
     if map and map == (WalkMapCore.CurrentMap and WalkMapCore.CurrentMap()) then
         place(dot, c, x, y)
         dot:Show()
+        local prey = state.key and replay.Hunting(state.key, state.t)
+        dot.hunting:SetText(prey and ("|cffffb080" .. WalkMapL("Hunting") .. ": " .. prey .. "|r") or "")
+        dot.hunting:Show()
     else
         dot:Hide()
+        dot.hunting:Hide()
     end
 end
 
@@ -1167,7 +1302,7 @@ local function bannerText(e)
         return "|cffc8a0ff" .. name .. " - " .. minutes .. " min|r"
     end
     if e[2] == "level" then return "|cffffd100" .. WalkMapL("Level up") .. " " .. tostring(e[6]) .. "!|r" end
-    if e[2] == "death" then return "|cffff5050" .. WalkMapL("Died") .. "|r" end
+    if e[2] == "death" then return sightText(e) end
     return (e[6] > 0 and "|cff40ff40+" or "|cffff5050-") .. coins(e[6]) .. "|r"
 end
 -- What happened in a dungeon, floating up over its entrance.
@@ -1591,18 +1726,88 @@ function replay.ToggleDays()
 end
 
 -- The day's big moments: level ups, deaths, dungeons and big sums. Pick
+-- How long (played) a level up took: from the level up before it on the
+-- same day, or nil.
+function replay.LevelTime(key, levelEvent)
+    local entry = replay.Day(key)
+    if not entry then return nil end
+    local before
+    for _, e in ipairs(entry.e) do
+        if e == levelEvent then break end
+        if e[2] == "level" then before = e end
+    end
+    if not before then return nil end
+    local took = replay.Totals(key, levelEvent[1]).played - replay.Totals(key, before[1]).played
+    return took > 0 and took or nil
+end
+
+-- The day's fights: XP from kills (XP within 2 seconds after a kill) and
+-- from quests, XP per kill, the longest run of kills without dying, and
+-- the enemies you killed most (by name).
+function replay.Fights(key, upTo)
+    local entry = replay.Day(key)
+    local facts = {killXP = 0, questXP = 0, kills = 0, streak = 0, top = {}}
+    if not entry then return facts end
+    local run, lastKill, counts = 0, nil, {}
+    for _, e in ipairs(entry.e) do
+        if upTo and e[1] > upTo then break end
+        local kind = e[2]
+        if kind == "kill" then
+            facts.kills = facts.kills + 1
+            run = run + 1
+            if run > facts.streak then facts.streak = run end
+            lastKill = e[1]
+            if e[8] then counts[e[8]] = (counts[e[8]] or 0) + 1 end
+        elseif kind == "death" then
+            run = 0
+        elseif kind == "xp" and lastKill and e[1] - lastKill <= 2 then
+            facts.killXP = facts.killXP + (e[6] or 0)
+            lastKill = nil
+        elseif kind == "turnin" and type(e[8]) == "number" then
+            facts.questXP = facts.questXP + e[8]
+        end
+    end
+    for name, n in pairs(counts) do facts.top[#facts.top + 1] = {name, n} end
+    table.sort(facts.top, function(a, b) return a[2] > b[2] or (a[2] == b[2] and a[1] < b[1]) end)
+    while #facts.top > 3 do table.remove(facts.top) end
+    facts.perKill = facts.kills > 0 and math.floor(facts.killXP / facts.kills + 0.5) or 0
+    return facts
+end
+
+-- What you are hunting now: the same enemy killed 3 times or more in the
+-- last 2 minutes of the day.
+function replay.Hunting(key, t)
+    local entry = replay.Day(key)
+    if not entry then return nil end
+    local counts, best, most = {}, nil, 2
+    for i = #entry.e, 1, -1 do
+        local e = entry.e[i]
+        if e[1] <= t then
+            if t - e[1] > 120 then break end
+            if e[2] == "kill" and e[8] then
+                counts[e[8]] = (counts[e[8]] or 0) + 1
+                if counts[e[8]] > most then best, most = e[8], counts[e[8]] end
+            end
+        end
+    end
+    return best
+end
+
 -- one to jump to just before it.
 function replay.Moments(key)
     local entry = replay.Day(key or state.key)
     local list = {}
     for _, e in ipairs(entry and entry.e or {}) do
         local kind, amount, text = e[2], e[6], nil
-        if kind == "level" then text = "|cffffd100" .. WalkMapL("Level up") .. " " .. tostring(amount or "") .. "|r"
-        elseif kind == "death" then text = "|cffff5050" .. WalkMapL("Died") .. "|r"
+        if kind == "level" then
+            text = "|cffffd100" .. WalkMapL("Level up") .. " " .. tostring(amount or "") .. "|r"
+            local took = replay.LevelTime(key or state.key, e)
+            if took then text = text .. " |cff9a9a9a(" .. played(took) .. ")|r" end
+        elseif kind == "death" then text = sightText(e)
         elseif kind == "enter" then text = "|cffc8a0ff" .. WalkMapL("In") .. " " .. tostring(e[7] or "?") .. "|r"
         elseif kind == "kill" and isRare(e) and not insideVisit(e[1]) then
             text = rareText(e)
-        elseif (kind == "item" and (e[8] or 0) >= 4) or kind == "discover" then
+        elseif (kind == "item" and (e[8] or 0) >= 4) or kind == "discover" or kind == "tame" or kind == "standing" then
             text = sightText(e)
         elseif kind ~= "xp" and type(amount) == "number" and math.abs(amount) >= BIG_MONEY then
             text = (amount > 0 and "|cff40ff40+" or "|cffff5050-") .. coins(amount) .. "|r"
@@ -1768,10 +1973,6 @@ local function moveFocusHint(below)
 end
 replay.MoveFocusHint = moveFocusHint
 
-local function played(seconds)
-    seconds = math.floor(seconds or 0)
-    return string.format("%d:%02d:%02d", math.floor(seconds / 3600), math.floor(seconds / 60) % 60, seconds % 60)
-end
 
 -- ---------- The day card: one day's big numbers on a card in the middle of
 -- the screen, for a screenshot to share. No names on it.
@@ -1798,13 +1999,27 @@ function replay.CardFacts(key)
     if quests > 0 then facts[#facts + 1] = {"Quests", tostring(quests)} end
     if dungeons > 0 then facts[#facts + 1] = {"Dungeons", tostring(dungeons)} end
     if zones > 0 then facts[#facts + 1] = {"Zones", tostring(zones)} end
+    local fights = replay.Fights(key)
+    if fights.killXP > 0 then facts[#facts + 1] = {"XP from kills", thousands(fights.killXP)} end
+    if fights.questXP > 0 then facts[#facts + 1] = {"XP from quests", thousands(fights.questXP)} end
+    if fights.perKill > 0 then facts[#facts + 1] = {"XP per kill", thousands(fights.perKill)} end
+    if fights.streak > 1 then facts[#facts + 1] = {"Kills without dying", tostring(fights.streak)} end
+    local fastest
+    for _, e in ipairs(entry.e) do
+        if e[2] == "level" then
+            local took = replay.LevelTime(key, e)
+            if took and (not fastest or took < fastest[2]) then fastest = {e[6], took} end
+        end
+    end
+    if fastest then facts[#facts + 1] = {"Fastest level", tostring(fastest[1] or "") .. "  " .. played(fastest[2])} end
+    if fights.top[1] then facts[#facts + 1] = {"Most killed", fights.top[1][1] .. " x" .. fights.top[1][2]} end
     facts[#facts + 1] = {"Distance", thousands(entry.d or 0) .. " yd"}
     facts[#facts + 1] = {"Deaths", tostring(t.deaths)}
     return facts
 end
 local function createCard()
     local card = WalkMapProfile.CreateFrame("Frame", "WalkMapDayCard", UIParent)
-    card:SetSize(380, 120)
+    card:SetSize(420, 120)
     card:SetPoint("CENTER", UIParent, "CENTER", 0, 40)
     card:SetFrameStrata("DIALOG")
     card:EnableMouse(true)
@@ -1987,7 +2202,7 @@ local function createPanel()
 
     -- The running list (top right): totals so far, then the final result.
     local list = WalkMapProfile.CreateFrame("Frame", nil, frame)
-    list:SetSize(256, 344)
+    list:SetSize(256, 408)
     list:SetPoint("TOPLEFT", parent, "TOPRIGHT", 2, 0)
     if list.SetClampedToScreen then list:SetClampedToScreen(true) end
     list:SetFrameLevel(frame:GetFrameLevel())
@@ -1996,7 +2211,7 @@ local function createPanel()
     list.heading = list:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     list.heading:SetPoint("TOPLEFT", list, "TOPLEFT", 12, -10)
     list.rows = {}
-    for i = 1, 10 do
+    for i = 1, 14 do
         local label = list:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         label:SetPoint("TOPLEFT", list, "TOPLEFT", 12, -12 - i * 16)
         label:SetJustifyH("LEFT")
@@ -2006,11 +2221,11 @@ local function createPanel()
         list.rows[i] = {label, value}
     end
     list.recent = list:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    list.recent:SetPoint("TOPLEFT", list, "TOPLEFT", 12, -12 - 11 * 16 - 4)
+    list.recent:SetPoint("TOPLEFT", list, "TOPLEFT", 12, -12 - 15 * 16 - 4)
     list.log = {}
     for i = 1, 6 do
         local line = list:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        line:SetPoint("TOPLEFT", list, "TOPLEFT", 12, -12 - 12 * 16 - (i - 1) * 15 - 4)
+        line:SetPoint("TOPLEFT", list, "TOPLEFT", 12, -12 - 16 * 16 - (i - 1) * 15 - 4)
         line:SetPoint("RIGHT", list, "RIGHT", -10, 0)
         line:SetJustifyH("LEFT")
         list.log[i] = line
@@ -2155,6 +2370,12 @@ updateList = function(force)
         rows[#rows + 1] = {"Last hour", rate.lastPlayed >= 300
             and (thousands(rate.lastXP) .. " XP  " .. money(rate.lastNet)) or "|cff9a9a9a-|r"}
     end
+    -- The enemies you killed most so far.
+    local fights = replay.Fights(state.key, state.t)
+    if fights.top[1] then
+        rows[#rows + 1] = {"|cffffd100" .. WalkMapL("Top enemies") .. "|r", ""}
+        for _, enemy in ipairs(fights.top) do rows[#rows + 1] = {"  " .. enemy[1], "x" .. enemy[2]} end
+    end
     for i = #rows + 1, #list.rows do list.rows[i][1]:SetText("") list.rows[i][2]:SetText("") end
     for i, row in ipairs(rows) do
         list.rows[i][1]:SetText(WalkMapL(row[1]))
@@ -2179,10 +2400,11 @@ updateList = function(force)
         elseif kind == "level" then
             text = "|cffffd100" .. WalkMapL("Level up") .. " " .. tostring(amount or "") .. "|r"
         elseif kind == "death" then
-            text = "|cffff5050" .. WalkMapL("Died") .. "|r"
+            text = sightText(e)
         elseif kind == "kill" and isRare(e) then
             text = rareText(e)
-        elseif kind == "item" or kind == "discover" or kind == "taxi" or kind == "hearth" then
+        elseif kind == "item" or kind == "discover" or kind == "taxi" or kind == "hearth" or kind == "revive"
+            or kind == "spell" or kind == "tame" or kind == "skill" or kind == "standing" then
             text = sightText(e)
         elseif kind == "enter" then
             text = "|cffc8a0ff" .. WalkMapL("In") .. " " .. tostring(e[7] or "?") .. "|r"

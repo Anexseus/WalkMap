@@ -919,4 +919,87 @@ return {
         env.WalkMapReplay.ToggleCard()
         Mock.ok(not card:IsShown(), "closes")
     end},
+    {"Who killed you, the ghost run, kills by name, top enemies, hunting, XP from kills and quests, kill streak, time per level", function(Mock)
+        local env = start(Mock)
+        local xp, lvl = 0, 20
+        env.UnitXP = function() return xp end
+        env.UnitXPMax = function() return 3000 end
+        env.UnitLevel = function() return lvl end
+        local target = "Creature-0-1-2-3-100-0001"
+        env.UnitGUID = function(unit)
+            if unit == "player" then return "Player-1-AAA" end
+            if unit == "target" then return target end
+        end
+        env.UnitName = function(unit) if unit == "target" then return target:find("0099") and "Bloodscalp Berserker" or "Wolf" end return "Me" end
+        env.UnitCanAttack = function() return true end
+        env.UnitClassification = function() return "normal" end
+        env.fire("PLAYER_ENTERING_WORLD")
+        go(env, 1436, 0.30, 0.5, 30)
+        for i = 1, 5 do
+            target = "Creature-0-1-2-3-100-000" .. i
+            env.fire("PLAYER_TARGET_CHANGED")
+            env.__clock.seconds = env.__clock.seconds + 20
+            env.fire("PARTY_KILL", "Player-1-AAA", target)
+            xp = xp + 100 env.fire("PLAYER_XP_UPDATE")
+            go(env, 1436, 0.30 + i * 0.01, 0.5, 1)
+        end
+        xp, lvl = 200, 21 env.fire("PLAYER_XP_UPDATE")
+        target = "Creature-0-1-2-3-0099-0001" env.fire("PLAYER_TARGET_CHANGED")
+        env.fire("PLAYER_DEAD")
+        local ghost = true
+        env.UnitIsDeadOrGhost = function() return ghost end
+        env.fire("PLAYER_ALIVE")
+        env.tick(134, 2)
+        ghost = false
+        env.fire("PLAYER_UNGHOST")
+        env.fire("QUEST_TURNED_IN", 7, 900, 0)
+        for i = 1, 3 do go(env, 1436, 0.40 + i * 0.01, 0.5, 60) end
+        xp, lvl = 100, 22 env.fire("PLAYER_XP_UPDATE")
+        today(env).s = {{10 * 3600, env.__clock.seconds}}
+        local death, revive
+        for _, e in ipairs(today(env).e) do
+            if e[2] == "death" then death = e end
+            if e[2] == "revive" then revive = e end
+        end
+        Mock.eq(death[8], "Bloodscalp Berserker", "who killed you")
+        Mock.eq(revive and revive[8], 134, "the ghost run took 2:14")
+        Mock.ok(env.WalkMapReplay.SightText(revive):find("2:14", 1, true), env.WalkMapReplay.SightText(revive))
+        local fights = env.WalkMapReplay.Fights("2026-12-07")
+        Mock.eq(fights.top[1][1] .. fights.top[1][2], "Wolf5", "top enemy by name")
+        Mock.eq(fights.killXP, 500, "XP from kills")
+        Mock.eq(fights.questXP, 900, "XP from quests")
+        Mock.eq(fights.streak, 5, "kills without dying")
+        Mock.eq(env.WalkMapReplay.Hunting("2026-12-07", death[1]), "Wolf", "hunting wolves")
+        local moments = env.WalkMapReplay.Moments("2026-12-07")
+        local mt = {}
+        for _, m in ipairs(moments) do mt[#mt + 1] = m[2] end
+        mt = table.concat(mt, "|")
+        Mock.ok(mt:find("Died to Bloodscalp Berserker", 1, true), "Moments: " .. mt)
+        Mock.ok(mt:find("Level up 22|r |cff9a9a9a(", 1, true), "the level's time: " .. mt)
+    end},
+    {"Hearthstone with where it goes, and small wins: a spell, a tamed pet, a profession, a standing", function(Mock)
+        local env = start(Mock)
+        env.GetBindLocation = function() return "Booty Bay" end
+        env.SKILL_RANK_UP = "Your skill in %s has increased to %d."
+        env.FACTION_STANDING_CHANGED = "You are now %s with %s."
+        env.GetSpellInfo = function(id) return id == 133 and "Fireball" or nil end
+        go(env, 1436, 0.30, 0.5, 30)
+        env.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-1", 8690)
+        env.fire("LEARNED_SPELL_IN_TAB", 133)
+        env.fire("CHAT_MSG_SKILL", "Your skill in Herbalism has increased to 74.")
+        env.fire("CHAT_MSG_SKILL", "Your skill in Herbalism has increased to 75.")
+        env.fire("CHAT_MSG_SYSTEM", "You are now Friendly with Booty Bay.")
+        env.fire("CHAT_MSG_COMBAT_FACTION_CHANGE", "You are now Friendly with Booty Bay.")
+        env.UnitName = function(unit) return unit == "pet" and "Broken Tooth" or "Me" end
+        env.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-2", 1515)
+        env.tick(2, 4)
+        local texts = {}
+        for _, e in ipairs(today(env).e) do local t = env.WalkMapReplay.SightText(e) if t then texts[#texts + 1] = t end end
+        local all = table.concat(texts, "|")
+        Mock.ok(all:find("Hearthstone > Booty Bay", 1, true), all)
+        Mock.ok(all:find("Learned: Fireball", 1, true) and all:find("Herbalism 75", 1, true) and not all:find("Herbalism 74", 1, true), all)
+        local _, standings = all:gsub("Friendly: Booty Bay", "")
+        Mock.eq(standings, 1, "the standing once")
+        Mock.ok(all:find("Tamed: Broken Tooth", 1, true), "the pet")
+    end},
 }

@@ -17,6 +17,16 @@ New
   screenshot (no names on it).
 - Replay your day: zoomed in, the map follows the dot while it plays. It
   never zooms by itself.
+- Replay your day: who killed you ("Died to ..."), and how long the ghost
+  run took when you are alive again.
+- Replay your day: kills are noted by name. The list shows your top
+  enemies, and over the dot it says what you are hunting.
+- Replay your day: Moments show how long each level took. The Day card
+  adds XP from kills and from quests, XP per kill, kills without dying,
+  your fastest level and the enemy you killed most.
+- Replay your day: the hearthstone says where it took you, and new
+  spells, tamed pets, professions (every 25 points) and new reputation
+  standings float up.
 
 ## 1.14.30
 
