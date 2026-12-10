@@ -1139,4 +1139,33 @@ return {
         for _, row in ipairs(list.rows) do if (row[1]:GetText() or "") ~= "" then count = count + 1 end end
         Mock.ok(count >= 15, "all rows shown: " .. count)
     end},
+    {"Forever's item links (|cnIQ): fine items by quality; herbs and ore by the item's kind without the spell", function(Mock)
+        local env = start(Mock)
+        env.LOOT_ITEM_SELF = "You receive loot: %s."
+        env.LOOT_ITEM_SELF_MULTIPLE = "You receive loot: %sx%d."
+        local kinds = {["item:2447:0"] = {7, 9}, ["item:2770:0"] = {7, 7}, ["item:2589:0"] = {7, 5}}
+        env.C_Item = env.C_Item or {}
+        env.C_Item.GetItemInfoInstant = function(item)
+            local k = kinds[item]
+            if k then return 1, "Tradeskill", "x", "", 0, k[1], k[2] end
+            return 1, "Weapon", "x", "", 0, 2, 0
+        end
+        go(env, 1436, 0.30, 0.5, 30)
+        env.fire("CHAT_MSG_LOOT", "You receive loot: |cnIQ3:|Hitem:9:0|h[Blue Sword]|h|r.")
+        env.tick(2, 2)
+        env.fire("CHAT_MSG_LOOT", "You receive loot: |cnIQ1:|Hitem:2447:0|h[Peacebloom]|h|rx2.")
+        env.tick(2, 2)
+        env.fire("CHAT_MSG_LOOT", "You receive loot: |cnIQ1:|Hitem:2770:0|h[Copper Ore]|h|r.")
+        env.tick(2, 2)
+        env.fire("CHAT_MSG_LOOT", "You receive loot: |cnIQ1:|Hitem:2589:0|h[Linen Cloth]|h|r.")
+        go(env, 1436, 0.31, 0.5, 30)
+        local got = {}
+        for _, e in ipairs(today(env).e) do
+            if e[2] == "item" or e[2] == "gather" then got[#got + 1] = e[2] .. ":" .. tostring(e[7]) .. ":" .. tostring(e[8]) .. ":" .. tostring(e[9]) end
+        end
+        local text = table.concat(got, "|")
+        Mock.ok(text:find("item:Blue Sword:3", 1, true), text)
+        Mock.ok(text:find("gather:Peacebloom:2:herb", 1, true) and text:find("gather:Copper Ore:1:ore", 1, true), text)
+        Mock.ok(not text:find("Linen", 1, true), "cloth is not gathered")
+    end},
 }

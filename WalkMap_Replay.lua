@@ -502,14 +502,31 @@ function replay.Looted(text)
         if p and text:match(p) then mine = true break end
     end
     if not mine then return end
-    local color, name = text:match("|c(%x%x%x%x%x%x%x%x)|Hitem:[^|]*|h%[(.-)%]|h|r")
+    -- The item's link: |cnIQ<quality>:|Hitem:...|h[Name]|h|r in Forever, or
+    -- the older |cff<colour>|Hitem:...|h[Name]|h|r.
+    local itemString, name = text:match("|H(item:[^|]*)|h%[(.-)%]|h")
     if not name then return end
-    local count = tonumber(text:match("|h|rx(%d+)")) or 1
-    local quality = QUALITY_BY_COLOR[color:lower()]
+    local count = tonumber(text:match("|h|r%s*x(%d+)")) or tonumber(text:match("x(%d+)%.?%s*$")) or 1
+    local quality = tonumber(text:match("|cnIQ(%d+):"))
+    if not quality then
+        local color = text:match("|c(%x%x%x%x%x%x%x%x)|Hitem")
+        quality = color and QUALITY_BY_COLOR[color:lower()]
+    end
+    local info = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+    local classID, subclassID
+    if info then
+        local ok, _, _, _, _, _, class, subclass = pcall(info, itemString)
+        if ok then classID, subclassID = class, subclass end
+    end
     if not quality and GetItemInfo then
-        local link = text:match("|c%x+|Hitem:[^|]*|h%[.-%]|h|r")
-        local ok, _, _, value = pcall(GetItemInfo, link)
+        local ok, _, _, value = pcall(GetItemInfo, itemString)
         if ok and type(value) == "number" then quality = value end
+    end
+    -- Without the gathering spell seen (its id or name can differ): an herb
+    -- or ore by the item's kind (Trade Goods: Herb, Metal & Stone).
+    if not (gathering.kind and gathering.untilAt > clock()) and classID == 7 then
+        if subclassID == 9 then gathering.kind, gathering.untilAt = "herb", clock() + 1
+        elseif subclassID == 7 then gathering.kind, gathering.untilAt = "ore", clock() + 1 end
     end
     -- Gathered: an herb, ore or a skin.
     if gathering.kind and gathering.untilAt > clock() then
