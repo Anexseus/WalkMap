@@ -11,13 +11,11 @@
 -- round: raise it (2, 3, ...) when a beta adds something new to test, so
 -- the page shows again to testers who already saw it for this version.
 WalkMapBetaNotes = {
-    version = "1.14.30",
-    round = 2,
+    version = "1.14.31",
+    round = 1,
     items = {
-        {"Replay your day in dungeons",
-         "Run a dungeon, then play the day back: the dot stops at the entrance with the name and time, and one float shows what happened inside. Die and run back? It says Back in."},
-        {"Replay your day, beta 2",
-         "Try Moments (jump to level ups, deaths, dungeons), Icons off for a clean map, XP and gold per hour, quest names under Latest and the week in the day list. At login you get a line about your last day (/walkmap day)."},
+        {"Replay your day: more of your day",
+         "Play a day back and watch for: rares by name, who killed you and your ghost run, quests, fine items, zones, discoveries, flights and the hearthstone, fishing, and your top enemies. Try the Day card and Moments. With a controller: LB/RB jump, LT/RT switch window."},
         {"Found a problem?",
          "Send a Debug report (/walkmap debug) and the BugSack error if you have it. A short video helps for anything that looks wrong on the map."},
     },
