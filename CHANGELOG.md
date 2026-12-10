@@ -41,8 +41,7 @@ Changed
 - Square game-terrain minimap: other addons' minimap buttons (BugSack and
   others) sit on the square's edge instead of the old circle, over
   WalkMap's metal frame.
-- Replay your day with a controller: it starts on Play, and the hint says
-  LT/RT switches between the map and the list.
+- Replay your day with a controller: it starts on Play.
 
 ## 1.14.30
 

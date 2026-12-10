@@ -2642,8 +2642,7 @@ updatePanel = function()
     setLabel(panel.sound, soundsOn() and "Sound on" or "Sound off")
     setLabel(panel.icons, cleanOn() and "Icons off" or "Icons on")
     local pad = WalkMapExtras and WalkMapExtras.ControllerMode and WalkMapExtras.ControllerMode()
-    panel.padHint:SetText(pad and ("|cffffd100LB|r " .. WalkMapL("5 min back") .. "     " .. WalkMapL("5 min forward") .. " |cffffd100RB|r"
-        .. "     |cffffd100LT|r/|cffffd100RT|r " .. WalkMapL("other window")) or "")
+    panel.padHint:SetText(pad and ("|cffffd100LB|r " .. WalkMapL("5 min back") .. "     " .. WalkMapL("5 min forward") .. " |cffffd100RB|r") or "")
     -- Rows that never overlap, however narrow the map: the summary and the
     -- legend (as many lines as they wrap to), the controller hint, the buttons.
     local top = math.max(22, (panel.summary.GetStringHeight and panel.summary:GetStringHeight()) or 12)
