@@ -1063,6 +1063,13 @@ local function played(seconds)
     return string.format("%d:%02d:%02d", math.floor(seconds / 3600), math.floor(seconds / 60) % 60, seconds % 60)
 end
 
+-- Flight masters are named with their zone ("Booty Bay, Stranglethorn"):
+-- the town is enough, and the whole name ran over two lines in Latest.
+local function town(name)
+    name = tostring(name or "?")
+    return name:match("^([^,]+),") or name
+end
+
 -- What an item, a zone, a discovery, the hearthstone or a flight says as it
 -- floats up (and in Latest and Moments).
 local function sightText(e)
@@ -1089,7 +1096,7 @@ local function sightText(e)
     elseif kind == "tame" then return "|cffa8e070" .. WalkMapL("Tamed") .. ": " .. tostring(e[7] or "?") .. "|r"
     elseif kind == "skill" then return "|cff9fd0ff" .. tostring(e[7] or "?") .. " " .. tostring(e[8] or "") .. "|r"
     elseif kind == "standing" then return "|cff60d0a0" .. tostring(e[8] or "?") .. ": " .. tostring(e[7] or "?") .. "|r"
-    elseif kind == "taxi" then return "|cff80d0ff" .. tostring(e[7] or "?") .. " > " .. tostring(e[8] or "?") .. "|r" end
+    elseif kind == "taxi" then return "|cff80d0ff" .. town(e[7]) .. " > " .. town(e[8]) .. "|r" end
     return nil
 end
 replay.SightText = sightText
@@ -2392,6 +2399,9 @@ local function createPanel()
         local line = list:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         line:SetPoint("RIGHT", list, "RIGHT", -10, 0)
         line:SetJustifyH("LEFT")
+        -- One line each (15 apart): a long one is cut short with "...", it
+        -- never runs into the next.
+        line:SetWordWrap(false)
         list.log[i] = line
     end
     function list.Layout(count)

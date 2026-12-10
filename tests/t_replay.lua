@@ -894,6 +894,30 @@ return {
         local ft = table.concat(floats, "|")
         Mock.ok(ft:find("Booty Bay > Grom'gol", 1, true) and ft:find("Hearthstone", 1, true) and ft:find("Duskwood", 1, true), "floats: " .. ft:sub(1, 300))
     end},
+    {"Latest: a flight shows the towns only, and its lines never run into each other", function(Mock)
+        local env = start(Mock)
+        for i = 1, 3 do go(env, 1436, 0.30 + i * 0.01, 0.5, 30) end
+        env.WalkMapReplay.Flight("Stormwind, Elwynn", "Booty Bay, Stranglethorn")
+        for i = 1, 3 do go(env, 1436, 0.40 + i * 0.01, 0.5, 30) end
+        local taxi
+        for _, e in ipairs(today(env).e) do if e[2] == "taxi" then taxi = e end end
+        Mock.ok(taxi, "the flight is noted")
+        Mock.eq(taxi[7], "Stormwind, Elwynn", "the whole name is kept")
+        local text = env.WalkMapReplay.SightText(taxi):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+        Mock.eq(text, "Stormwind > Booty Bay", "the towns only")
+        local plain = {[2] = "taxi", [7] = "Thelsamar", [8] = "Menethil Harbor"}
+        Mock.eq(env.WalkMapReplay.SightText(plain):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""), "Thelsamar > Menethil Harbor", "names without a zone stay")
+        env.WalkMapReplay.Open()
+        env.WalkMapReplay.State().speed = 1
+        for _ = 1, 40 do env.tick(0.5, 1) end
+        local _, _, _, list = env.WalkMapReplay.Panel()
+        local shown = {}
+        for _, line in ipairs(list.log) do
+            Mock.eq(line:CanWordWrap(), false, "one line each")
+            shown[#shown + 1] = line:GetText() or ""
+        end
+        Mock.ok(table.concat(shown, "|"):find("Stormwind > Booty Bay", 1, true), "in Latest: " .. table.concat(shown, "|"))
+    end},
     {"The day card: the day's big numbers, no names; opens from the list and closes", function(Mock)
         local env = start(Mock)
         local xp = 0

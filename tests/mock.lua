@@ -76,6 +76,8 @@ function W:GetStringWidth()
     return #tostring(self.__text or "") * 6 * scale
 end
 function W:GetFont() return "Fonts\\FRIZQT__.TTF", self.__fontSize or 12, "" end
+function W:SetWordWrap(on) self.__wordWrap = on and true or false end
+function W:CanWordWrap() return self.__wordWrap ~= false end
 function W:EnableGamePadButton(on) self.__gamepadButtons = on and true or false end
 function W:SetFont(_, size) self.__fontSize = size return true end
 function W:GetFrameLevel() return self.__level end
