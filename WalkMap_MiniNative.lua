@@ -65,7 +65,8 @@ source.LiveMiniStatus = function()
         .. ", day/night: " .. (liveShape.dayNightState or "search pending")
         .. ", area rings: " .. (nativeState.blobRings or "not changed")
         .. ", game areas: " .. (nativeState.blobAreas or "game default")
-        .. ", WalkMap focus area: " .. (nativeState.focusArea or "off"))
+        .. ", WalkMap focus area: " .. (nativeState.focusArea or "off")
+        .. ", levels: " .. source.LevelReport())
         or "not applied"
 end
 -- Is the look's square metal frame around the game minimap on screen?
@@ -242,7 +243,9 @@ if WalkMapUI and WalkMapUI.Look() ~= "classic" and _G.Minimap then
     holder:SetAllPoints(liveBorder)
     holder:EnableMouse(false)
     holder:SetFrameStrata(_G.Minimap:GetFrameStrata())
-    holder:SetFrameLevel(_G.Minimap:GetFrameLevel() + 5)
+    -- One level above the minimap's terrain: under the minimap's own buttons
+    -- and other addons' buttons (LibDBIcon fixes theirs at level 8).
+    holder:SetFrameLevel(_G.Minimap:GetFrameLevel() + 1)
     if WalkMapUI.FrameBorder(holder, 4, 12, 1) then
         for _, region in ipairs({liveBorder:GetRegions()}) do region:SetAlpha(0) end
     end
@@ -680,8 +683,7 @@ end
 -- "SQUARE" so they sit on the square's edge, not on the old circle; give the
 -- old answer back after.
 local shapeSaved
-local raisedButtons = {}
-local function raiseMinimapButtons(refresh)
+local function refreshMinimapButtons()
     local lib
     if type(LibStub) == "table" or type(LibStub) == "function" then
         local get = type(LibStub) == "table" and LibStub.GetLibrary
@@ -694,38 +696,37 @@ local function raiseMinimapButtons(refresh)
         end
     end
     if type(lib) == "table" and type(lib.objects) == "table" and lib.Refresh then
+        for name in pairs(lib.objects) do pcall(lib.Refresh, lib, name) end
+    end
+end
+-- For the debug report: the minimap's and the frame's strata and level, and
+-- each LibDBIcon button's.
+source.LevelReport = function()
+    local minimap = _G.Minimap
+    local parts = {}
+    if minimap then parts[#parts + 1] = "minimap " .. tostring(minimap:GetFrameStrata()) .. " " .. tostring(minimap:GetFrameLevel()) end
+    if liveFrame then parts[#parts + 1] = "frame " .. tostring(liveFrame:GetFrameStrata()) .. " " .. tostring(liveFrame:GetFrameLevel()) end
+    local get = type(LibStub) == "table" and LibStub.GetLibrary
+    local ok, lib = false, nil
+    if get then ok, lib = pcall(get, LibStub, "LibDBIcon-1.0", true) end
+    if ok and type(lib) == "table" and type(lib.objects) == "table" then
         for name, button in pairs(lib.objects) do
-            if refresh or (shapeSaved and not raisedButtons[button]) then pcall(lib.Refresh, lib, name) end
-            -- On the square they sit on the frame's edge: above the frame.
-            if type(button) == "table" and button.SetFrameLevel and button.GetFrameLevel then
-                if shapeSaved and liveFrame then
-                    if not raisedButtons[button] then
-                        raisedButtons[button] = {button:GetFrameStrata(), button:GetFrameLevel()}
-                    end
-                    local level = liveFrame:GetFrameLevel() + 20
-                    if button:GetFrameStrata() ~= liveFrame:GetFrameStrata() then
-                        pcall(button.SetFrameStrata, button, liveFrame:GetFrameStrata())
-                    end
-                    if button:GetFrameLevel() < level then pcall(button.SetFrameLevel, button, level) end
-                elseif raisedButtons[button] then
-                    pcall(button.SetFrameStrata, button, raisedButtons[button][1])
-                    pcall(button.SetFrameLevel, button, raisedButtons[button][2])
-                    raisedButtons[button] = nil
-                end
+            if type(button) == "table" and button.GetFrameLevel then
+                parts[#parts + 1] = tostring(name) .. " " .. tostring(button:GetFrameStrata()) .. " " .. tostring(button:GetFrameLevel())
             end
         end
     end
+    return table.concat(parts, "; ")
 end
-local function refreshMinimapButtons()
-    raiseMinimapButtons(true)
-end
--- Buttons made later (addons that load after WalkMap), and buttons an addon
--- put back at its own level: checked once a second while square.
-local raiseAt = 0
-source.KeepButtonsRaised = function()
-    if not shapeSaved or GetTime() < raiseAt then return end
-    raiseAt = GetTime() + 1
-    raiseMinimapButtons(false)
+-- The metal frame stays one level above the minimap, also when the game
+-- raises the minimap (a click on one of its buttons does): under the
+-- buttons, which keep their level over the minimap.
+source.KeepFrameUnderButtons = function()
+    local minimap = _G.Minimap
+    if not (liveFrame and minimap and liveFrame:IsShown()) then return end
+    local level = minimap:GetFrameLevel() + 1
+    if liveFrame:GetFrameLevel() ~= level then liveFrame:SetFrameLevel(level) end
+    if liveFrame:GetFrameStrata() ~= minimap:GetFrameStrata() then liveFrame:SetFrameStrata(minimap:GetFrameStrata()) end
 end
 local function setSquareShape(square)
     if square and not shapeSaved then
@@ -1207,7 +1208,7 @@ driver:SetScript("OnUpdate", function(_, delta)
         watchBlobRings(original)
         applyAreaSetting(original)
     end
-    source.KeepButtonsRaised()
+    source.KeepFrameUnderButtons()
     local liveTerrain = WalkMapExtras.MiniMap()
         and WalkMapExtras.MiniTerrain() == "game"
     if liveTerrain and original then

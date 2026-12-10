@@ -29,15 +29,11 @@ return {
         Mock.eq(env.WalkMapMiniSource.LiveMiniStatus(), "not applied", "round game minimap again")
         Mock.eq(env.WalkMapMiniSource.LiveFrameShown(), false, "frame gone")
     end},
-    {"Square minimap: addon buttons (LibDBIcon) go to the square's edge, and back to the circle after", function(Mock)
+    {"Square minimap: addon buttons (LibDBIcon) on the square's edge and over WalkMap's frame; back to the circle after", function(Mock)
         local env = Mock.new({playerMap = 1436, quests = {{header = "Westfall"}, {id = 101, title = "Westfall Stew", level = 13}}})
         local refreshed = 0
-        local button = {level = 3, strata = "MEDIUM"}
-        function button:SetFrameLevel(v) self.level = v end
-        function button:GetFrameLevel() return self.level end
-        function button:SetFrameStrata(v) self.strata = v end
-        function button:GetFrameStrata() return self.strata end
-        local lib = {objects = {SomeAddon = button}, Refresh = function() refreshed = refreshed + 1 end}
+        -- LibDBIcon fixes its buttons at level 8 (SetFixedFrameLevel): WalkMap cannot move them.
+        local lib = {objects = {SomeAddon = {}}, Refresh = function() refreshed = refreshed + 1 end}
         env.LibStub = setmetatable({GetLibrary = function(_, name) return name == "LibDBIcon-1.0" and lib or nil end}, {})
         env.loadAddon({welcomeSeen = true}, {look = "leather", miniMap = true, miniTerrain = "game", nativeIcons = true})
         env.fire("PLAYER_LOGIN")
@@ -46,20 +42,19 @@ return {
         Mock.ok(env.WalkMapMiniSource.LiveMiniStatus():find("square", 1, true), "square")
         Mock.eq(env.GetMinimapShape and env.GetMinimapShape(), "SQUARE", "the shape says square")
         Mock.ok(refreshed >= 1, "the buttons were moved")
-        Mock.ok(button.level > env.WalkMapMiniSource.walkmapLiveFrame:GetFrameLevel(), "above the square frame")
-        -- An addon that makes its button later, and one that puts its own back.
-        local late = {level = 2, strata = "MEDIUM"}
-        for k, f in pairs(button) do if type(f) == "function" then late[k] = f end end
-        lib.objects.LateAddon = late
-        button.level = 4
-        env.tick(2, 10)
-        Mock.ok(late.level > env.WalkMapMiniSource.walkmapLiveFrame:GetFrameLevel(), "a later button goes above too")
-        Mock.ok(button.level > env.WalkMapMiniSource.walkmapLiveFrame:GetFrameLevel(), "and stays above")
+        local frame = env.WalkMapMiniSource.walkmapLiveFrame
+        frame:Show()
+        local minimap = env.Minimap
+        env.tick(1, 5)
+        Mock.eq(frame:GetFrameLevel(), minimap:GetFrameLevel() + 1, "the frame just over the minimap")
+        Mock.ok(frame:GetFrameLevel() + 1 < 8, "its border under LibDBIcon's level 8")
+        -- The game raises the minimap (a click on one of its buttons).
+        minimap:SetFrameLevel(minimap:GetFrameLevel() + 6)
+        env.tick(1, 5)
+        Mock.eq(frame:GetFrameLevel(), minimap:GetFrameLevel() + 1, "follows the minimap")
         env.WalkMapCharacterSettings.miniMap = false
         env.WalkMapExtras.Invalidate()
         env.tick(1, 10)
         Mock.eq(env.GetMinimapShape, nil, "the old answer back (none)")
-        Mock.eq(button.level, 3, "and back to its own level")
-        Mock.eq(late.level, 2, "the later one too")
     end},
 }
