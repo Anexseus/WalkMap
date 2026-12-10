@@ -801,4 +801,30 @@ return {
         for _, f in ipairs(files) do if f == 567940 then swing = true end end
         Mock.ok(swing, "the sword")
     end},
+    {"A quest handed in floats up with its name, XP and money (the money not twice)", function(Mock)
+        local env = start(Mock)
+        env.C_QuestLog.GetTitleForQuestID = function(id) return id == 7 and "Bloodscalp Ears" or nil end
+        for i = 1, 5 do go(env, 1436, 0.30 + i * 0.01, 0.5, 30) end
+        env.fire("QUEST_COMPLETE")
+        env.fire("QUEST_TURNED_IN", 7, 2400, 1500)
+        env.__money = env.__money + 1500 env.fire("PLAYER_MONEY")
+        for i = 1, 5 do go(env, 1436, 0.40 + i * 0.01, 0.5, 30) end
+        env.WalkMapReplay.Open()
+        env.WalkMapReplay.State().speed = 1
+        local texts = {}
+        for _ = 1, 120 do
+            env.tick(0.1, 1)
+            for _, f in ipairs(env.WalkMapReplay.Floats()) do
+                local label = f.text or f.label or f
+                if f.IsShown and f:IsShown() and label.GetText then texts[label:GetText() or ""] = true end
+            end
+        end
+        local quest, alone = nil, false
+        for text in pairs(texts) do
+            if text:find("Bloodscalp Ears", 1, true) then quest = text end
+            if not text:find("Bloodscalp", 1, true) and text:find("+15", 1, true) then alone = true end
+        end
+        Mock.ok(quest and quest:find("2,400 XP", 1, true) and quest:find("+15", 1, true), "one float: " .. tostring(quest))
+        Mock.ok(not alone, "the money not floating on its own too")
+    end},
 }

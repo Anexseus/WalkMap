@@ -453,8 +453,15 @@ watcher:SetScript("OnEvent", function(_, name, ...)
         moneyChanged()
     elseif name == "QUEST_TURNED_IN" then
         until_.quest = clock() + 3
-        local questID = ...
-        if not secret(questID) then event("turnin", nil, questTitle(questID) or "?") end
+        local questID, xpReward = ...
+        if not secret(questID) then
+            event("turnin", nil, questTitle(questID) or "?")
+            local entry = day((today()))
+            local last = entry and entry.e[#entry.e]
+            if last and last[2] == "turnin" and type(xpReward) == "number" and not secret(xpReward) and xpReward > 0 then
+                last[8] = xpReward
+            end
+        end
         rewardTitle = nil
     elseif OPENS[name] then
         open[OPENS[name]] = true
@@ -603,6 +610,28 @@ local function insideVisit(t)
     return nil
 end
 replay.InsideVisit = insideVisit
+
+-- Each handed-in quest's money (the "quest" money event a few seconds
+-- from it): shown with the quest's name, not on its own.
+local pairCache = {}
+local function questPairs()
+    local events = eventsOf()
+    if pairCache.key == state.key and pairCache.n == #events then return pairCache.money, pairCache.used end
+    local money, used = {}, {}
+    for i, e in ipairs(events) do
+        if e[2] == "turnin" then
+            for j = math.max(1, i - 4), math.min(#events, i + 4) do
+                local m = events[j]
+                if m[2] == "quest" and not used[m] and math.abs(m[1] - e[1]) <= 5 and type(m[6]) == "number" then
+                    money[e], used[m] = m[6], true
+                    break
+                end
+            end
+        end
+    end
+    pairCache = {key = state.key, n = #events, money = money, used = used}
+    return money, used
+end
 
 local function hideDrawing()
     for _, line in ipairs(lines) do line:Hide() end
@@ -760,9 +789,19 @@ local function floatAt()
 end
 
 -- Skulls up to the playback time; money floats up as playback passes it.
+local function thousands(n)
+    local text = tostring(math.floor(n or 0))
+    while true do
+        local changed
+        text, changed = text:gsub("^(-?%d+)(%d%d%d)", "%1,%2")
+        if changed == 0 then return text end
+    end
+end
+
 local function drawEvents(map, passedFrom)
     local c = canvas()
     local count, killCount = 0, 0
+    local questMoney, used = questPairs()
     for _, e in ipairs(eventsOf()) do
         if e[1] <= state.t and e[3] == map and not insideVisit(e[1]) then
             if passedFrom and e[1] > passedFrom and momentSound then momentSound(e) end
@@ -780,8 +819,18 @@ local function drawEvents(map, passedFrom)
                 local skull = skullAt(count)
                 place(skull, c, e[4], e[5])
                 skull:Show()
+            elseif e[2] == "turnin" and passedFrom and e[1] > passedFrom then
+                -- A quest handed in: its name, XP and money in one float.
+                local text = "|cffffd100" .. tostring(e[7] or "?") .. "|r"
+                if type(e[8]) == "number" then text = text .. "  |cff8080ff+" .. thousands(e[8]) .. " XP|r" end
+                local copper = questMoney[e]
+                if copper and copper ~= 0 then
+                    text = text .. "  " .. (copper > 0 and "|cff40ff40+" or "|cffff5050-") .. coins(copper) .. "|r"
+                end
+                waiting[#waiting + 1] = {text, e[4], e[5]}
+                while #waiting > MAX_WAITING do table.remove(waiting, 1) end
             elseif passedFrom and e[1] > passedFrom and e[2] ~= "xp" and e[2] ~= "level"
-                and type(e[6]) == "number" and e[6] ~= 0 then
+                and not used[e] and type(e[6]) == "number" and e[6] ~= 0 then
                 waiting[#waiting + 1] = {(e[6] > 0 and "|cff40ff40+" or "|cffff5050-") .. coins(e[6]) .. "|r",
                     e[4], e[5]}
                 -- Played back fast, only the newest few wait.
@@ -964,14 +1013,6 @@ local function firstLast()
 end
 
 local updatePanel
-local function thousands(n)
-    local text = tostring(math.floor(n or 0))
-    while true do
-        local changed
-        text, changed = text:gsub("^(-?%d+)(%d%d%d)", "%1,%2")
-        if changed == 0 then return text end
-    end
-end
 -- One step: draw what happened up to state.t on the map it happened on.
 local function render(passedFrom)
     local c = canvas()
@@ -1895,18 +1936,7 @@ updateList = function(force)
     local latest = {}
     local events = eventsOf()
     -- A quest's money goes on the line with its name.
-    local questMoney, used = {}, {}
-    for i, e in ipairs(events) do
-        if e[2] == "turnin" then
-            for j = math.max(1, i - 4), math.min(#events, i + 4) do
-                local m = events[j]
-                if m[2] == "quest" and not used[m] and math.abs(m[1] - e[1]) <= 5 and type(m[6]) == "number" then
-                    questMoney[e], used[m] = m[6], true
-                    break
-                end
-            end
-        end
-    end
+    local questMoney, used = questPairs()
     for _, e in ipairs(events) do
         if e[1] > state.t then break end
         local kind, amount, text = e[2], e[6], nil

@@ -6,6 +6,8 @@ New
 - Replay your day: rares, rare elites and bosses you kill are noted by
   name. They are Moments, the dot stops at them with the name, and Latest
   lists them.
+- Replay your day: a quest you hand in floats up where you handed it in,
+  with its name, XP and money.
 
 ## 1.14.30
 
