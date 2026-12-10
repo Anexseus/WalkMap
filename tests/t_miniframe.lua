@@ -31,8 +31,11 @@ return {
     end},
     {"Square minimap: addon buttons (LibDBIcon) on the square's edge and over WalkMap's frame; back to the circle after", function(Mock)
         local env = Mock.new({playerMap = 1436, quests = {{header = "Westfall"}, {id = 101, title = "Westfall Stew", level = 13}}})
+        -- The game's minimap is LOW.
+        env.Minimap:SetFrameStrata("LOW")
         local refreshed = 0
-        -- LibDBIcon fixes its buttons at level 8 (SetFixedFrameLevel): WalkMap cannot move them.
+        -- The game draws LibDBIcon's buttons together with the minimap (they
+        -- ask for MEDIUM 8, yet a frame over the terrain covered them).
         local lib = {objects = {SomeAddon = {}}, Refresh = function() refreshed = refreshed + 1 end}
         env.LibStub = setmetatable({GetLibrary = function(_, name) return name == "LibDBIcon-1.0" and lib or nil end}, {})
         env.loadAddon({welcomeSeen = true}, {look = "leather", miniMap = true, miniTerrain = "game", nativeIcons = true})
@@ -43,15 +46,30 @@ return {
         Mock.eq(env.GetMinimapShape and env.GetMinimapShape(), "SQUARE", "the shape says square")
         Mock.ok(refreshed >= 1, "the buttons were moved")
         local frame = env.WalkMapMiniSource.walkmapLiveFrame
+        local border = env.WalkMapMiniSource.walkmapLiveFrameBorder
+        Mock.ok(border, "the metal frame is drawn")
         frame:Show()
         local minimap = env.Minimap
         env.tick(1, 5)
-        Mock.eq(frame:GetFrameLevel(), minimap:GetFrameLevel() + 1, "the frame just over the minimap")
-        Mock.ok(frame:GetFrameLevel() + 1 < 8, "its border under LibDBIcon's level 8")
-        -- The game raises the minimap (a click on one of its buttons).
+        Mock.eq(frame:GetFrameStrata(), "BACKGROUND", "the frame behind the minimap")
+        Mock.eq(border:GetFrameStrata(), "BACKGROUND", "its metal too")
+        Mock.eq(border:GetFrameLevel(), frame:GetFrameLevel() + 1, "the metal just over its holder")
+        -- The band lies outside the terrain, which now covers the inside.
+        local point, _, _, x, y = border:GetPoint()
+        Mock.eq(point, "BOTTOMRIGHT", "outset anchor")
+        Mock.eq(x, 6, "6 outside the terrain")
+        Mock.eq(y, -6, "6 below the terrain")
+        -- The game raises the minimap (a click on one of its buttons): still behind.
         minimap:SetFrameLevel(minimap:GetFrameLevel() + 6)
         env.tick(1, 5)
-        Mock.eq(frame:GetFrameLevel(), minimap:GetFrameLevel() + 1, "follows the minimap")
+        Mock.eq(frame:GetFrameStrata(), "BACKGROUND", "still behind after a raise")
+        -- Another addon moves the minimap to BACKGROUND: levels under it there.
+        minimap:SetFrameStrata("BACKGROUND")
+        minimap:SetFrameLevel(10)
+        env.tick(1, 5)
+        Mock.eq(frame:GetFrameStrata(), "BACKGROUND", "same strata as that minimap")
+        Mock.ok(border:GetFrameLevel() < minimap:GetFrameLevel(), "but under it")
+        Mock.ok(env.WalkMapMiniSource.LevelReport():find("frame BACKGROUND", 1, true), "levels in the debug report")
         env.WalkMapCharacterSettings.miniMap = false
         env.WalkMapExtras.Invalidate()
         env.tick(1, 10)

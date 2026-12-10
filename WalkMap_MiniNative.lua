@@ -228,25 +228,51 @@ for _, side in ipairs({"TOP", "BOTTOM", "LEFT", "RIGHT"}) do
         edge:SetWidth(2)
     end
 end
--- Newer looks: a metal frame instead of the thin grey edge. The marker
--- layer is HIGH (above the minimap's own icons), which would also put the
--- frame over game windows such as Talents; so the frame lives in the game
--- minimap's own strata, just above the minimap, and follows liveBorder.
--- Hidden until the square game-terrain shape is applied (applyLiveShape).
+-- Newer looks: a metal frame instead of the thin grey edge, kept in step
+-- with liveBorder below. Hidden until the square game-terrain shape is
+-- applied (applyLiveShape).
+--
+-- The frame is drawn BEHIND the game minimap, one strata below it. The game
+-- draws the buttons other addons put on the minimap's edge (LibDBIcon:
+-- BugSack, Spoken) together with the minimap, whatever strata they ask for:
+-- a frame just above the terrain covered half of each button until a click
+-- on one made the game raise the minimap. So the metal band lies just
+-- outside the terrain square (FRAME_OUTSET), where the terrain cannot cover
+-- it, and behind the minimap it also stays under game windows (Talents).
 liveBorder:Hide()
--- The metal frame (newer looks); kept in step with liveBorder below.
-local liveFrame
+local liveFrame, liveFrameBorder
+-- The frame's band: 12 wide, 6 of it outside the terrain - the metal and its
+-- dark inner line (the texture's first 15 of 32 texels).
+local FRAME_OUTSET, FRAME_SIZE = 6, 12
+local STRATA_BELOW = {LOW = "BACKGROUND", MEDIUM = "LOW", HIGH = "MEDIUM", DIALOG = "HIGH",
+    FULLSCREEN = "DIALOG", FULLSCREEN_DIALOG = "FULLSCREEN", TOOLTIP = "FULLSCREEN_DIALOG"}
+-- Strata and level for the frame: the strata under the minimap's; or, with a
+-- minimap that another addon put in BACKGROUND itself, levels under it.
+local function frameLayer(minimap)
+    local strata = minimap:GetFrameStrata()
+    if STRATA_BELOW[strata] then return STRATA_BELOW[strata], 5 end
+    return "BACKGROUND", math.max(0, (minimap:GetFrameLevel() or 2) - 2)
+end
+local function setLayer(frame, strata, level)
+    if frame:GetFrameStrata() ~= strata then frame:SetFrameStrata(strata) end
+    if frame:GetFrameLevel() ~= level then frame:SetFrameLevel(level) end
+end
+local function placeFrame(minimap)
+    local strata, level = frameLayer(minimap)
+    setLayer(liveFrame, strata, level)
+    if liveFrameBorder then setLayer(liveFrameBorder, strata, level + 1) end
+end
 if WalkMapUI and WalkMapUI.Look() ~= "classic" and _G.Minimap then
     local holder = WalkMapProfile.CreateFrame("Frame", nil, UIParent)
     liveFrame = holder
     source.walkmapLiveFrame = holder
     holder:SetAllPoints(liveBorder)
     holder:EnableMouse(false)
-    holder:SetFrameStrata(_G.Minimap:GetFrameStrata())
-    -- One level above the minimap's terrain: under the minimap's own buttons
-    -- and other addons' buttons (LibDBIcon fixes theirs at level 8).
-    holder:SetFrameLevel(_G.Minimap:GetFrameLevel() + 1)
-    if WalkMapUI.FrameBorder(holder, 4, 12, 1) then
+    placeFrame(_G.Minimap)
+    liveFrameBorder = WalkMapUI.FrameBorder(holder, FRAME_OUTSET, FRAME_SIZE, 1)
+    source.walkmapLiveFrameBorder = liveFrameBorder
+    if liveFrameBorder then
+        placeFrame(_G.Minimap)
         for _, region in ipairs({liveBorder:GetRegions()}) do region:SetAlpha(0) end
     end
     -- Only while the square frame is really on screen. (It used to copy
@@ -705,7 +731,10 @@ source.LevelReport = function()
     local minimap = _G.Minimap
     local parts = {}
     if minimap then parts[#parts + 1] = "minimap " .. tostring(minimap:GetFrameStrata()) .. " " .. tostring(minimap:GetFrameLevel()) end
-    if liveFrame then parts[#parts + 1] = "frame " .. tostring(liveFrame:GetFrameStrata()) .. " " .. tostring(liveFrame:GetFrameLevel()) end
+    if liveFrame then
+        parts[#parts + 1] = "frame " .. tostring(liveFrame:GetFrameStrata()) .. " " .. tostring(liveFrame:GetFrameLevel())
+            .. (liveFrameBorder and ("/" .. tostring(liveFrameBorder:GetFrameLevel())) or "")
+    end
     local get = type(LibStub) == "table" and LibStub.GetLibrary
     local ok, lib = false, nil
     if get then ok, lib = pcall(get, LibStub, "LibDBIcon-1.0", true) end
@@ -718,15 +747,12 @@ source.LevelReport = function()
     end
     return table.concat(parts, "; ")
 end
--- The metal frame stays one level above the minimap, also when the game
--- raises the minimap (a click on one of its buttons does): under the
--- buttons, which keep their level over the minimap.
-source.KeepFrameUnderButtons = function()
+-- The metal frame stays behind the minimap, also if another addon moves the
+-- minimap to another strata.
+source.KeepFrameUnderMinimap = function()
     local minimap = _G.Minimap
     if not (liveFrame and minimap and liveFrame:IsShown()) then return end
-    local level = minimap:GetFrameLevel() + 1
-    if liveFrame:GetFrameLevel() ~= level then liveFrame:SetFrameLevel(level) end
-    if liveFrame:GetFrameStrata() ~= minimap:GetFrameStrata() then liveFrame:SetFrameStrata(minimap:GetFrameStrata()) end
+    placeFrame(minimap)
 end
 local function setSquareShape(square)
     if square and not shapeSaved then
@@ -1208,7 +1234,7 @@ driver:SetScript("OnUpdate", function(_, delta)
         watchBlobRings(original)
         applyAreaSetting(original)
     end
-    source.KeepFrameUnderButtons()
+    source.KeepFrameUnderMinimap()
     local liveTerrain = WalkMapExtras.MiniMap()
         and WalkMapExtras.MiniTerrain() == "game"
     if liveTerrain and original then
