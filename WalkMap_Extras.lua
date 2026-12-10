@@ -1435,7 +1435,7 @@ local function createDebugPanel()
         panel:SetSize(570, 440)
         panel:SetPoint("CENTER")
         -- Above everything WalkMap shows, the settings window included.
-        panel:SetFrameStrata("TOOLTIP")
+        panel:SetFrameStrata("FULLSCREEN_DIALOG")
     -- Keep this layer when the map itself changes layer (NPC and game
     -- windows): a parent's SetFrameStrata otherwise drags children along.
     if panel.SetFixedFrameStrata then panel:SetFixedFrameStrata(true) end
@@ -4440,7 +4440,7 @@ local function createSettingsPanel()
         settingsPanel:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
     end
     settingsPanel:SetMovable(true)
-    settingsPanel:SetFrameStrata("TOOLTIP")
+    settingsPanel:SetFrameStrata("FULLSCREEN_DIALOG")
     -- Keep this layer when the map itself changes layer (NPC and game
     -- windows): a parent's SetFrameStrata otherwise drags children along.
     if settingsPanel.SetFixedFrameStrata then settingsPanel:SetFixedFrameStrata(true) end
@@ -4673,7 +4673,7 @@ function extras.Init(window, mapCanvas, onChanged)
     owner, canvas, changed = window, mapCanvas, onChanged
     buttons = {}
     menu = WalkMapProfile.CreateFrame("Frame", nil, owner)
-    menu:SetFrameStrata("TOOLTIP")
+    menu:SetFrameStrata("FULLSCREEN_DIALOG")
     -- Keep this layer when the map itself changes layer (NPC and game
     -- windows): a parent's SetFrameStrata otherwise drags children along.
     if menu.SetFixedFrameStrata then menu:SetFixedFrameStrata(true) end
@@ -4705,7 +4705,7 @@ function extras.Init(window, mapCanvas, onChanged)
     end)
     setControllerPanelVisible(menu, false)
     submenu = WalkMapProfile.CreateFrame("Frame", nil, menu)
-    submenu:SetFrameStrata("TOOLTIP")
+    submenu:SetFrameStrata("FULLSCREEN_DIALOG")
     if submenu.SetFixedFrameStrata then submenu:SetFixedFrameStrata(true) end
     submenu:SetFrameLevel(menu:GetFrameLevel() + 2)
     submenu:EnableMouse(true)

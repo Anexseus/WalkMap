@@ -183,7 +183,7 @@ local function create()
     panel = WalkMapProfile.CreateFrame("Frame", "WalkMapSetupFrame", owner)
     panel:SetSize(700, 500)
     panel:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
-    panel:SetFrameStrata("TOOLTIP")
+    panel:SetFrameStrata("FULLSCREEN_DIALOG")
     if panel.SetFixedFrameStrata then panel:SetFixedFrameStrata(true) end
     panel:SetFrameLevel((owner.GetFrameLevel and owner:GetFrameLevel() or 0) + 40)
     panel:SetClampedToScreen(true)
