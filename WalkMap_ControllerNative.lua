@@ -673,8 +673,65 @@ local function closeBeforeCombatRestriction()
     notify()
 end
 
+-- LT and RT: the game asks the window that LT (the one to the left) or RT
+-- (to the right) would give the controller to, to show a hint under it -
+-- the bags show the game's RT. WalkMap's windows show their own, drawn for
+-- each of WalkMap's looks (Media/Icon/jump_lt_<look>.tga, jump_rt_...);
+-- classic uses the game's own (your controller's real buttons). On the
+-- middle of the window's bottom edge like the game's, above the window's
+-- metal border (+40) and a panel hanging under it (its border +80).
+local function jumpHint(frame, side)
+    local hint = WalkMapProfile.CreateFrame("Frame", nil, frame)
+    hint:SetSize(26, 26)
+    local look = WalkMapUI and WalkMapUI.Look and WalkMapUI.Look() or "classic"
+    hint:SetPoint("CENTER", frame, "BOTTOM", 0, look == "classic" and 2 or -1)
+    hint:SetFrameStrata(frame:GetFrameStrata() or "HIGH")
+    hint:SetFrameLevel((frame:GetFrameLevel() or 1) + 100)
+    hint:EnableMouse(false)
+    -- A hint only: it must never take the controller's sticks or buttons.
+    if hint.EnableGamePadStick then pcall(hint.EnableGamePadStick, hint, false) end
+    if hint.EnableGamePadButton then pcall(hint.EnableGamePadButton, hint, false) end
+    local gameIcon
+    if look == "classic" then
+        local template = side == "lt" and "FrameLeftJumpHintTemplate" or "FrameRightJumpHintTemplate"
+        local ok, made = pcall(CreateFrame, "Frame", nil, hint, template)
+        if ok and made then
+            gameIcon = made
+            gameIcon:ClearAllPoints()
+            gameIcon:SetPoint("CENTER", hint, "CENTER", 0, 0)
+            gameIcon:SetFrameLevel(hint:GetFrameLevel() + 1)
+            if gameIcon.EnableGamePadStick then pcall(gameIcon.EnableGamePadStick, gameIcon, false) end
+            if gameIcon.EnableGamePadButton then pcall(gameIcon.EnableGamePadButton, gameIcon, false) end
+            gameIcon:Show()
+        end
+    end
+    if not gameIcon then
+        local icon = hint:CreateTexture(nil, "OVERLAY")
+        icon:SetAllPoints(hint)
+        icon:SetTexture("Interface\\AddOns\\WalkMap\\Media\\Icon\\jump_" .. side .. "_" .. look)
+    end
+    hint:Hide()
+    return hint
+end
+local function addJumpHints(frame)
+    if frame.walkmapJumpHints or frame.ShowLeftJumpHint then return end
+    local left, right = jumpHint(frame, "lt"), jumpHint(frame, "rt")
+    frame.walkmapJumpHints = {left = left, right = right}
+    -- The game calls these itself (a protected call: nothing of WalkMap's
+    -- runs in the middle of the game's own focus code).
+    frame.ShowLeftJumpHint = function() left:Show() end
+    frame.HideLeftJumpHint = function() left:Hide() end
+    frame.ShowRightJumpHint = function() right:Show() end
+    frame.HideRightJumpHint = function() right:Hide() end
+end
+local function hideJumpHints(frame)
+    local hints = frame.walkmapJumpHints
+    if hints then hints.left:Hide() hints.right:Hide() end
+end
+
 local function watch(frame, popup, returnFrame, returnButton)
     if popup then windows[#windows + 1] = {frame = frame} end
+    pcall(addJumpHints, frame)
     frame:HookScript("OnShow", function()
         dirty = true
         local before = registered[frame]
@@ -686,6 +743,8 @@ local function watch(frame, popup, returnFrame, returnButton)
         notify()
     end)
     frame:HookScript("OnHide", function()
+        -- Not shown again by itself with the window next time.
+        hideJumpHints(frame)
         unregister(frame)
         dirty = true
         if returnFrame and registered[returnFrame] then

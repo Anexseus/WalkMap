@@ -435,6 +435,33 @@ return {
         core.frame:HideFocusJumpHint()
         Mock.ok(not hint:IsShown(), "hidden")
     end},
+    {"LT/RT hints: the window LT or RT gives the controller to shows one when the game asks, in the look's style", function(Mock)
+        local env = boot(Mock, {welcomeSeen = true}, {look = "wood"})
+        local frame = env.WalkMapCore.frame
+        local hints = frame.walkmapJumpHints
+        Mock.ok(hints and frame.ShowLeftJumpHint and frame.ShowRightJumpHint, "the map takes the game's LT/RT hints")
+        local icon
+        for _, child in ipairs(hints.right.__children) do if child.__texture then icon = child.__texture end end
+        Mock.eq(icon, "Interface\\AddOns\\WalkMap\\Media\\Icon\\jump_rt_wood", "the wood look's RT")
+        Mock.ok(hints.right:GetFrameLevel() >= frame:GetFrameLevel() + 100, "over the window's border and a panel under it")
+        frame:Show()
+        frame:ShowRightJumpHint()
+        Mock.ok(hints.right:IsShown() and not hints.left:IsShown(), "RT shown")
+        frame:HideRightJumpHint()
+        frame:ShowLeftJumpHint()
+        Mock.ok(hints.left:IsShown() and not hints.right:IsShown(), "LT shown")
+        frame:Hide()
+        Mock.ok(not hints.left:IsShown(), "gone with the window, not back by itself")
+        local settings = env.WalkMapExtras.SettingsPanel()
+        Mock.ok(settings and settings.ShowRightJumpHint, "WalkMap's other windows too")
+        for _, look in ipairs({"classic", "stone", "wood", "leather"}) do
+            for _, side in ipairs({"lt", "rt"}) do
+                local file = io.open(Mock.root .. "Media/Icon/jump_" .. side .. "_" .. look .. ".tga", "rb")
+                Mock.ok(file, "icon " .. side .. " " .. look)
+                if file then file:close() end
+            end
+        end
+    end},
     {"/walkmap cpu measures WalkMap's own scripts and lists the busiest", function(Mock)
         local env = boot(Mock)
         env.WalkMap_Toggle()
