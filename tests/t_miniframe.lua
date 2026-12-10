@@ -29,4 +29,21 @@ return {
         Mock.eq(env.WalkMapMiniSource.LiveMiniStatus(), "not applied", "round game minimap again")
         Mock.eq(env.WalkMapMiniSource.LiveFrameShown(), false, "frame gone")
     end},
+    {"Square minimap: addon buttons (LibDBIcon) go to the square's edge, and back to the circle after", function(Mock)
+        local env = Mock.new({playerMap = 1436, quests = {{header = "Westfall"}, {id = 101, title = "Westfall Stew", level = 13}}})
+        local refreshed = 0
+        local lib = {objects = {SomeAddon = {}}, Refresh = function() refreshed = refreshed + 1 end}
+        env.LibStub = setmetatable({GetLibrary = function(_, name) return name == "LibDBIcon-1.0" and lib or nil end}, {})
+        env.loadAddon({welcomeSeen = true}, {look = "leather", miniMap = true, miniTerrain = "game", nativeIcons = true})
+        env.fire("PLAYER_LOGIN")
+        env.fire("PLAYER_ENTERING_WORLD")
+        env.tick(1, 10)
+        Mock.ok(env.WalkMapMiniSource.LiveMiniStatus():find("square", 1, true), "square")
+        Mock.eq(env.GetMinimapShape and env.GetMinimapShape(), "SQUARE", "the shape says square")
+        Mock.ok(refreshed >= 1, "the buttons were moved")
+        env.WalkMapCharacterSettings.miniMap = false
+        env.WalkMapExtras.Invalidate()
+        env.tick(1, 10)
+        Mock.eq(env.GetMinimapShape, nil, "the old answer back (none)")
+    end},
 }

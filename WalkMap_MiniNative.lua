@@ -675,6 +675,43 @@ local function restoreLiveLayout(saved)
     end
 end
 
+-- Addon buttons around the minimap (LibDBIcon and others) ask the global
+-- GetMinimapShape where the edge is. While the minimap is square, say
+-- "SQUARE" so they sit on the square's edge, not on the old circle; give the
+-- old answer back after.
+local shapeSaved
+local function refreshMinimapButtons()
+    local lib
+    if type(LibStub) == "table" or type(LibStub) == "function" then
+        local get = type(LibStub) == "table" and LibStub.GetLibrary
+        if get then
+            local ok, found = pcall(get, LibStub, "LibDBIcon-1.0", true)
+            if ok then lib = found end
+        else
+            local ok, found = pcall(LibStub, "LibDBIcon-1.0", true)
+            if ok then lib = found end
+        end
+    end
+    if type(lib) == "table" and type(lib.objects) == "table" and lib.Refresh then
+        for name in pairs(lib.objects) do pcall(lib.Refresh, lib, name) end
+    end
+end
+local function setSquareShape(square)
+    if square and not shapeSaved then
+        shapeSaved = {before = _G.GetMinimapShape}
+        _G.GetMinimapShape = function() return "SQUARE" end
+    elseif not square and shapeSaved then
+        _G.GetMinimapShape = shapeSaved.before
+        shapeSaved = nil
+    else
+        return
+    end
+    refreshMinimapButtons()
+    -- Again once the minimap has its new size.
+    if C_Timer and C_Timer.After then C_Timer.After(0.2, refreshMinimapButtons) end
+end
+source.MinimapShapeSquare = function() return shapeSaved ~= nil end
+
 local function restoreLiveShape()
     if not liveShape then return end
     if InCombatLockdown and InCombatLockdown() then return end
@@ -703,6 +740,7 @@ local function restoreLiveShape()
     end
     if not ringsHiddenForAreas then setBlobRings(original, false) end
     liveShape = nil
+    setSquareShape(false)
     restoreLiveLayout(saved)
     liveBorder:Hide()
     if liveFrame then liveFrame:Hide() end
@@ -776,6 +814,7 @@ local function applyLiveShape(original)
         return
     end
     liveShape = saved
+    setSquareShape(true)
     maintainLiveLayout(saved)
     if not original.__sqmBorder then liveBorder:Show() end
     if liveFrame then liveFrame:SetShown(not original.__sqmBorder and liveBorder:IsVisible()) end
