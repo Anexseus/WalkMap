@@ -680,7 +680,8 @@ end
 -- "SQUARE" so they sit on the square's edge, not on the old circle; give the
 -- old answer back after.
 local shapeSaved
-local function refreshMinimapButtons()
+local raisedButtons = {}
+local function raiseMinimapButtons()
     local lib
     if type(LibStub) == "table" or type(LibStub) == "function" then
         local get = type(LibStub) == "table" and LibStub.GetLibrary
@@ -693,8 +694,27 @@ local function refreshMinimapButtons()
         end
     end
     if type(lib) == "table" and type(lib.objects) == "table" and lib.Refresh then
-        for name in pairs(lib.objects) do pcall(lib.Refresh, lib, name) end
+        for name, button in pairs(lib.objects) do
+            pcall(lib.Refresh, lib, name)
+            -- On the square they sit on the frame's edge: above the frame.
+            if type(button) == "table" and button.SetFrameLevel and button.GetFrameLevel then
+                if shapeSaved and liveFrame then
+                    if not raisedButtons[button] then
+                        raisedButtons[button] = {button:GetFrameStrata(), button:GetFrameLevel()}
+                    end
+                    pcall(button.SetFrameStrata, button, liveFrame:GetFrameStrata())
+                    pcall(button.SetFrameLevel, button, liveFrame:GetFrameLevel() + 20)
+                elseif raisedButtons[button] then
+                    pcall(button.SetFrameStrata, button, raisedButtons[button][1])
+                    pcall(button.SetFrameLevel, button, raisedButtons[button][2])
+                    raisedButtons[button] = nil
+                end
+            end
+        end
     end
+end
+local function refreshMinimapButtons()
+    raiseMinimapButtons()
 end
 local function setSquareShape(square)
     if square and not shapeSaved then

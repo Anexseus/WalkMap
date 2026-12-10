@@ -32,7 +32,12 @@ return {
     {"Square minimap: addon buttons (LibDBIcon) go to the square's edge, and back to the circle after", function(Mock)
         local env = Mock.new({playerMap = 1436, quests = {{header = "Westfall"}, {id = 101, title = "Westfall Stew", level = 13}}})
         local refreshed = 0
-        local lib = {objects = {SomeAddon = {}}, Refresh = function() refreshed = refreshed + 1 end}
+        local button = {level = 3, strata = "MEDIUM"}
+        function button:SetFrameLevel(v) self.level = v end
+        function button:GetFrameLevel() return self.level end
+        function button:SetFrameStrata(v) self.strata = v end
+        function button:GetFrameStrata() return self.strata end
+        local lib = {objects = {SomeAddon = button}, Refresh = function() refreshed = refreshed + 1 end}
         env.LibStub = setmetatable({GetLibrary = function(_, name) return name == "LibDBIcon-1.0" and lib or nil end}, {})
         env.loadAddon({welcomeSeen = true}, {look = "leather", miniMap = true, miniTerrain = "game", nativeIcons = true})
         env.fire("PLAYER_LOGIN")
@@ -41,9 +46,11 @@ return {
         Mock.ok(env.WalkMapMiniSource.LiveMiniStatus():find("square", 1, true), "square")
         Mock.eq(env.GetMinimapShape and env.GetMinimapShape(), "SQUARE", "the shape says square")
         Mock.ok(refreshed >= 1, "the buttons were moved")
+        Mock.ok(button.level > env.WalkMapMiniSource.walkmapLiveFrame:GetFrameLevel(), "above the square frame")
         env.WalkMapCharacterSettings.miniMap = false
         env.WalkMapExtras.Invalidate()
         env.tick(1, 10)
         Mock.eq(env.GetMinimapShape, nil, "the old answer back (none)")
+        Mock.eq(button.level, 3, "and back to its own level")
     end},
 }
