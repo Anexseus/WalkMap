@@ -264,4 +264,23 @@ return {
         open(env)
         Mock.eq(env.WalkMapNativeController.HasFocus(), true, "it opens and takes focus again")
     end},
+    {"Native: Replay your day opens with its list and Day card (rows of text are not buttons)", function(Mock)
+        local env, m = start(Mock, {controllerMode = true, nativeController = true, dayReplay = true})
+        open(env)
+        for i = 1, 4 do
+            env.__pos = {1436, 0.3 + i * 0.01, 0.5}
+            env.tick(3, 3)
+        end
+        local ok, err = pcall(env.WalkMapReplay.Open)
+        Mock.ok(ok, "opens: " .. tostring(err))
+        env.tick(0.3, 3)
+        local list = env.WalkMapReplay.List()
+        local shown = pcall(function()
+            env.WalkMapNativeController.Update()
+            list.cardButton:GetScript("OnClick")(list.cardButton)
+            env.tick(0.3, 3)
+            env.WalkMapNativeController.Update()
+        end)
+        Mock.ok(shown, "the list and the card in the game's navigation")
+    end},
 }

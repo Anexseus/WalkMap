@@ -2101,6 +2101,7 @@ local function createCard()
     card.rows = {}
     card.close = makeButton(card, 22, "X", function() replay.ToggleCard() end)
     card.close:SetPoint("TOPRIGHT", card, "TOPRIGHT", -8, -8)
+    card.walkmapNativeFirstButton = card.close
     card:Hide()
     if WalkMapNativeController and WalkMapNativeController.WatchPanel then
         pcall(WalkMapNativeController.WatchPanel, card, nil)
@@ -2301,6 +2302,7 @@ local function createPanel()
     -- The day card: the day's big numbers, made for a screenshot.
     list.cardButton = makeButton(list, 120, "Day card", function() replay.ToggleCard() end)
     list.cardButton:SetPoint("BOTTOM", list, "BOTTOM", 0, 10)
+    list.walkmapNativeFirstButton = list.cardButton
     frame.list = list
 
     -- With a controller: the bar and the day list join the game's window

@@ -283,9 +283,13 @@ local function refreshDirections()
                         end
                     end
                 end
-            elseif panel.rows then
+            elseif panel.rows and type(panel.rows[1]) == "table" and panel.rows[1].GetObjectType then
+                -- Menus of row buttons. (Some panels keep rows of text in
+                -- .rows - Replay your day's list and Day card: not buttons.)
                 local rows = {}
-                for _, row in ipairs(panel.rows) do rows[#rows + 1] = {row} end
+                for _, row in ipairs(panel.rows) do
+                    if type(row) == "table" and row.GetObjectType then rows[#rows + 1] = {row} end
+                end
                 routes = WalkMapNavigation.Build(rows)
                 for button, route in pairs(routes) do
                     local source = button
@@ -364,7 +368,9 @@ end
 -- map's rows, so focus never lands on a button that is not there.
 function native.FirstTarget(frame)
     local first = frame.walkmapNativeFirstButton or (frame.rows and frame.rows[1])
-    if first and first.IsShown and first:IsShown() then return first end
+    -- Only a button (some panels keep rows of text in .rows).
+    if type(first) ~= "table" or not first.IsShown or not first.GetObjectType then first = nil end
+    if first and first:IsShown() then return first end
     if frame == owner and callbacks.NavigationRows then
         for _, row in ipairs(callbacks.NavigationRows()) do
             for _, target in ipairs(row) do

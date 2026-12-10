@@ -6,7 +6,8 @@ local nav = WalkMapNavigation
 local applied = setmetatable({}, {__mode = "k"})
 
 local function point(button)
-    if not button or not button:IsShown() or (button.IsVisible and not button:IsVisible())
+    if type(button) ~= "table" or not button.IsShown or not button.GetCenter then return end
+    if not button:IsShown() or (button.IsVisible and not button:IsVisible())
         or (button.IsEnabled and not button:IsEnabled()) then return end
     local x, y = button:GetCenter()
     if type(x) ~= "number" or type(y) ~= "number" then return end
