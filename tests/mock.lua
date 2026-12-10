@@ -237,7 +237,10 @@ function Mock.new(options)
         return (text:gsub("^%s*stack traceback:%s*", ""))
     end
     -- Hooks on an object's method run after it; global-name hooks are ignored.
+    env.RepairAllItems = function() end
     env.hooksecurefunc = function(target, name, fn)
+        -- hooksecurefunc("GlobalFunction", fn) hooks a global.
+        if type(target) == "string" then target, name, fn = env, target, name end
         if type(target) ~= "table" or type(name) ~= "string" or type(fn) ~= "function" then return end
         local original = target[name]
         if type(original) ~= "function" then return end

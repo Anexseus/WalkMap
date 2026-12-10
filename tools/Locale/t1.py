@@ -490,4 +490,7 @@ T = [
     ('Kills without dying', 'Kills ohne Tod', 'Victimes sans mourir'),
     ('Fastest level', 'Schnellste Stufe', 'Niveau le plus rapide'),
     ('Most killed', 'Am häufigsten getötet', 'Le plus tué'),
+    ('fish', 'Fische', 'poissons'),
+    ('Fish caught', 'Fische gefangen', 'Poissons pêchés'),
+    ('Most caught', 'Am häufigsten gefangen', 'Le plus pêché'),
 ]

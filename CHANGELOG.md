@@ -24,6 +24,12 @@ New
 - Replay your day: Moments show how long each level took. The Day card
   adds XP from kills and from quests, XP per kill, kills without dying,
   your fastest level and the enemy you killed most.
+- Replay your day, fishing: every catch is noted, floats up with the
+  game's bobber sound and is counted. The list, the day list and the Day
+  card show how many fish and which you caught most; over the dot it
+  says Fishing.
+- Replay your day: the game's own sounds for the auction house, repairs
+  (repairs are noted as their own), a new spell, a discovery and an epic.
 - Replay your day: the hearthstone says where it took you, and new
   spells, tamed pets, professions (every 25 points) and new reputation
   standings float up.

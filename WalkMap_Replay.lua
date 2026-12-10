@@ -210,7 +210,7 @@ local open, until_ = {}, {}
 local function clock() return GetTime and GetTime() or 0 end
 local function source()
     local at = clock()
-    for _, kind in ipairs({"vendor", "auction", "mail", "trainer", "flight", "quest", "loot"}) do
+    for _, kind in ipairs({"repair", "vendor", "auction", "mail", "trainer", "flight", "quest", "loot"}) do
         if open[kind] or (until_[kind] and until_[kind] >= at) then return kind end
     end
     return nil
@@ -275,6 +275,13 @@ local CLOSES = {MERCHANT_CLOSED = "vendor", AUCTION_HOUSE_CLOSED = "auction", MA
     LOOT_CLOSED = "loot", QUEST_FINISHED = "quest", TRAINER_CLOSED = "trainer", TAXIMAP_CLOSED = "flight"}
 -- How long after closing money still counts (a flight is paid as the map closes).
 local GRACE = {flight = 3}
+-- Repairing all at a vendor: the money it costs is a repair.
+if hooksecurefunc and RepairAllItems then
+    pcall(hooksecurefunc, "RepairAllItems", function() until_.repair = clock() + 2 end)
+end
+-- Fishing: the loot window of a catch (IsFishingLoot), and a moment after it
+-- for the loot lines in the chat.
+local fishingUntil = 0
 
 local watcher = WalkMapProfile.CreateFrame("Frame")
 local wait = 0
@@ -474,11 +481,18 @@ function replay.Looted(text)
     if not mine then return end
     local color, name = text:match("|c(%x%x%x%x%x%x%x%x)|Hitem:[^|]*|h%[(.-)%]|h|r")
     if not name then return end
+    local count = tonumber(text:match("|h|rx(%d+)")) or 1
     local quality = QUALITY_BY_COLOR[color:lower()]
     if not quality and GetItemInfo then
         local link = text:match("|c%x+|Hitem:[^|]*|h%[.-%]|h|r")
         local ok, _, _, value = pcall(GetItemInfo, link)
         if ok and type(value) == "number" then quality = value end
+    end
+    -- A catch: every fish counts, whatever its quality.
+    if fishingUntil > clock() then
+        event("fish", nil, name)
+        local entry = day((today()))
+        if entry then entry.e[#entry.e][8] = count end
     end
     if quality and quality >= 3 then event("item", nil, name) local entry = day((today())) entry.e[#entry.e][8] = quality end
 end
@@ -658,11 +672,16 @@ watcher:SetScript("OnEvent", function(_, name, ...)
         rewardTitle = nil
     elseif OPENS[name] then
         open[OPENS[name]] = true
+        if name == "LOOT_OPENED" and IsFishingLoot then
+            local ok, fishing = pcall(IsFishingLoot)
+            if ok and fishing == true then fishingUntil = clock() + 30 end
+        end
         if name == "QUEST_COMPLETE" and GetTitleText then
             local ok, title = pcall(GetTitleText)
             if ok and type(title) == "string" and not secret(title) then rewardTitle = title end
         end
     elseif CLOSES[name] then
+        if name == "LOOT_CLOSED" and fishingUntil > clock() then fishingUntil = clock() + 2 end
         open[CLOSES[name]] = nil
         -- Money from the last loot or quest can arrive just after it closes.
         until_[CLOSES[name]] = clock() + (GRACE[CLOSES[name]] or 1.5)
@@ -1013,6 +1032,8 @@ local function sightText(e)
         local seconds = e[8] or 0
         return "|cffd0d0d0" .. WalkMapL("Alive again") .. " (" .. WalkMapL("ghost run") .. " "
             .. string.format("%d:%02d", math.floor(seconds / 60), seconds % 60) .. ")|r"
+    elseif kind == "fish" then
+        return "|cff70c8ff" .. tostring(e[7] or "?") .. ((e[8] or 1) > 1 and (" x" .. e[8]) or "") .. "|r"
     elseif kind == "spell" then return "|cff9fd0ff" .. WalkMapL("Learned") .. ": " .. tostring(e[7] or "?") .. "|r"
     elseif kind == "tame" then return "|cffa8e070" .. WalkMapL("Tamed") .. ": " .. tostring(e[7] or "?") .. "|r"
     elseif kind == "skill" then return "|cff9fd0ff" .. tostring(e[7] or "?") .. " " .. tostring(e[8] or "") .. "|r"
@@ -1082,6 +1103,10 @@ local GAME_SOUNDS = {
     LevelUp = function() return SOUNDKIT and SOUNDKIT.LEVELUP or 888 end,
     Quest = function() return SOUNDKIT and SOUNDKIT.IG_QUEST_LIST_COMPLETE or 878 end,
     Auction = function() return SOUNDKIT and SOUNDKIT.AUCTION_WINDOW_OPEN or 5274 end,
+    Spellbook = function() return SOUNDKIT and SOUNDKIT.IG_SPELLBOOK_OPEN or 829 end,
+    Discover = function() return SOUNDKIT and SOUNDKIT.IG_QUEST_LOG_OPEN or 844 end,
+    Repair = function() return SOUNDKIT and SOUNDKIT.ITEM_REPAIR or 7994 end,
+    Epic = function() return SOUNDKIT and SOUNDKIT.UI_EPICLOOT_TOAST or 31578 end,
 }
 local GAME_FILES = {
     Step = {540202, 540230, 540118, 540124, 540138},       -- mFootMediumLargeGrass A-E
@@ -1090,6 +1115,7 @@ local GAME_FILES = {
     Ghost = {538967, own = "Ghost"},                      -- GhostState
     Waves = {839242, own = "Waves"},                      -- fx_OceanWave_01
     Flap = {547602, 547598, 547603},
+    Bobber = {569285, 568970, 569044},                    -- FishingBobber_ver2 1-3
     Swing = {567940},                                     -- mWooshLargeCrit
     Strike = {567894},                                    -- m2hSwordHitFleshCrit                      -- HugeWingFlap 1-3
 }
@@ -1172,7 +1198,12 @@ momentSound = function(e)
     elseif kind == "death" then sound("Death", 1)
     elseif kind == "level" then sound("LevelUp", 1)
     elseif kind == "quest" or kind == "turnin" then sound("Quest", 1)
-    elseif kind == "auction" then sound("Auction", 2) end
+    elseif kind == "auction" then sound("Auction", 2)
+    elseif kind == "repair" then sound("Repair", 2)
+    elseif kind == "spell" then sound("Spellbook", 1)
+    elseif kind == "discover" then sound("Discover", 1)
+    elseif kind == "fish" then sound("Bobber", 0.4)
+    elseif kind == "item" and (e[8] or 0) >= 4 then sound("Epic", 1) end
 end
 
 local function moveFloats(elapsed)
@@ -1235,8 +1266,10 @@ local function showDot(map, x, y)
     if map and map == (WalkMapCore.CurrentMap and WalkMapCore.CurrentMap()) then
         place(dot, c, x, y)
         dot:Show()
-        local prey = state.key and replay.Hunting(state.key, state.t)
-        dot.hunting:SetText(prey and ("|cffffb080" .. WalkMapL("Hunting") .. ": " .. prey .. "|r") or "")
+        local prey, fishing = nil, false
+        if state.key then prey, fishing = replay.Hunting(state.key, state.t) end
+        dot.hunting:SetText(fishing and ("|cff70c8ff" .. WalkMapL("Fishing") .. "|r")
+            or prey and ("|cffffb080" .. WalkMapL("Hunting") .. ": " .. prey .. "|r") or "")
         dot.hunting:Show()
     else
         dot:Hide()
@@ -1276,7 +1309,7 @@ local function render(passedFrom)
     if updatePanel then updatePanel() end
 end
 
-local KINDS_MONEY = {vendor = true, auction = true, mail = true, trainer = true, flight = true, loot = true, quest = true}
+local KINDS_MONEY = {repair = true, vendor = true, auction = true, mail = true, trainer = true, flight = true, loot = true, quest = true}
 -- ---------- Big moments: the dot stops while they swell (idea from Deedlog)
 local BIG_MONEY = 50000 -- 5 gold
 local HOLD = 1.6
@@ -1714,6 +1747,8 @@ function replay.ToggleDays()
             (net >= 0 and "|cff40ff40+" or "|cffff5050-") .. coins(net) .. "|r",
             "|cffff6060" .. totals.kills .. "|r " .. WalkMapL("kills")}
         if totals.deaths > 0 then parts[#parts + 1] = "|cffff5050" .. totals.deaths .. "|r " .. WalkMapL(totals.deaths == 1 and "death" or "deaths") end
+        local fish = replay.Fish(key)
+        if fish > 0 then parts[#parts + 1] = "|cff70c8ff" .. fish .. "|r " .. WalkMapL("fish") end
         row.detail:SetText(table.concat(parts, "   "))
         if records[key] then
             local names = {}
@@ -1776,12 +1811,38 @@ function replay.Fights(key, upTo)
     return facts
 end
 
+-- Fish you caught: how many, and which (most first).
+function replay.Fish(key, upTo)
+    local entry = replay.Day(key)
+    local total, counts, list = 0, {}, {}
+    for _, e in ipairs(entry and entry.e or {}) do
+        if upTo and e[1] > upTo then break end
+        if e[2] == "fish" then
+            local n = e[8] or 1
+            total = total + n
+            counts[e[7] or "?"] = (counts[e[7] or "?"] or 0) + n
+        end
+    end
+    for name, n in pairs(counts) do list[#list + 1] = {name, n} end
+    table.sort(list, function(a, b) return a[2] > b[2] or (a[2] == b[2] and a[1] < b[1]) end)
+    return total, list
+end
+
 -- What you are hunting now: the same enemy killed 3 times or more in the
 -- last 2 minutes of the day.
 function replay.Hunting(key, t)
     local entry = replay.Day(key)
     if not entry then return nil end
     local counts, best, most = {}, nil, 2
+    local fish = 0
+    for i = #entry.e, 1, -1 do
+        local e = entry.e[i]
+        if e[1] <= t then
+            if t - e[1] > 120 then break end
+            if e[2] == "fish" then fish = fish + 1 end
+        end
+    end
+    if fish >= 2 then return nil, true end
     for i = #entry.e, 1, -1 do
         local e = entry.e[i]
         if e[1] <= t then
@@ -2015,6 +2076,11 @@ function replay.CardFacts(key)
     end
     if fastest then facts[#facts + 1] = {"Fastest level", tostring(fastest[1] or "") .. "  " .. played(fastest[2])} end
     if fights.top[1] then facts[#facts + 1] = {"Most killed", fights.top[1][1] .. " x" .. fights.top[1][2]} end
+    local fish, catches = replay.Fish(key)
+    if fish > 0 then
+        facts[#facts + 1] = {"Fish caught", tostring(fish)}
+        facts[#facts + 1] = {"Most caught", catches[1][1] .. " x" .. catches[1][2]}
+    end
     facts[#facts + 1] = {"Distance", thousands(entry.d or 0) .. " yd"}
     facts[#facts + 1] = {"Deaths", tostring(t.deaths)}
     return facts
@@ -2330,7 +2396,7 @@ function replay.SayToday()
     say(line and (WalkMapL("Today") .. ": " .. line) or WalkMapL("Nothing noted today yet."))
 end
 
-local KINDS = {vendor = "Vendor", auction = "Auction house", mail = "Mail", trainer = "Trainer",
+local KINDS = {repair = "Repair", vendor = "Vendor", auction = "Auction house", mail = "Mail", trainer = "Trainer",
     flight = "Flight", loot = "Loot", quest = "Quest"}
 
 -- The running list: what happened up to the playback time.
@@ -2372,6 +2438,8 @@ updateList = function(force)
         rows[#rows + 1] = {"Last hour", rate.lastPlayed >= 300
             and (thousands(rate.lastXP) .. " XP  " .. money(rate.lastNet)) or "|cff9a9a9a-|r"}
     end
+    local fish = replay.Fish(state.key, state.t)
+    if fish > 0 then rows[#rows + 1] = {"Fish caught", tostring(fish)} end
     -- The enemies you killed most so far.
     local fights = replay.Fights(state.key, state.t)
     if fights.top[1] then
@@ -2406,7 +2474,7 @@ updateList = function(force)
         elseif kind == "kill" and isRare(e) then
             text = rareText(e)
         elseif kind == "item" or kind == "discover" or kind == "taxi" or kind == "hearth" or kind == "revive"
-            or kind == "spell" or kind == "tame" or kind == "skill" or kind == "standing" then
+            or kind == "spell" or kind == "tame" or kind == "skill" or kind == "standing" or kind == "fish" then
             text = sightText(e)
         elseif kind == "enter" then
             text = "|cffc8a0ff" .. WalkMapL("In") .. " " .. tostring(e[7] or "?") .. "|r"

@@ -1016,4 +1016,53 @@ return {
         for _, kit in ipairs(kits) do if kit == 5274 then auction = true end end
         Mock.ok(auction, "AuctionWindowOpen")
     end},
+    {"Fishing: catches are noted with the bobber's sound, counted by fish; repairs, spells, discoveries and epics have their sounds", function(Mock)
+        local env = start(Mock)
+        env.LOOT_ITEM_SELF = "You receive loot: %s."
+        env.LOOT_ITEM_SELF_MULTIPLE = "You receive loot: %sx%d."
+        env.ERR_ZONE_EXPLORED = "Discovered: %s"
+        env.GetSpellInfo = function() return "Fireball" end
+        local fishing = false
+        env.IsFishingLoot = function() return fishing end
+        local files, kits = {}, {}
+        env.PlaySoundFile = function(path) files[#files + 1] = path return true, #files end
+        env.PlaySound = function(kit) kits[#kits + 1] = kit return true, #kits end
+        go(env, 1436, 0.30, 0.5, 30)
+        local function catch(link)
+            fishing = true
+            env.fire("LOOT_OPENED")
+            env.fire("CHAT_MSG_LOOT", "You receive loot: " .. link .. ".")
+            env.fire("LOOT_CLOSED")
+            fishing = false
+            env.tick(3, 3)
+        end
+        catch("|cffffffff|Hitem:6291:0|h[Raw Brilliant Smallfish]|h|r")
+        catch("|cffffffff|Hitem:6291:0|h[Raw Brilliant Smallfish]|h|r")
+        catch("|cffffffff|Hitem:6303:0|h[Raw Slitherskin Mackerel]|h|r")
+        env.fire("CHAT_MSG_LOOT", "You receive loot: |cffffffff|Hitem:2589:0|h[Linen Cloth]|h|r.") -- not fishing
+        env.fire("MERCHANT_SHOW") env.RepairAllItems() env.__money = env.__money - 300 env.fire("PLAYER_MONEY") env.fire("MERCHANT_CLOSED")
+        env.fire("LEARNED_SPELL_IN_TAB", 133)
+        env.fire("UI_INFO_MESSAGE", 0, "Discovered: Lake Nazferiti")
+        env.fire("CHAT_MSG_LOOT", "You receive loot: |cffa335ee|Hitem:4:0|h[Epic Thing]|h|r.")
+        for i = 1, 4 do go(env, 1436, 0.31 + i * 0.01, 0.5, 30) end
+        local total, list = env.WalkMapReplay.Fish("2026-12-07")
+        Mock.eq(total, 3, "three fish, not the cloth")
+        Mock.eq(list[1][1] .. list[1][2], "Raw Brilliant Smallfish2", "most caught")
+        local repair
+        for _, e in ipairs(today(env).e) do if e[2] == "repair" then repair = e end end
+        Mock.eq(repair and repair[6], -300, "the repair, as a repair")
+        env.WalkMapReplay.Open()
+        env.WalkMapReplay.State().speed = 1
+        for _ = 1, 120 do env.tick(0.1, 1) end
+        local bobber = 0
+        for _, f in ipairs(files) do if f == 569285 or f == 568970 or f == 569044 then bobber = bobber + 1 end end
+        Mock.ok(bobber >= 1, "the bobber's sound")
+        local seen = {}
+        for _, kit in ipairs(kits) do seen[kit] = true end
+        Mock.ok(seen[7994] and seen[829] and seen[844] and seen[31578], "repair, spellbook, discovery, epic sounds")
+        local facts = env.WalkMapReplay.CardFacts("2026-12-07")
+        local text = {}
+        for _, f in ipairs(facts) do text[#text + 1] = f[1] .. "=" .. f[2] end
+        Mock.ok(table.concat(text, "|"):find("Fish caught=3", 1, true), table.concat(text, "|"))
+    end},
 }
