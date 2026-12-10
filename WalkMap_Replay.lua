@@ -2266,7 +2266,10 @@ local function createPanel()
     frame.padHint = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     -- One line over the middle of the timeline, never wrapped: it has a row
     -- of its own (the panel grows for it, see layout below).
-    frame.padHint:SetPoint("BOTTOM", bar, "TOP", 0, 5)
+    -- Over the whole row of buttons (the timeline alone can be too short).
+    frame.padHint:SetPoint("BOTTOMLEFT", frame.dayPick, "TOPLEFT", 0, 5)
+    frame.padHint:SetPoint("BOTTOMRIGHT", frame.keep, "TOPRIGHT", 0, 5)
+    frame.padHint:SetJustifyH("CENTER")
     if frame.padHint.SetWordWrap then frame.padHint:SetWordWrap(false) end
 
     -- The running list (top right): totals so far, then the final result.
@@ -2308,10 +2311,15 @@ local function createPanel()
     -- With a controller: the bar and the day list join the game's window
     -- navigation like WalkMap's quest log (D-pad between buttons, A to press).
     if WalkMapNativeController and WalkMapNativeController.WatchPanel then
+        -- The list first: the game focuses the window it hears about last,
+        -- and that must be the player, on Play. (Never by asking the game to
+        -- focus a window: an addon's call there taints the game's focus state
+        -- and the next focus change is blocked, SetPreferredGamepadInteractTarget.)
+        pcall(WalkMapNativeController.WatchPanel, list, nil)
         pcall(WalkMapNativeController.WatchPanel, frame, nil)
         pcall(WalkMapNativeController.WatchPanel, days, frame.dayPick)
         pcall(WalkMapNativeController.WatchPanel, moments, frame.momentsButton)
-        pcall(WalkMapNativeController.WatchPanel, list, nil)
+        frame.walkmapNativeFirstButton = frame.play
     end
 
     frame:SetScript("OnUpdate", tick)
@@ -2545,10 +2553,6 @@ function replay.Open(key)
     panel = panel or createPanel()
     if not panel then return false end
     panel:Show()
-    -- With a controller: start on Play in the player (not in the list).
-    if WalkMapNativeController and WalkMapNativeController.FocusWindow then
-        pcall(WalkMapNativeController.FocusWindow, panel, panel.play)
-    end
     chooseDay(key)
     state.playing = true
     updatePanel()

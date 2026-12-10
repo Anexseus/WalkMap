@@ -889,25 +889,6 @@ function native.FocusButton(panel, button)
     if registered[panel] then setTarget(panel, button) end
 end
 
--- Give a registered window the game's focus (as LT/RT would) and put the
--- controller on one of its buttons. On the next frame: this can be called
--- from inside the game's own controller handling.
-function native.FocusWindow(panel, button)
-    local tries = 0
-    local function go()
-        tries = tries + 1
-        if restricted() then return end
-        -- A window shown just now is registered on the next update.
-        if not registered[panel] then
-            if tries < 20 and panel:IsShown() and C_Timer and C_Timer.After then C_Timer.After(0.05, go) end
-            return
-        end
-        call(manager(), "FocusFrame", panel)
-        if button then setTarget(panel, button) end
-    end
-    if C_Timer and C_Timer.After then C_Timer.After(0, go) else go() end
-end
-
 function native.WatchPanel(panel, returnButton)
     if not owner or not windows then return false end
     watch(panel, true, owner, returnButton)

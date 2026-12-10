@@ -284,10 +284,11 @@ return {
         Mock.ok(shown, "the list and the card in the game's navigation")
         env.WalkMapReplay.Close()
         env.tick(0.3, 3)
-        local focused
-        m.FocusFrame = function(self, frame) focused = frame self.focusedFrame = frame return true end
+        local asked = false
+        m.FocusFrame = function() asked = true return true end
         env.WalkMapReplay.Open()
         env.tick(1, 10)
-        Mock.eq(focused, env.WalkMapReplay.Panel(), "the player gets the focus (on Play), not the list; " .. tostring(env.WalkMapNativeController.Status()))
+        Mock.eq(m:GetActiveFrame(), env.WalkMapReplay.Panel(), "the player is the focused window, not the list")
+        Mock.ok(not asked, "WalkMap never asks the game to focus a window (taint)")
     end},
 }
