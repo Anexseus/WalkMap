@@ -12,10 +12,10 @@
 -- the page shows again to testers who already saw it for this version.
 WalkMapBetaNotes = {
     version = "1.14.31",
-    round = 2,
+    round = 3,
     items = {
         {"Replay your day: more of your day",
-         "Play a day back and watch for: rares by name, who killed you and your ghost run, quests, fine items, zones, discoveries, flights and the hearthstone, fishing, and your top enemies. Try the Day card and Moments. With a controller: LB/RB jump, LT/RT switch window."},
+         "Play a day back and watch for: rares by name, who killed you and your ghost run, quests, fine items, zones, discoveries, flights and the hearthstone, fishing, herbs and ore, and your top enemies. Try the Day card and Moments. With a controller: LB/RB jump, LT/RT switch window."},
         {"Found a problem?",
          "Send a Debug report (/walkmap debug) and the BugSack error if you have it. A short video helps for anything that looks wrong on the map."},
     },
