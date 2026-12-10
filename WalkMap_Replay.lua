@@ -334,25 +334,42 @@ end
 -- PARTY_KILL event: the combat log event is protected in this client.
 local function secret(value) return issecretvalue and issecretvalue(value) or false end
 -- An elite (rare elite, boss) you can still see: your target, focus, mouseover
--- or your pet's target. "elite", or nil.
-local ELITE = {elite = true, rareelite = true, worldboss = true}
+-- or your pet's target. Its classification ("elite", "rare", "rareelite",
+-- "worldboss") and its name, or nil.
+local SPECIAL = {elite = true, rare = true, rareelite = true, worldboss = true}
 local function eliteOf(guid)
     if not (UnitGUID and UnitClassification) then return nil end
     for _, unit in ipairs({"target", "focus", "mouseover", "pettarget"}) do
         local ok, same = pcall(function() return UnitGUID(unit) == guid end)
         if ok and same then
             local done, class = pcall(UnitClassification, unit)
-            if done and not secret(class) and ELITE[class] then return "elite" end
+            if done and not secret(class) and SPECIAL[class] then
+                local named, name = pcall(UnitName, unit)
+                if not named or type(name) ~= "string" or secret(name) then name = nil end
+                return class, name
+            end
             return nil
         end
     end
     return nil
 end
+-- Older days noted only "elite".
+local function isElite(e) return SPECIAL[e[7] or ""] and e[7] ~= "rare" or false end
+local function isRare(e) return e[7] == "rare" or e[7] == "rareelite" or e[7] == "worldboss" end
+replay.IsElite, replay.IsRare = isElite, isRare
 local function killed(source, target)
     if not UnitGUID or type(source) ~= "string" or type(target) ~= "string" then return end
     if secret(source) or secret(target) then return end
     if source ~= UnitGUID("player") and source ~= UnitGUID("pet") then return end
-    if target:find("^Creature") or target:find("^Vehicle") then event("kill", nil, eliteOf(target)) end
+    if target:find("^Creature") or target:find("^Vehicle") then
+        local class, name = eliteOf(target)
+        event("kill", nil, class)
+        if name then
+            local entry = day((today()))
+            local list = entry and entry.e
+            if list and list[#list] and list[#list][2] == "kill" then list[#list][8] = name end
+        end
+    end
 end
 
 -- Dungeons, raids, battlegrounds: the game gives no place in there, so
@@ -570,7 +587,7 @@ local function visits()
             elseif ev[2] == "death" then open.deaths = open.deaths + 1
             elseif ev[2] == "kill" then
                 open.kills = open.kills + 1
-                if ev[7] == "elite" then open.elites = open.elites + 1 end
+                if isElite(ev) or isRare(ev) then open.elites = open.elites + 1 end
             elseif type(ev[6]) == "number" then open.money = open.money + ev[6] end
         end
     end
@@ -874,7 +891,7 @@ replay.Later = function() return later end
 momentSound = function(e)
     local kind = e[2]
     if kind == "kill" then
-        if e[7] == "elite" and sound("Swing", 0.5) then soundLater(0.14, "Strike") end
+        if (isElite(e) or isRare(e)) and sound("Swing", 0.5) then soundLater(0.14, "Strike") end
     elseif kind == "death" then sound("Death", 1)
     elseif kind == "level" then sound("LevelUp", 1)
     elseif kind == "quest" or kind == "turnin" then sound("Quest", 1) end
@@ -987,12 +1004,18 @@ local banner
 local function isBig(e)
     if insideVisit(e[1]) then return false end
     if e[2] == "level" or e[2] == "death" or e[2] == "enter" then return true end
+    if e[2] == "kill" and isRare(e) then return true end
     return KINDS_MONEY and KINDS_MONEY[e[2]] and type(e[6]) == "number" and math.abs(e[6]) >= BIG_MONEY or false
 end
 local function visitOf(e)
     for _, v in ipairs(visits()) do if v.enter == e then return v end end
 end
+local function rareText(e)
+    local what = e[7] == "worldboss" and "Boss" or (e[7] == "rareelite" and "Rare elite" or "Rare")
+    return "|cffc0c0ff" .. WalkMapL(what) .. ":|r " .. tostring(e[8] or WalkMapL("killed"))
+end
 local function bannerText(e)
+    if e[2] == "kill" then return rareText(e) end
     if e[2] == "enter" then
         local v = visitOf(e)
         local minutes = v and math.floor((v.finish - v.start) / 60 + 0.5) or 0
@@ -1405,6 +1428,8 @@ function replay.Moments(key)
         if kind == "level" then text = "|cffffd100" .. WalkMapL("Level up") .. " " .. tostring(amount or "") .. "|r"
         elseif kind == "death" then text = "|cffff5050" .. WalkMapL("Died") .. "|r"
         elseif kind == "enter" then text = "|cffc8a0ff" .. WalkMapL("In") .. " " .. tostring(e[7] or "?") .. "|r"
+        elseif kind == "kill" and isRare(e) and not insideVisit(e[1]) then
+            text = rareText(e)
         elseif kind ~= "xp" and type(amount) == "number" and math.abs(amount) >= BIG_MONEY then
             text = (amount > 0 and "|cff40ff40+" or "|cffff5050-") .. coins(amount) .. "|r"
         end
@@ -1896,6 +1921,8 @@ updateList = function(force)
             text = "|cffffd100" .. WalkMapL("Level up") .. " " .. tostring(amount or "") .. "|r"
         elseif kind == "death" then
             text = "|cffff5050" .. WalkMapL("Died") .. "|r"
+        elseif kind == "kill" and isRare(e) then
+            text = rareText(e)
         elseif kind == "enter" then
             text = "|cffc8a0ff" .. WalkMapL("In") .. " " .. tostring(e[7] or "?") .. "|r"
         elseif kind == "leave" then

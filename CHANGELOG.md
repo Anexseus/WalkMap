@@ -1,5 +1,12 @@
 # WalkMap changelog
 
+## 1.14.31
+
+New
+- Replay your day: rares, rare elites and bosses you kill are noted by
+  name. They are Moments, the dot stops at them with the name, and Latest
+  lists them.
+
 ## 1.14.30
 
 New

@@ -465,4 +465,5 @@ T = [
     ('Choose a day.', 'Wähle einen Tag.', 'Choisissez un jour.'),
     ('5 min back', '5 Min. zurück', '5 min en arrière'),
     ('5 min forward', '5 Min. vor', '5 min en avant'),
+    ('killed', 'getötet', 'tué'),
 ]

@@ -825,6 +825,7 @@ WalkMapLocale.Add("frFR", {
     ["death"] = "mort",
     ["first flight"] = "premier vol",
     ["from your guild or group"] = "de votre guilde ou groupe",
+    ["killed"] = "tué",
     ["kills"] = "victimes",
     ["level up"] = "niveau gagné",
     ["level ups"] = "niveaux gagnés",

@@ -769,4 +769,36 @@ return {
         point = {hint:GetPoint(1)}
         Mock.eq(point[2], owner, "back on the map")
     end},
+    {"A rare (Ghostmaw) is noted by name: a moment, a stop with its name, and the sword", function(Mock)
+        local env = start(Mock)
+        local files = {}
+        env.PlaySoundFile = function(path) files[#files + 1] = path return true, #files end
+        env.UnitGUID = function(unit)
+            if unit == "player" then return "Player-1-AAA" end
+            if unit == "target" then return "Creature-0-1-2-3-3792-0001" end
+        end
+        env.UnitClassification = function(unit) return unit == "target" and "rareelite" or "normal" end
+        env.UnitName = function(unit) return unit == "target" and "Ghostmaw" or "Me" end
+        for i = 1, 5 do go(env, 1436, 0.30 + i * 0.01, 0.5, 30) end
+        env.fire("PARTY_KILL", "Player-1-AAA", "Creature-0-1-2-3-3792-0001")
+        for i = 1, 5 do go(env, 1436, 0.40 + i * 0.01, 0.5, 30) end
+        local kill
+        for _, e in ipairs(today(env).e) do if e[2] == "kill" then kill = e end end
+        Mock.eq(kill[7], "rareelite", "its kind")
+        Mock.eq(kill[8], "Ghostmaw", "its name")
+        local moments = env.WalkMapReplay.Moments("2026-12-07")
+        Mock.ok(moments[1] and moments[1][2]:find("Ghostmaw", 1, true) and moments[1][2]:find("Rare elite", 1, true), "a moment: " .. tostring(moments[1] and moments[1][2]))
+        env.WalkMapReplay.Open()
+        env.WalkMapReplay.State().speed = 1
+        local seen
+        for _ = 1, 120 do
+            env.tick(0.1, 1)
+            local banner = env.WalkMapReplay.Banner()
+            if banner and banner:IsShown() and (banner.text:GetText() or ""):find("Ghostmaw", 1, true) then seen = true end
+        end
+        Mock.ok(seen, "the dot stops with its name")
+        local swing = false
+        for _, f in ipairs(files) do if f == 567940 then swing = true end end
+        Mock.ok(swing, "the sword")
+    end},
 }
