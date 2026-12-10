@@ -495,4 +495,8 @@ T = [
     ('Most caught', 'Am häufigsten gefangen', 'Le plus pêché'),
     ('other window', 'anderes Fenster', 'autre fenêtre'),
     ('level', 'Stufe', 'niveau'),
+    ('Herbs gathered', 'Kräuter gesammelt', 'Herbes cueillies'),
+    ('Ore mined', 'Erz abgebaut', 'Minerai extrait'),
+    ('Skins', 'Leder', 'Peaux'),
+    ('gathered', 'gesammelt', 'récoltés'),
 ]

@@ -28,6 +28,9 @@ New
   game's bobber sound and is counted. The list, the day list and the Day
   card show how many fish and which you caught most; over the dot it
   says Fishing.
+- Replay your day: herbalism, mining and skinning - what you gather floats
+  up with the game's own herb, pick and skinning sounds and is counted in
+  the list, the day list and on the Day card.
 - Replay your day: the game's own sounds for the auction house, repairs
   (repairs are noted as their own), a new spell, a discovery and an epic.
 - Replay your day: the hearthstone says where it took you, and new

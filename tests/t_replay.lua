@@ -1065,4 +1065,42 @@ return {
         for _, f in ipairs(facts) do text[#text + 1] = f[1] .. "=" .. f[2] end
         Mock.ok(table.concat(text, "|"):find("Fish caught=3", 1, true), table.concat(text, "|"))
     end},
+    {"Herbalism, mining and skinning: gathered by kind, each with its own sound, counted", function(Mock)
+        local env = start(Mock)
+        env.LOOT_ITEM_SELF = "You receive loot: %s."
+        env.LOOT_ITEM_SELF_MULTIPLE = "You receive loot: %sx%d."
+        local names = {[2366] = "Herb Gathering", [2575] = "Mining", [8613] = "Skinning", [2368] = "Herb Gathering"}
+        env.GetSpellInfo = function(id) return names[id] end
+        local files = {}
+        env.PlaySoundFile = function(path) files[#files + 1] = path return true, #files end
+        go(env, 1436, 0.30, 0.5, 30)
+        local function gather(spell, link)
+            env.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-1", spell)
+            env.fire("LOOT_OPENED")
+            env.fire("CHAT_MSG_LOOT", "You receive loot: " .. link)
+            env.fire("LOOT_CLOSED")
+            env.tick(3, 3)
+        end
+        gather(2368, "|cffffffff|Hitem:765:0|h[Silverleaf]|h|rx2.") -- another rank
+        gather(2366, "|cffffffff|Hitem:2447:0|h[Peacebloom]|h|r.")
+        gather(2575, "|cffffffff|Hitem:2770:0|h[Copper Ore]|h|rx3.")
+        gather(8613, "|cffffffff|Hitem:2318:0|h[Light Leather]|h|r.")
+        env.fire("CHAT_MSG_LOOT", "You receive loot: |cffffffff|Hitem:2589:0|h[Linen Cloth]|h|r.") -- not gathered
+        for i = 1, 4 do go(env, 1436, 0.31 + i * 0.01, 0.5, 30) end
+        local totals, most = env.WalkMapReplay.Gathered("2026-12-07")
+        Mock.eq(totals.herb, 3, "herbs")
+        Mock.eq(totals.ore, 3, "ore")
+        Mock.eq(totals.skin, 1, "skins")
+        Mock.eq(most.herb[1], "Silverleaf", "the herb gathered most")
+        env.WalkMapReplay.Open()
+        env.WalkMapReplay.State().speed = 1
+        for _ = 1, 120 do env.tick(0.1, 1) end
+        local seen = {}
+        for _, f in ipairs(files) do
+            for name, list in pairs(env.WalkMapReplay.GAME_FILES) do
+                for _, id in ipairs(list) do if f == id then seen[name] = true end end
+            end
+        end
+        Mock.ok(seen.Herb and seen.Ore and seen.Skin, "a sound for each")
+    end},
 }
